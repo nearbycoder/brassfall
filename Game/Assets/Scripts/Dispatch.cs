@@ -59,6 +59,29 @@ namespace Brassfall
             Txt(r+50,533,440,33,perk>=0?PerkText[perk]:z==5?"End the shift at Dead Signal.":"Clear the Citadel to choose a permanent perk.",17,Ivory,body);
             if(Button(mid+185,581,218,58,"BACK",true))Show(back);
         }
+        void ConfirmRestart()
+        {
+            Panel(630,404);
+            float x=mid-268;
+            Icon(Mark.New,x,193,40,Coral);
+            Txt(x+54,182,446,62,"REPLACE THIS RUN?",39,Paper,titleFont);
+            Landscape(G.Zone,x,257,206,89);
+            Txt(x+228,253,297,34,Zones[G.Zone].ToUpper(),23,Brass);
+            Txt(x+228,287,297,27,"CORE "+G.Level.ToString("00")+"     /     "+G.Stamps+" STAMPS",18,Ivory);
+            Txt(x+228,317,297,27,G.MaxGun+1+" OF 6 ISSUED",18,Ivory);
+            Txt(x,363,556,42,"Starting over erases this campaign and its unlocks.",19,Paper,body);
+            if(MenuFocus)FocusFrame(new Rect(x+(menuRow==0?0:282),442,250,61));
+            if(Button(x,442,250,61,"KEEP PLAYING",true))Show(back);
+            if(Button(x+282,442,250,61,"START OVER"))ResetCampaign();
+        }
+        void Clip(float x,float y)
+        {
+            Box(x+4,y+5,105,30,Carbon);
+            Box(x,y,104,29,Slate);
+            Box(x+2,y+3,100,6,Rule);
+            Box(x+3,y+22,98,4,Pale);
+            for(int i=0;i<2;i++)Pad(new Vector2(x+12+80*i,y+14),4,Ink);
+        }
         void Ticket(float x,float y)
         {
             var matrix=GUI.matrix;

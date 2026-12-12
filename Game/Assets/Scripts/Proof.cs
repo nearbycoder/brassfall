@@ -447,6 +447,7 @@ namespace Brassfall
                     previewGun=item;yield return Shot("rack"+item);
                 }
                 previewGun=2;yield return Shot("rack");
+                Show(Page.Reset);yield return Shot("confirm");
                 Show(Page.Pause);yield return Shot("pause");
                 Show(Page.Map);yield return Shot("map");
                 int priorLevel=G.Level;menuRow=5;yield return Shot("ahead");
@@ -596,6 +597,14 @@ namespace Brassfall
             testingPad=true;padDead=.16f;tab=0;Show(Page.Title);
             yield return Send(new GamepadState{rightStick=new Vector2(.08f,.09f)});
             Ensure(!usingPad,"drift");
+            int prior=G.Level;
+            for(int n=0;n<3;n++)yield return Tap(GamepadButton.DpadDown);
+            yield return Tap(GamepadButton.South);
+            yield return Tap(GamepadButton.DpadUp);
+            Ensure(page==Page.Map && menuRow==5 && G.Level==prior,"map preview");
+            yield return Tap(GamepadButton.East);
+            Ensure(page==Page.Title && G.Level==prior,"map back");
+            Debug.Log("MAP VERIFIED controller preview and return");
             yield return Tap(GamepadButton.DpadDown);
             yield return Tap(GamepadButton.DpadDown);
             yield return Tap(GamepadButton.South);

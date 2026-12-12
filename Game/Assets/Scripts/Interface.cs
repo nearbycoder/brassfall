@@ -167,14 +167,7 @@ namespace Brassfall
                 case Page.Settings:Settings();break;
                 case Page.Guide:Guide();break;
                 case Page.Map:CampaignMap();break;
-                case Page.Reset:
-                    Panel(560,290);Center(mid,253,530,54,"RESET CAMPAIGN?",43,Paper,titleFont);
-                    Center(mid,320,524,42,"This replaces your current save and all unlocks.",19,Pale,body);
-                    if(MenuFocus)FocusFrame(new Rect(mid+(menuRow==0?-245:15),401,230,59));
-                    if(Button(mid-245,401,230,59,"CANCEL"))Show(back);
-                    if(Button(mid+15,401,230,59,"START OVER",true))
-                    ResetCampaign();
-                    break;
+                case Page.Reset:ConfirmRestart();break;
             }
             if(MenuFocus && !(page==Page.Play && (Live || intro>0)))PadGuide();
             if(saveError)Center(mid,674,750,39,"SAVE ERROR   /   CHECK STORAGE",19,Coral);
@@ -823,8 +816,14 @@ namespace Brassfall
             var matrix=GUI.matrix;
             float y=119+28*(1-Settle(opened));
             Pivot(2.5f,new Vector2(x+194,y+232));
-            Print(chit,x+5,y+8,390,474,Ink);
+            var tilt=GUI.matrix;
+            Pivot(-6,new Vector2(x+181,y+225));
+            Print(chit,x+4,y+7,390,474,Ink);
+            Print(chit,x,y+2,389,473,Art.Hex("a47a46"));
+            GUI.matrix=tilt;
+            Print(chit,x+5,y+8,390,474,Carbon);
             Print(chit,x,y,390,474,Ivory);
+            Clip(x+134,y-13);
             Txt(x+27,y+19,255,35,"FIELD COPY   /   "+G.Level.ToString("00")+"–"+Classes[(G.Level-1)%5].ToUpper(),16,Rule);
             Stamp(x+261,y+29,98,36,G.Stamps+" / 90",Art.Hex("9f3118"));
             Txt(x+26,y+52,330,57,"WORK ORDERS",43,Ink,titleFont);
@@ -834,15 +833,22 @@ namespace Brassfall
                 int target=G.OrderTarget(i);
                 int progress=Math.Min(target,G.Progress(i));
                 Box(x+27,row-6,335,1,Rule);
-                Print(diagrams[i==0?3:i==1?7:4],x+26,row+6,47,47,Ink);
+                Mark symbol=i==0?Mark.Streak:i==2?(G.Overtime?Mark.Drone:Mark.Wallet):
+                    G.Level%5==2?Mark.Drone:G.Level%5==3?Mark.Drive:G.Level%5==4?Mark.Effects:Mark.Fault;
+                Pad(new Vector2(x+49,row+29),24,done?Art.Hex("215846"):Ink);
+                Icon(done?Mark.Check:symbol,x+34,row+14,30,Ivory);
                 Txt(x+86,row+4,182,32,G.OrderName(i).ToUpper(),18,Ink);
                 Right(x+360,row+4,84,32,done?"FILED":progress+" / "+target,18,done?Art.Hex("8f2611"):Ink);
                 Box(x+86,row+43,272,5,Pale);
                 Box(x+86,row+43,272f*progress/target,5,done?Art.Hex("ab3b1f"):Ink);
             }
             for(int j=0;j<24;j++)Box(x+27+j*14,y+367,8,1,Ink);
-            Txt(x+27,y+383,329,32,G.Stamps<90?"NEXT INK    /    "+inks[G.InkTier+2].ToUpper()+"    AT "+G.NextInk:"ALL CRITICAL INKS FILED",18,Ink);
-            Txt(x+27,y+415,330,30,G.Overtime?"Three drones replace one missed pickup.":"Optional. One stamp per order this core.",17,Rule,body);
+            for(int i=0;i<hues.Length;i++){
+                Box(x+27+i*42,y+379,34,9,Ink);
+                Box(x+29+i*42,y+381,30,5,i<=G.InkTier?hues[i]:Rule);
+            }
+            Txt(x+27,y+393,329,32,G.Stamps<90?"NEXT INK    /    "+inks[G.InkTier+2].ToUpper()+"    AT "+G.NextInk:"ALL CRITICAL INKS FILED",18,Ink);
+            Txt(x+27,y+424,338,30,G.Overtime?"Three drones replace one missed pickup.":"Optional. One stamp per order this core.",17,Rule,body);
             GUI.matrix=matrix;
         }
         void Paused()
