@@ -404,6 +404,7 @@ namespace Brassfall
             float hp=(float)(G.Hp/G.MaxHp);
             trailing=Mathf.Max(hp,Mathf.MoveTowards(trailing,hp,dt*.077f));
             AgeHits(dt);
+            Rupture(dt);
             StepGrains(dt,title);
             foreach(var f in wreck)
             {
@@ -519,6 +520,7 @@ namespace Brassfall
             if(c==Cue.Strike){shake=1;Shatter(p,55,true);strikeTick=G.Ticks;}
             if(c==Cue.Link || c==Cue.Open || c==Cue.Clear)
             {
+                if(c==Cue.Open && G.State==Phase.Interlock)OpenSeams();
                 shake=1;Shatter(p,c==Cue.Clear?130:c==Cue.Open?50:23,true);
                 if(c==Cue.Clear)
                 {
