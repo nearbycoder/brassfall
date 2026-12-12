@@ -100,7 +100,7 @@ namespace Brassfall
         void Show(Page next)
         {
             if(page==Page.Settings && next!=page)StoreOptions();
-            if(page!=next)opened=Time.unscaledTime;
+            opened=Time.unscaledTime;
             page=next;
             bool playing=page==Page.Play && Live;
             Cursor.lockState=playing && !Direct?CursorLockMode.Locked:CursorLockMode.None;

@@ -541,38 +541,59 @@ namespace Brassfall
         }
         void Draft()
         {
-            Panel(864,428);HeaderDraft();
+            Box(0,0,w,720,new Color(.02f,.018f,.015f,.78f));
+            Center(mid,60,816,67,"CLAIM A FIELD PERK",47,Paper,titleFont);
+            Center(mid,137,816,39,"Choose one for the rest of your campaign.",21,Gold,body);
             for(int i=0;i<3;i++)
             {
-                float x=mid-405+i*275;int j=G.Zone*3+i;
-                Box(x,287,259,241,Slate);
-                Txt(x+15,302,233,35,"0"+(i+1),21,Gold,ital);
-                Center(x+129,343,250,43,Perks[j].ToUpper(),28,Paper);
-                Center(x+129,393,250,35,PerkText[j],16,Pale,body);
-                if(Button(x+16,454,227,54,"SELECT",true)){Advance(i);return;}
+                int j=G.Zone*3+i;
+                float x=mid-416+284*i,y=203+35*(1-Settle(opened+i*.06f));
+                var old=GUI.matrix;
+                Pivot((i-1)*2.6f,new Vector2(x+132,y+200));
+                bool hover=Hot(new Rect(x,y,265,411));
+                if(hover && motion)y-=7;
+                Print(chit,x+4,y+7,265,416,Ink);
+                Print(chit,x,y,265,416,hover?Paper:Ivory);
+                Txt(x+23,y+16,211,27,"FIELD ISSUE     /     "+(j+1).ToString("00"),16,Ink);
+                Box(x+22,y+48,221,2,Rule);
+                Print(diagrams[(j*3)%8],x+61,y+66,144,144,Ink);
+                Center(x+132,y+222,256,42,Perks[j].ToUpper(),26,Ink,titleFont);
+                Center(x+132,y+265,254,35,PerkText[j],15,Ink,body);
+                for(int k=0;k<15;k++)Box(x+22+k*15,y+321,8,1,Ink);
+                Print(ribbon,x+20,y+339,225,55,hover?Rust:Ink);
+                Center(x+132,y+339,218,55,"SELECT",20,Paper);
+                bool chosen=Press(new Rect(x,y,265,416));
+                GUI.matrix=old;
+                if(chosen){Advance(i);return;}
             }
-        }
-        void HeaderDraft()
-        {
-            Center(mid,174,815,64,"PICK A FIELD PERK",43,Gold,titleFont);
-            Center(mid,235,815,34,"Your choice stays with you for the rest of the campaign.",18,Paper,body);
         }
         void Debrief()
         {
             bool done=G.State==Phase.Complete;
-            Panel(764,458);
-            Center(mid,166,710,43,done?"30  /  30     +     ALL SECTORS CLEAR":Zones[G.Zone].ToUpper()+"     /     STAGE "+G.Level.ToString("00"),23,Gold);
-            Center(mid,215,710,88,done?"RANGE MASTER":"CORE DESTROYED",59,Paper,titleFont);
-            Center(mid,319,735,48,"$"+Fmt(G.Earned)+"  EARNED     /     "+G.Best+"  BEST STREAK     /     "+(G.Ticks/1800)+"m "+(G.Ticks/30%60)+"s",22,Mint);
+            Panel(816,538);float x=mid-349;
+            Txt(x,132,551,33,"SHIFT LOG    /    "+Zones[G.Zone].ToUpper(),20,Brass);
+            Stamp(mid+205,145,144,40,done?"30 OF 30":"CORE   "+G.Level.ToString("00"),Teal);
+            Txt(x,176,663,87,done?"YARD CLEARED":"CORE DOWN",66,Paper,titleFont);
+            Route(x+2,276,G.Level);
             int unlock=Array.IndexOf(Issue,G.Level+1);
-            Center(mid,384,700,43,done?"All six weapons secured. Start a new campaign from the menu.":unlock>0?"NEXT UNLOCK   /   "+Guns[unlock].ToUpper()+"     +     "+RangeRun.Types[unlock].ToUpper():G.Level==30?"The last Citadel is down.":"Stage time   /   "+G.RoundTicks/30+"s",20,Paper,body);
-            if(done)
-            {
-                if(Button(mid-139,471,278,65,"MAIN MENU",true))Show(Page.Title);
-                return;
+            string next=G.Level==30?"DEAD SIGNAL SILENCED":unlock>0?"NEXT    /    "+Guns[unlock].ToUpper()+"   +   "+Modes[unlock]:"NEXT    /    "+Zones[G.Level/5].ToUpper()+"   "+(G.Level+1).ToString("00");
+            Right(mid+349,259,397,47,next,18,Gold);
+            Box(x,320,695,2,Rule);
+            string[] labels={"TOTAL EARNED","BEST STREAK","FAULTS","TIME"};
+            string[] results={"$"+Fmt(G.Earned),G.Best.ToString(),G.Faults.ToString(),(G.Ticks/1800)+"m "+(G.Ticks/30%60)+"s"};
+            for(int i=0;i<4;i++){
+                float column=x+i*180;
+                Txt(column,342,168,30,labels[i],16,Pale);
+                Txt(column,372,168,58,results[i],32,Paper,titleFont);
             }
-            if(Button(mid-320,471,306,65,"UPGRADES"))Show(Page.Workshop);
-            if(Button(mid+14,471,306,65,G.Level==30?"FINISH":G.Boss?"CHOOSE PERK":"NEXT STAGE   +",true))Advance(0);
+            Box(x,448,695,2,Rule);
+            if(done){
+                if(Button(mid-157,504,314,66,"MAIN MENU",true))Show(Page.Title);
+            }
+            else{
+                if(Button(x,504,285,66,"WORKSHOP"))Show(Page.Workshop);
+                if(Button(mid-35,504,392,66,G.Level==30?"FINISH":G.Boss?"CHOOSE PERK":"NEXT CORE     >",true))Advance(0);
+            }
         }
         void Paused()
         {
@@ -593,12 +614,12 @@ namespace Brassfall
         {
             Panel(864,595);Header("FIELD MANUAL","RANGE COMMAND");
             string[] tips={
-                "Hold fire on moving rings. Each armor layer needs a minimum number of marks.",
+                "Follow the mark when it jumps. Link three jumps in time to trigger a fault.",
                 "When armor closes, shoot the numbered locks in order. Lock shots are free.",
                 "Shoot drones for ammo and cash. Orange drones add an airstrike to your next mark.",
                 "Open upgrades during combat. Buy Impact first, then boost fire rate and capacity.",
                 "Overdrive doubles damage and gives free shots. It triggers automatically by default.",
-                "Every fifth core is a Citadel. Clear it to enter the next sector and choose a perk.",
+                "Every fifth core is a Citadel. The first five grant a permanent field perk.",
                 "Mouse   Aim   /   LMB   Fire   /   RMB   Zoom   /   WASD   Move   /   F   Center",
                 "Tab   Upgrades   /   Q   Armory   /   R   Reload   /   Space   Overdrive   /   Esc   Pause",
                 "Touch   Hold to fire, tap the magazine to reload, use the left arrows to circle."
