@@ -270,6 +270,11 @@ namespace Brassfall
             {
                 Shadow(mid,85,"HOLD FIRE ON LOCK "+(G.Links+1)+"  /  "+G.LinkCount,21,Paper);
                 Bar(mid-84,116,168,6,(float)G.Hold/G.LockTime,Mint);
+                float step=168f/G.LinkCount;
+                for(int j=0;j<G.LinkCount;j++){
+                    float px=mid-84+j*step;
+                    Box(px,126,step-3,5,j<G.Links?SignalGreen:j==G.Links?Gold:Shade);
+                }
                 for(int j=G.Links;j<G.LinkCount;j++)
                 {
                     V v=Ui(locks[j].position);
@@ -283,7 +288,16 @@ namespace Brassfall
                         }
                         GUI.matrix=before;
                     }
-                    if(v.z>0)Shadow(v.x,v.y-17,(j+1).ToString(),25,j==G.Links?Gold:Paper);
+                    if(v.z>0){
+                        if(j==G.Links+1 && showHints && G.Hold>0){
+                            V last=Ui(locks[G.Links].position);
+                            if(last.z>0)for(int k=2;k<=6;k++){
+                                V dash=V.Lerp(last,v,k/8f);
+                                Box(dash.x-2,dash.y-2,4,4,Ivory);
+                            }
+                        }
+                        Shadow(v.x,v.y-17,(j+1).ToString(),25,j==G.Links?Gold:Paper);
+                    }
                 }
             }
             else if(G.State==Phase.Clear)Shadow(mid,230,"CORE DOWN",66,Gold,titleFont);
