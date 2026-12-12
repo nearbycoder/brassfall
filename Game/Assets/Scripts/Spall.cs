@@ -43,7 +43,7 @@ namespace Brassfall
                 V side=x*Mathf.Cos(angle)+y*Mathf.Sin(angle);
                 V dir=side+normal*Pick(.17f,.95f)+V.up*.18f;
                 V velocity=dir*(Pick(2,9)*scale*force);
-                Emit(GrainKind.Spark,at+side*(.04f*scale),velocity,width*Pick(.54f,1.57f),Pick(.23f,.67f),HotSpark);
+                Emit(GrainKind.Spark,at+side*(.04f*scale),velocity,width*Pick(.59f,1.56f),Pick(.22f,.69f),new Color(1,Pick(.34f,.87f),Pick(.08f,.27f)));
             }
         }
         void StepGrains(float dt,bool title)
@@ -57,6 +57,7 @@ namespace Brassfall
                     grains[i]=grains[--grainCount];
                     continue;
                 }
+                g.vel*=1/(1+dt*1.22f);
                 g.vel.y-=dt*13;
                 g.pos+=g.vel*dt;
             }
@@ -66,8 +67,10 @@ namespace Brassfall
             float age=g.time/g.life;
             var tint=g.tint;
             tint.a*=Mathf.Clamp01((1-age)*3);
-            V half=g.vel*.014f;
-            V axis=V.Cross(half,view).normalized*g.width;
+            tint.g*=1-.7f*age;
+            tint.b*=1-age;
+            V half=g.vel*(.003f+.002f*g.spin)*(1-.5f*age);
+            V axis=V.Cross(half,view).normalized*(g.width*3.65f);
             batch.Quad(g.pos-half,half,axis,tint,0);
         }
         void DrawGrains()

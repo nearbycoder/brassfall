@@ -22,8 +22,13 @@ Shader "Brassfall/Spall" {
     half3 color=i.tint.rgb;
     float shape=i.uv.z;
     if(shape<.5){
-     opacity*=saturate((1-abs(q.y))*2);
-     return half4(color*opacity,0);
+     // A luminous cutting edge and soft halo share one velocity-aligned ribbon.
+     half t=q.x*.5+.5;
+     half d=abs(q.y)/(t*.55+.45);
+     half spine=saturate(1-d*4);
+     half corona=saturate(1-d);
+     half3 head=lerp(color*.35,color+half3(.07,.22,.23),t*t);
+     return half4((head*spine*1.45+color*corona*corona*.39)*opacity*sqrt(t)*saturate((1-t)*17),0);
     }
     return half4(color*opacity,opacity);
    }
