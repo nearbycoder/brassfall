@@ -28,7 +28,7 @@ Shader "Brassfall/Spall" {
      half spine=saturate(1-d*4);
      half corona=saturate(1-d);
      half3 head=lerp(color*.35,color+half3(.07,.22,.23),t*t);
-     return half4((head*spine*1.45+color*corona*corona*.39)*opacity*sqrt(t)*saturate((1-t)*17),0);
+     return half4((head*spine*1.94+color*corona*corona*.57)*opacity*sqrt(t)*saturate((1-t)*17),0);
     }
     if(shape<1.5){
      half edge=max(abs(q.x+.24*q.y),abs(q.y-.21*q.x)+.17*q.x);
@@ -36,6 +36,12 @@ Shader "Brassfall/Spall" {
      opacity*=saturate((.89-cut)*16);
      color*=lerp(.55,1.3,step(q.y,q.x*.43+.16));
      color+=half3(.43,.32,.17)*step(.71,cut);
+    }
+    else if(shape<2.5){
+     half r2=dot(q,q);
+     half core=saturate(1-r2*13);
+     half3 halo=color*saturate(1-r2)/(1+11*r2);
+     return half4(opacity*(core*(color+.38)+halo),0);
     }
     return half4(color*opacity,opacity);
    }

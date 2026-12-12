@@ -5,7 +5,7 @@ namespace Brassfall
 {
     public partial class Session
     {
-        enum GrainKind { Spark, Chip }
+        enum GrainKind { Spark, Chip, Ember }
         struct Grain
         {
             public V pos,vel;
@@ -37,13 +37,17 @@ namespace Brassfall
             V x=V.Cross(normal,V.up).normalized;
             V y=V.Cross(x,normal);
             float scale=ThrowScale;
-            float width=Mathf.Clamp((eye-at).magnitude*.0013f,.014f,.074f);
+            float width=Mathf.Clamp((eye-at).magnitude*.0022f,.022f,.113f);
             float angle=Pick(0,6.28f);
             for(int j=0;j<count;j++){
                 angle+=2.4f+Pick(-.3f,.3f);
                 V side=x*Mathf.Cos(angle)+y*Mathf.Sin(angle);
                 V dir=side+normal*Pick(.17f,.95f)+V.up*.18f;
                 V velocity=dir*(Pick(2,9)*scale*force);
+                if(j%4==0){
+                    Emit(GrainKind.Ember,at+side*scale*.11f,velocity*Pick(.48f,1.23f),
+                         width*Pick(1.7f,3.75f),Pick(.46f,1.17f),HotSpark);
+                }
                 Emit(GrainKind.Spark,at+side*(.04f*scale),velocity,width*Pick(.59f,1.56f),Pick(.22f,.69f),new Color(1,Pick(.34f,.87f),Pick(.08f,.27f)));
             }
         }
@@ -60,7 +64,7 @@ namespace Brassfall
                 }
                 if(g.bounces>0 && g.vel.sqrMagnitude<.00001f)continue;
                 g.vel*=1/(1+dt*1.22f);
-                g.vel.y-=dt*13;
+                g.vel.y-=dt*(g.kind==GrainKind.Ember?5:13);
                 g.pos+=g.vel*dt;
                 float floor=.042f+g.width*.32f;
                 if(g.pos.y<floor && g.vel.y<0){
@@ -94,9 +98,16 @@ namespace Brassfall
             var tint=g.tint;
             tint.a*=Mathf.Clamp01((1-age)*3)*Mathf.Clamp01((d2-.19f)*.43f);
 
+            if(g.kind==GrainKind.Ember){
+                tint.g*=1-age*.86f;tint.b*=1-age;
+                tint.a*=.87f+.13f*Mathf.Cos(g.spin*5+g.time*21);
+                float radius=g.width*(1-age*.64f);
+                batch.Quad(g.pos,camRight*radius,camUp*radius,tint,2);
+                return;
+            }
             if(g.kind==GrainKind.Chip){
                 float angle=g.spin+g.time*(6+g.spin*3);
-                V side=lens.transform.right*Mathf.Cos(angle)+lens.transform.up*Mathf.Sin(angle);
+                V side=camRight*Mathf.Cos(angle)+camUp*Mathf.Sin(angle);
                 V down=V.Cross(side,view.normalized);
                 float facet=Mathf.Sin(angle*1.53f);
                 float scale=g.width*Mathf.Clamp01((1-age)*6);
@@ -110,8 +121,10 @@ namespace Brassfall
             V axis=V.Cross(half,view).normalized*(g.width*3.65f);
             batch.Quad(g.pos-half,half,axis,tint,0);
         }
+        V camRight,camUp;
         void DrawGrains()
         {
+            camRight=lens.transform.right;camUp=lens.transform.up;
             for(int i=0;i<grainCount;i++){
                 ref Grain g=ref grains[i];
                 DrawGrain(ref g,g.pos-eye);
