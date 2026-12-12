@@ -196,7 +196,7 @@ namespace Brassfall
             if(G.Layer==1 && G.HasCache)Hint(Mark.Drone,"HIT THE DRONE FOR CASH AND AMMO",Paper);
             if(G.Layer!=0 || G.RoundTicks>=535)return;
             int stage=G.RoundTicks/180;
-            if(stage==0)Hint(Mark.Compass,usingPad?"LS    MOVE         RS    LOOK":mobile?"MOVE LEFT    /    LOOK RIGHT":
+            if(stage==0)Hint(Mark.Compass,usingPad?"LS    MOVE         RS    LOOK":mobile?(leftFire?"MOVE RIGHT    /    LOOK LEFT":"MOVE LEFT    /    LOOK RIGHT"):
                 Direct?"WASD    MOVE         DRAG RMB    LOOK":"WASD    MOVE         MOUSE    LOOK",Paper);
             else if(stage==1)Hint(Mark.Damage,usingPad?"RT    FIRE       LT    ZOOM       X    RELOAD":mobile?"HOLD FIRE AND DRAG TO AIM":
                 "LMB    FIRE       RMB    ZOOM       R    RELOAD",Paper);

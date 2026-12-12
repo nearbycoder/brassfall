@@ -146,7 +146,7 @@ namespace Brassfall
             if(type==null)type=new GUIStyle{clipping=TextClipping.Clip};
             float s=pixelScale=Screen.height/720f;
             w=Screen.width/s;mid=w/2;
-            inset=Mathf.Max(24f,Screen.safeArea.xMin/s+10f);
+            inset=padding;
             GUI.matrix=Matrix4x4.Scale(new V(s,s,1));
             if(w<930)
             {
@@ -386,7 +386,7 @@ namespace Brassfall
         }
         void ThumbPads()
         {
-            Vector2 center=moveFinger<0?new Vector2(inset+106,484):stickHome;
+            Vector2 center=moveFinger<0?MovePad:stickHome;
             Pad(center,83,new Color(.82f,.79f,.67f,.54f));
             Pad(center,81,new Color(.054f,.055f,.048f,.66f));
             for(int i=0;i<4;i++){

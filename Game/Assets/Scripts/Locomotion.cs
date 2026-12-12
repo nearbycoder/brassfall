@@ -103,11 +103,15 @@ namespace Brassfall
         Vector2 stickHome,stick,swipe;
         bool touchJump;
         float frameWidth=>720f*Screen.width/Screen.height;
-        float padding=>Mathf.Max(24,Screen.safeArea.xMin*720f/Screen.height+10);
-        Vector2 FirePad=>new Vector2(frameWidth-padding-100,482);
-        Vector2 JumpPad=>FirePad+new Vector2(-125,43);
-        Vector2 ZoomPad=>FirePad+new Vector2(40,-115);
-        Vector2 FindPad=>FirePad+new Vector2(-64,-110);
+        // Use the larger of the two side cutouts, including after a phone is rotated.
+        float padding=>Mathf.Max(24,Mathf.Max(Screen.safeArea.xMin,Screen.width-Screen.safeArea.xMax)*720f/Screen.height+10);
+        bool leftFire;
+        Vector2 ThumbPoint(float x,float y)=>new Vector2(leftFire?frameWidth-x:x,y);
+        Vector2 MovePad=>ThumbPoint(padding+106,484);
+        Vector2 FirePad=>ThumbPoint(frameWidth-padding-100,482);
+        Vector2 JumpPad=>ThumbPoint(frameWidth-padding-225,leftFire?500:525);
+        Vector2 ZoomPad=>ThumbPoint(frameWidth-padding-60,367);
+        Vector2 FindPad=>ThumbPoint(frameWidth-padding-164,372);
         bool OnButtons(Vector2 p)
         {
             float width=frameWidth,x=padding;
@@ -137,7 +141,7 @@ namespace Brassfall
                 else if(Vector2.Distance(pos,JumpPad)<52)touchJump=true;
                 else if(Vector2.Distance(pos,ZoomPad)<48)zoomTouch=!zoomTouch;
                 else if(Vector2.Distance(pos,FindPad)<48)findCore=true;
-                else if(pos.x<frameWidth*.44f && moveFinger<0){moveFinger=id;stickHome=pos;}
+                else if((leftFire?frameWidth-pos.x:pos.x)<frameWidth*.44f && moveFinger<0){moveFinger=id;stickHome=pos;}
                 else if(lookFinger<0)lookFinger=id;
                 return;
             }

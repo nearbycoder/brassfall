@@ -213,7 +213,7 @@ namespace Brassfall
             if(verifyDirect)
             {
                 // Use two simultaneous fingers, including a moving fire thumb.
-                Vector2 home=new Vector2(122,480);
+                Vector2 home=MovePad;
                 if(moveFinger<0)Finger(1,TouchPhase.Began,home,Vector2.zero);
                 if(fireFinger<0)Finger(2,TouchPhase.Began,FirePad,Vector2.zero);
                 Finger(1,TouchPhase.Moved,home+new Vector2(move.x,-move.y)*94,Vector2.zero);
@@ -290,6 +290,8 @@ namespace Brassfall
         }
         IEnumerator VerifyTouch()
         {
+            leftFire=Environment.GetEnvironmentVariable("BRASS_LEFT")=="1";
+            Debug.Log("TOUCH SIDE "+(leftFire?"LEFT":"RIGHT"));
             // No direct injection of simulated aim. Project visible geometry and raycast back.
             int last=0;
             while(G.State!=Phase.Complete)
@@ -436,7 +438,10 @@ namespace Brassfall
                 motion=false;opened=0;
                 Show(Page.Title);DrawView(0);yield return Shot("title");
                 Show(Page.Play);DrawView(0);
-                touchSeen=true;yield return Shot("touch");touchSeen=false;
+                touchSeen=true;yield return Shot("touch");
+                leftFire=true;yield return Shot("southpaw");
+                Show(Page.Settings);tab=2;yield return Shot("mobileControls");
+                leftFire=touchSeen=false;
                 Show(Page.Workshop);selectedPart=0;yield return Shot("firstShop");
                 keyboardMenu=true;yield return Shot("keys");keyboardMenu=false;
                 Show(Page.Settings);

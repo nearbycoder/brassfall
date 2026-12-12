@@ -87,6 +87,7 @@ namespace Brassfall
         float left=>mid-120;
         void LoadOptions()
         {
+            leftFire=PlayerPrefs.GetInt("leftFire",0)==1;
             padSpeed=Mathf.Clamp(PlayerPrefs.GetFloat("padSpeed",1),.3f,2.3f);
             padDead=Mathf.Clamp(PlayerPrefs.GetFloat("padDead",.16f),.04f,.4f);
             padZoom=Mathf.Clamp(PlayerPrefs.GetFloat("padZoom",.48f),.1f,1);
@@ -130,6 +131,7 @@ namespace Brassfall
             if(proof)return;
 #endif
             if(videoDirty)ApplyVideo(true);
+            PlayerPrefs.SetInt("leftFire",leftFire?1:0);
             PlayerPrefs.SetFloat("padSpeed",padSpeed);
             PlayerPrefs.SetFloat("padDead",padDead);
             PlayerPrefs.SetFloat("padZoom",padZoom);
@@ -183,7 +185,7 @@ namespace Brassfall
 #else
                     return i!=2 && i!=5;
 #endif
-                case 2:return i<6 && (i>0 || !mobile);
+                case 2:return i<6;
                 case 3:return i<7;
                 case 4:return i<7;
                 case 5:return i<6;
@@ -296,7 +298,7 @@ namespace Brassfall
             else if(tab==2)
             {
                 if(!mobile)Switch(0,"Cursor aim",ref pointMode);
-                else Txt(left,144,520,54,"Left thumb moves. Drag on the right to turn.",18,Ivory,body);
+                else Switch(0,"Left-handed touch",ref leftFire);
                 Slide(1,mobile?"Swipe speed":"Mouse look speed",ref sensitivity,.3f,3f,"x");
                 Slide(2,"Zoom sensitivity",ref aimSpeed,.1f,1);
                 Switch(3,"Invert vertical look",ref invert);
@@ -374,7 +376,7 @@ namespace Brassfall
             switch(tab){
                 case 0:master=.8f;musicVolume=.52f;effectsVolume=.8f;uiVolume=.68f;audioOn=true;break;
                 case 1:quality=edges=mobile?1:2;resolution=0;limit=mobile?1:3;vsync=fullscreen=false;precipitation=videoDirty=true;break;
-                case 2:fov=66;pointMode=false;invert=false;auto=true;sensitivity=1.2f;aimSpeed=.66f;break;
+                case 2:fov=66;leftFire=pointMode=false;invert=false;auto=true;sensitivity=1.2f;aimSpeed=.66f;break;
                 case 3:hudLayout=0;showOrders=showSight=showHints=showStreak=true;crossScale=1;sightTint=0;break;
                 case 5:hitInk=hitStyle=0;hitScale=1;showNumbers=hitTags=hitSparks=true;break;
                 case 6:padSpeed=1;padDead=.16f;padZoom=.48f;padInvert=false;break;
