@@ -32,6 +32,7 @@ namespace Brassfall
         int pathCursor;
         readonly Transform[] line=new Transform[13];
         readonly Transform[] conduit=new Transform[5];
+        readonly Particle[] wreck=new Particle[25];
         Transform fins,deck,core,arm,weapon,mark,other,cache,flash,droneRay;
         Transform[] tiles=new Transform[25], locks=new Transform[6];
         V[] origins=new V[25];
@@ -73,6 +74,9 @@ namespace Brassfall
                 var t=Art.Show(Art.Load("tile"),core,plates);
                 origins[i]=t.localPosition=p;t.localScale=V.one*.911f;
                 tiles[i]=t;
+                var chunk=Art.Show(Art.Load("tile"),null,Art.Paint("cebda1"));
+                chunk.gameObject.SetActive(false);
+                wreck[i]=new Particle{item=chunk};
                 props.SetVector("_Panel",new Vector4(i%5-2,i/5-2,((i*31)%11)*.1f,0));
                 t.GetComponent<Renderer>().SetPropertyBlock(props);
                 for(int s=-1;s<=1;s+=2)
@@ -361,6 +365,23 @@ namespace Brassfall
                 wire.GetComponent<Renderer>().sharedMaterial=i==G.Links?Art.Paint("ffb445",true):Art.Paint("d5c59e");
             }
             for(int i=0;i<hits.Length;i++)hits[i].age-=dt;
+            foreach(var f in wreck)
+            {
+                if(f.age<=0)continue;
+                f.age-=dt;
+                if(f.age<=0 || G.State!=Phase.Clear){
+                    f.age=0;f.item.gameObject.SetActive(false);continue;
+                }
+                f.vel.y-=dt*(17+edge*.89f);
+                f.item.position+=dt*f.vel;
+                f.item.Rotate(dt*134,dt*f.vel.x*19,dt*52);
+                f.item.localScale=f.size*Mathf.Clamp01(f.age*2);
+                if(f.item.position.y<.12f+f.item.localScale.x*.38f)
+                {
+                    f.item.position+=V.up*(.12f+f.item.localScale.x*.38f-f.item.position.y);
+                    f.vel=new V(f.vel.x*.56f,Mathf.Abs(f.vel.y)*.29f,f.vel.z*.56f);
+                }
+            }
             foreach(var f in particles)
             {
                 if(f.age<=0)continue;
@@ -462,7 +483,18 @@ namespace Brassfall
             if(c==Cue.Link || c==Cue.Open || c==Cue.Clear)
             {
                 shake=1;Shatter(p,c==Cue.Clear?130:c==Cue.Open?50:23,true);
-                if(c==Cue.Clear)intro=1.12f;
+                if(c==Cue.Clear)
+                {
+                    intro=1.12f;
+                    if(motion)for(int i=0;i<wreck.Length;i++){
+                        var f=wreck[i];
+                        f.item.SetPositionAndRotation(tiles[i].position,tiles[i].rotation);
+                        f.item.gameObject.SetActive(true);
+                        f.age=R.Range(.8f,1.12f);
+                        f.item.localScale=f.size=V.one*edge*.186f;
+                        f.vel=deck.rotation*new V(origins[i].x*R.Range(1.4f,2.6f),R.Range(1.8f,5.4f),R.Range(-2.8f,.8f))*(1+edge*.093f);
+                    }
+                }
                 if(c==Cue.Open || c==Cue.Clear)Array.Clear(hits,0,hits.Length);
             }
         }
