@@ -235,10 +235,11 @@ namespace Brassfall
             Txt(x+34,18,189,31,"CREDITS",16,Paper);
             Txt(x,45,199,41,"$"+Fmt(G.Cash),32,Paper,titleFont);
             float hw=Mathf.Min(238,w*.219f);
-            Box(mid-hw-14,12,hw*2+28,62,Shade);
+            Print(ribbon,mid-hw-14,12,hw*2+38,62,Shade);
             Txt(mid-hw,16,hw*1.5f,24,"CORE "+G.Level.ToString("00")+"   /   "+Zones[G.Zone].ToUpper(),18,Paper);
             Right(mid+hw,16,136,24,edge.ToString("0.0")+" M   "+Classes[(G.Level-1)%5].ToUpper(),16,Gold);
-            Bar(mid-hw,43,hw*2,6,(float)(G.Hp/G.MaxHp),G.Boss?Coral:Gold);
+            Bar(mid-hw,43,hw*2,6,trailing,Ivory);
+            Box(mid-hw,43,hw*2*(float)(G.Hp/G.MaxHp),6,G.Boss?Coral:Gold);
             for(int i=1;i<G.Layers;i++)Box(mid-hw+i*hw*2/G.Layers-1,42,3,8,Ink);
             Txt(mid-hw,50,246,22,Fmt(G.Hp)+" / "+Fmt(G.MaxHp),15,Paper,body);
             Right(mid+hw,50,154,22,"MARKS   "+Math.Min(G.Bulls,G.Required)+" / "+G.Required,16,G.Bulls>=G.Required?Gold:Paper);
@@ -250,7 +251,7 @@ namespace Brassfall
             else Right(w-x,18,180,34,"[ ESC ]   PAUSE",17,Paper);
             if(showStreak && G.Streak>1)
             {
-                float sy=Direct?79:53;
+                float sy=(Direct?79:53)-(motion?kick*4:0);
                 Right(w-x+1,sy+2,204,38,G.Streak+"  STREAK",29,Ink,ital);
                 Right(w-x,sy,204,38,G.Streak+"  STREAK",29,Gold,ital);
             }
@@ -314,7 +315,7 @@ namespace Brassfall
                 Cross(p.x,720-p.y,impactTimer>0?critical?Gold:Mint:SightTint);
             }
             float ax=w-x-211;
-            Box(ax,610,211,85,Shade);Box(ax,610,3,85,Gold);
+            Print(ribbon,ax,610,213,85,Shade);Box(ax,610,3,85,Gold);
             Txt(ax+14,612,116,27,Guns[G.Gun].ToUpper(),20,Paper);
             Right(ax+198,612,80,27,Modes[G.Gun],18,Accent);
             if(!link && (G.Gun==4 || G.Gun==5))
@@ -326,7 +327,7 @@ namespace Brassfall
             bool affordable=false;
             for(int i=0;i<8;i++)affordable|=G.CanBuy(i);
             if(Button(x,630,195,65,(Direct?"":"[ TAB ]   ")+"UPGRADES"+(affordable?"  +":""),affordable,21))Show(Page.Workshop);
-            Box(mid-147,637,294,58,Shade);
+            Print(ribbon,mid-152,637,310,58,G.Fury>0?Art.Hex("482316"):Shade);
             for(int i=0;i<2;i++)Stripes(mid+(i==0?-125:111),653,14,G.Fury>0?Gold:Pale);
             Center(mid,639,280,33,G.Fury>0?"OVERDRIVE   /   "+(G.Fury/30+1)+"s":(auto?"AUTO":"[ SPACE ]")+"   /   OVERDRIVE  "+G.Meter+"%",19,G.Fury>0?Gold:Paper);
             Bar(mid-131,676,262,6,G.Fury>0?(float)G.Fury/G.FuryDuration:G.Meter/100f,G.Fury>0?Coral:Gold);
@@ -344,7 +345,7 @@ namespace Brassfall
         void Cross(float x,float y,Color c)
         {
             var frame=GUI.matrix;
-            GUIUtility.ScaleAroundPivot(new Vector2(crossScale,crossScale),new Vector2(x,y));
+            GUI.matrix=frame*Matrix4x4.Translate(new V(x,y,0))*Matrix4x4.Scale(new V(crossScale,crossScale,1))*Matrix4x4.Translate(new V(-x,-y,0));
             var old=GUI.matrix;
             if(G.State==Phase.Active)
             {

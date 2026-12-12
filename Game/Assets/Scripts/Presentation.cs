@@ -47,7 +47,9 @@ namespace Brassfall
             public Transform item; public V vel; public float age,life; public V size;
         }
         readonly Particle[] particles=new Particle[172];
-        int cursor;
+        int cursor,puff;
+        float trailing=1;
+        readonly Particle[] cinders=new Particle[18];
         struct FloatText { public V at; public string text; public float age; public Color color; public int size; }
         readonly FloatText[] hits=new FloatText[32];
         int ticker;
@@ -131,6 +133,11 @@ namespace Brassfall
                 paths[i].gameObject.SetActive(false);
             }
             droneRay=Art.Block(null,V.zero,V.one,"ffa441",true);
+            for(int i=0;i<cinders.Length;i++)
+            {
+                var plume=Art.Sprite(null,Art.Haze(i%2==0?"342d28":"948471",.47f));
+                plume.gameObject.SetActive(false);cinders[i]=new Particle{item=plume};
+            }
             for(int i=0;i<particles.Length;i++)
             {
                 var t=Art.Block(null,V.zero,V.one,"ffcb28",true);t.gameObject.SetActive(false);
@@ -339,6 +346,7 @@ namespace Brassfall
             FaultLine();
             mark.position=At(G.Mark);other.position=At(G.Other);
             markSize=Mathf.Clamp(unit*G.AimRadius,.34f,Mathf.Max(.73f,range*.106f));
+            mark.localRotation=other.localRotation=motion?Q.Euler(0,0,12*t+kick*7):Q.identity;
             mark.localScale=other.localScale=V.one*markSize*(1+.036f*Mathf.Sin(7*t));
             cache.gameObject.SetActive(!title && !gone && !linking && G.HasCache);
             cache.GetComponent<Renderer>().sharedMaterial=G.Jackpot?Art.Paint("ff702b",true):Art.Paint();
@@ -364,7 +372,19 @@ namespace Brassfall
                 RayFX(wire,locks[i].position+behind,locks[i+1].position+behind,factor*(i==G.Links?4:2));
                 wire.GetComponent<Renderer>().sharedMaterial=i==G.Links?Art.Paint("ffb445",true):Art.Paint("d5c59e");
             }
+            float hp=(float)(G.Hp/G.MaxHp);
+            trailing=Mathf.Max(hp,Mathf.MoveTowards(trailing,hp,dt*.077f));
             for(int i=0;i<hits.Length;i++)hits[i].age-=dt;
+            foreach(var cloud in cinders)
+            {
+                if(cloud.age<=0)continue;
+                cloud.age-=dt;
+                if(cloud.age<=0 || title){cloud.age=0;cloud.item.gameObject.SetActive(false);continue;}
+                float f=1-cloud.age/cloud.life;
+                cloud.item.position+=dt*cloud.vel;
+                cloud.item.rotation=lens.transform.rotation*Q.Euler(0,0,cloud.vel.x*36+f*80);
+                cloud.item.localScale=cloud.size*(.3f+f*1.4f)*Mathf.Clamp01(cloud.age*5f);
+            }
             foreach(var f in wreck)
             {
                 if(f.age<=0)continue;
@@ -390,7 +410,8 @@ namespace Brassfall
                 f.vel.y-=13*dt;
                 f.item.position+=f.vel*dt;
                 if(f.item.position.y<.12f){f.vel.y=Mathf.Abs(f.vel.y)*.42f; f.item.position+=V.up*.045f;}
-                f.item.Rotate(223*dt,399*dt,201*dt);
+                if(f.size.x<.04f && f.vel.sqrMagnitude>.001f)f.item.rotation=Q.LookRotation(f.vel);
+                else f.item.Rotate(223*dt,399*dt,201*dt);
                 f.item.localScale=f.size*Mathf.Min(1,f.age*3.5f);
             }
         }
@@ -420,6 +441,14 @@ namespace Brassfall
         void Shatter(V at,int count,bool big)
         {
             count=Mathf.RoundToInt(count*particleAmount*1.24f);
+            if(count>0 && (big || G.Hits%3==0))
+            {
+                var cloud=cinders[puff++%cinders.Length];
+                cloud.item.gameObject.SetActive(true);cloud.item.position=at-deck.forward*.28f;
+                cloud.size=V.one*(big?3f:1.6f)*Mathf.Clamp(edge*.14f,1,3);
+                cloud.life=cloud.age=big?1.16f:.74f;
+                cloud.vel=V.up*R.Range(1.4f,2.6f)+deck.right*R.Range(-1.6f,1.6f)-deck.forward*1.02f;
+            }
             for(int i=0;i<count;i++)
             {
                 var f=particles[cursor++%particles.Length];
@@ -428,9 +457,12 @@ namespace Brassfall
                 f.age=f.life=R.Range(.55f,1.55f)*(big?2.5f:1);
                 f.vel=R.insideUnitSphere*(big?Mathf.Min(15,edge+3):4)+V.up*(big?4:1)-deck.forward*2.1f;
                 if(big && count>35)f.item.position+=(deck.right*R.Range(-.44f,.44f)+V.up*R.Range(-.39f,.39f))*edge;
-                bool spark=i%3==0;
-                f.size=spark?new V(.029f,.028f,.19f):new V(1,.46f,.76f)*R.Range(.045f,big?Mathf.Min(.94f,.125f*edge):.16f);
-                f.item.GetComponent<Renderer>().sharedMaterial=spark?Art.Paint("ffc128",true):Art.Paint(i%2==0?"2d2a26":"64605a");
+                bool spark=i%2==0;
+                if(spark){
+                    f.vel*=1.6f;f.vel.y+=2.5f;f.age=f.life=R.Range(.19f,.53f);
+                }
+                f.size=spark?new V(.021f,.021f,R.Range(.12f,.38f)):new V(1,.46f,.76f)*R.Range(.045f,big?Mathf.Min(.94f,.125f*edge):.16f);
+                f.item.GetComponent<Renderer>().sharedMaterial=spark?Art.Paint(i%4==0?"ffd477":"ff7221",true):Art.Paint(i%2==0?"2d2a26":"64605a");
             }
         }
         void Number(V p,string message,Color color,int size)
