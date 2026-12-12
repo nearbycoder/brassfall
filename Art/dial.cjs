@@ -51,3 +51,36 @@ let svg='<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="512" viewB
 glyphs.forEach((g,i)=>{svg+='<g transform="translate('+(i%8*56+4)+' '+(Math.floor(i/8)*56+4)+')">'+g+'</g>'})
 fs.writeFileSync(file,new Resvg(svg+'</svg>').render().asPng())
 fs.writeFileSync(file+'.meta',fs.readFileSync(file.replace('Dial.png','Wordmark.png.meta'),'utf8').replace(/guid: \w+/,'guid: 15c321315c05490d84b2a479ee524fb2'))
+
+// Fifteen silk-screened perk designs, in campaign order. 4 × 4 with one spare.
+const eagles=path('M8 24L1 19H14L24 24L34 19H47L40 24 M5 28H13L18 31 M43 28H35L30 31',3)
+const badge=[
+ fill('M8 7H40V18L32 27H16L8 18Z M15 30H33L24 44Z')+path('M4 38L13 41 M44 38L35 41 M4 30L8 33 M44 30L40 33'),
+ glyphs[2]+path('M4 21L12 10 M35 38L43 27 M6 31L11 31'),
+ ring(17)+path('M31 15H20C12 15 12 24 20 24H28C36 24 36 33 28 33H17 M24 11V37',3.5),
+ glyphs[19]+path('M12 4H19L24 11L29 4H36 M18 38L24 44L30 38'),
+ glyphs[22]+fill('M25 11L15 27H24L22 37L34 20H26Z'),
+ path('M2 24Q24 -5 46 24Q24 53 2 24Z M24 3V9 M24 39V45')+ring(9)+ring(3),
+ path('M24 4L42 11V22Q40 36 24 45Q8 36 6 22V11Z M12 23H18L22 16L27 29L31 23H36'),
+ glyphs[30]+ring(12)+ring(4),
+ eagles+fill('M24 3L32 16L24 20L16 16Z M20 27H28V36L24 45L20 36Z'),
+ glyphs[17]+path('M5 19L11 10 M5 8L9 3 M39 42L45 34'),
+ path('M6 10H42V39H6Z M6 16H42 M14 10V39 M34 10V39')+fill('M18 21L31 27L18 34Z'),
+ glyphs[1]+path('M18 6L24 2L30 6 M18 42L24 46L30 42'),
+ fill('M24 2L44 16V28L24 15L4 28V16Z M24 21L44 34V44L24 32L4 44V34Z'),
+ path('M2 30Q-1 6 24 6Q49 6 46 30 M9 24H13 M12 14L16 18 M24 11V15 M39 24H35 M11 37H37')+fill('M19 26L40 10L28 31H19Z'),
+ ring(14,16,24)+ring(14,32,24)+ring(3,13,24)+ring(3,35,24)+path('M24 4V10 M24 38V44')
+]
+const border=[
+ path('M24 -19L61 2V46L24 67L-13 46V2Z',2.5)+path('M24 -14L56 5V43L24 62L-8 43V5Z',1),
+ ring(42)+ring(38)+repeat(36,path('M24 -13V-10',1.7)),
+ path('M24 -18L63 -4V23Q60 53 24 67Q-12 53 -15 23V-4Z',3)+path('M24 -13L57 -1V24Q53 50 24 62Q-5 50 -9 24V-1Z',1)
+]
+let plates='<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 384 384" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">'
+badge.forEach((g,i)=>{
+ const n=Math.floor(i/3)+1, bits=Array.from({length:n},(_,j)=>'<g transform="translate('+(j-(n-1)/2)*5+' 0)">'+path("M24 49V53",2.4)+'</g>').join('')
+ plates+='<g transform="translate('+(i%4*96+24)+' '+(Math.floor(i/4)*96+24)+')">'+border[i%3]+g+bits+'</g>'
+})
+const issue=file.replace('Dial.png','Insignia.png')
+fs.writeFileSync(issue,new Resvg(plates+'</svg>').render().asPng())
+fs.writeFileSync(issue+'.meta',fs.readFileSync(file+'.meta','utf8').replace(/guid: \w+/,'guid: abb797182ac94358bed3944795e428bc'))

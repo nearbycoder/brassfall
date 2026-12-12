@@ -28,6 +28,7 @@ namespace Brassfall
         void SetupType()
         {
             dial=Resources.Load<Texture2D>("Type/Dial");
+            insignia=Resources.Load<Texture2D>("Type/Insignia");
             ribbon=Resources.Load<Texture2D>("Type/Ribbon");
             plate=Resources.Load<Texture2D>("Type/Plate");
             chit=Resources.Load<Texture2D>("Type/Chit");
@@ -207,7 +208,10 @@ namespace Brassfall
         {
             for(int i=0;i<30;i++){
                 float a=x+i*9+(i/5)*9;bool boss=i%5==4;
-                Box(a,y-(boss?4:0),6,boss?21:13,i<stage-1?Ivory:i==stage-1?Brass:Rule);
+                Color tint=i<stage-1?Ivory:i==stage-1?Brass:Rule;
+                if(boss)Icon(Mark.Core,a-3,y-2,17,tint);
+                else Box(a,y,6,13,tint);
+                if(i==stage-1)Box(a-1,y+17,boss?13:8,3,Brass);
             }
         }
         void Title()
@@ -706,12 +710,15 @@ namespace Brassfall
                 Print(chit,x,y,265,416,hover?Paper:Ivory);
                 Txt(x+23,y+16,211,27,"FIELD ISSUE     /     "+(j+1).ToString("00"),16,Ink);
                 Box(x+22,y+48,221,2,Rule);
-                Print(diagrams[(j*3)%8],x+61,y+66,144,144,Ink);
-                Center(x+132,y+222,256,42,Perks[j].ToUpper(),26,Ink,titleFont);
-                Center(x+132,y+265,254,35,PerkText[j],15,Ink,body);
+                Color seal=hover?Art.Hex("a13517"):Ink;
+                GUI.color=seal;
+                GUI.DrawTextureWithTexCoords(new Rect(x+55,y+61,155,155),insignia,new Rect((j%4)*.25f,(3-j/4)*.25f,.25f,.25f));
+                GUI.color=Color.white;
+                Center(x+132,y+220,256,42,Perks[j].ToUpper(),28,Ink,titleFont);
+                Center(x+132,y+268,254,35,PerkText[j],17,Ink,body);
                 for(int k=0;k<15;k++)Box(x+22+k*15,y+321,8,1,Ink);
-                Print(ribbon,x+20,y+339,225,55,hover?Rust:Ink);
-                Center(x+132,y+339,218,55,"SELECT",20,Paper);
+                Print(ribbon,x+20,y+339,225,55,seal);
+                Center(x+132,y+339,218,55,hover?"CLAIM PERK":"SELECT",20,Paper);
                 bool chosen=Press(new Rect(x,y,265,416));
                 GUI.matrix=old;
                 if(chosen){Advance(i);return;}
@@ -724,7 +731,7 @@ namespace Brassfall
             Txt(x,132,551,33,"SHIFT LOG    /    "+Zones[G.Zone].ToUpper(),20,Brass);
             Stamp(mid+205,145,144,40,done?"30 OF 30":"CORE   "+G.Level.ToString("00"),Teal);
             Txt(x,176,663,87,done?"YARD CLEARED":"CORE DOWN",66,Paper,titleFont);
-            Route(x+2,276,G.Level);
+            Route(x+2,276,done?Last+1:G.Level);
             if(!done && G.InkTier>InkAt(G.Stamps-G.RoundStamps)){
                 Print(ribbon,mid+42,191,303,51,Metal);
                 Box(mid+49,200,5,31,hues[G.InkTier]);
@@ -739,8 +746,10 @@ namespace Brassfall
             string[] results={"$"+Fmt(done?G.Earned:G.RoundEarned),(done?G.Best:G.RoundBest).ToString(),(done?G.Recovered:G.RoundRecovered).ToString(),(ticks/1800)+"m "+(ticks/30%60)+"s"};
             for(int i=0;i<4;i++){
                 float column=x+i*180;
-                Txt(column,342,168,30,labels[i],16,Pale);
-                Txt(column,372,168,58,results[i],32,Paper,titleFont);
+                float rise=(1-Settle(opened+i*.045f,4))*12;
+                Icon(i==0?Mark.Wallet:i==1?Mark.Streak:i==2?Mark.Core:Mark.Time,column,340,27,i==2?Teal:Brass);
+                Txt(column+35,338,132,31,labels[i],16,Pale);
+                Txt(column,368+rise,168,58,results[i],33,Paper,titleFont);
             }
             Box(x,436,695,2,Rule);
             if(done){
@@ -760,7 +769,7 @@ namespace Brassfall
             else{
                 if(usingPad)FocusFrame(menuRow==0?new Rect(x,504,285,66):new Rect(mid-35,504,392,66));
                 if(Button(x,504,285,66,"WORKSHOP"))Show(Page.Workshop);
-                if(Button(mid-35,504,392,66,G.Level==30?"FINISH":G.Boss?"CHOOSE PERK":"NEXT CORE     >",true))Advance(0);
+                if(Button(mid-35,504,392,66,G.Level==30?"FINISH":G.Boss?"CHOOSE PERK":"NEXT CORE",true))Advance(0);
             }
         }
         // Use play ticks so checking a work order in the pause menu never consumes its reveal.

@@ -9,7 +9,7 @@ namespace Brassfall
     {
         enum Mark { Core,Wallet,Drive,Tool,Pin,Next,Settings,Manual,Sound,Video,Input,Hud,Effects,Damage,
             Pad,Lock,Check,Streak,Fault,Drone,Trend,Play,New,Pause,Ammo,Time,Compass,Back,Sheet,Double,Full,Star }
-        Texture2D dial;
+        Texture2D dial,insignia;
         void Icon(Mark icon,float x,float y,float side,Color tint)
         {
             int n=(int)icon;
