@@ -570,7 +570,7 @@ namespace Brassfall
                         f.vel=sideTurn[hitSide]*new V(origins[i].x*R.Range(1.4f,2.6f),R.Range(1.8f,5.4f),R.Range(-2.8f,.8f))*(1+edge*.093f);
                     }
                 }
-                if(c==Cue.Open || c==Cue.Clear)Array.Clear(hits,0,hits.Length);
+                if(c==Cue.Clear || (c==Cue.Open && G.State==Phase.Interlock))FinishHit(c==Cue.Clear);
             }
         }
     }

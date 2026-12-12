@@ -145,7 +145,7 @@ namespace Brassfall
         void Advance(int id)
         {
             if(!record.Command(8+id))return;
-            intro=0;SaveRun();Show(Page.Play);
+            intro=0;Array.Clear(hits,0,hits.Length);SaveRun();Show(Page.Play);
             if(G.State==Phase.Complete)Sample("Victory",.9f);
         }
         static bool Pressed(Key key)=>Keyboard.current!=null && Keyboard.current[key].wasPressedThisFrame;

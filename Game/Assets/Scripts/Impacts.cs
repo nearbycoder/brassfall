@@ -9,7 +9,7 @@ namespace Brassfall
         struct Hit
         {
             public V origin;
-            public bool marked,special;
+            public bool marked,special,finish;
             public string text;
             public Color tint;
             public float age,life;
@@ -35,10 +35,12 @@ namespace Brassfall
         void Pop(V at,string text,Color tint,int size,double damage=0)
         {
             if(!showNumbers)return;
+            double gate=G.MaxHp*(G.Layers-1-G.Layer)/G.Layers;
+            bool closing=damage>0 && G.Bulls>=G.Required && G.Hp<=gate+.01;
             bool special=damage>0 && (G.Ticks==faultTick || G.Ticks==strikeTick);
             bool volley=G.Gun==1 || G.Gun==2;
             bool burst=damage>0 && (volley || G.Tempo>=6 || G.Fury>0 || G.Event==2);
-            if(!special && burst && ticker>0){
+            if(!closing && !special && burst && ticker>0){
                 ref Hit last=ref hits[(ticker-1)%hits.Length];
                 int interval=volley?10:G.Gun==5?9:7;
                 bool followUp=!volley || G.VolleyLeft<G.Gun;
@@ -53,6 +55,17 @@ namespace Brassfall
             hits[ticker++%hits.Length]=new Hit{
                 origin=lens.WorldToViewportPoint(at),marked=damage>0 && critical,special=special,text=text,tint=tint,size=size,damage=damage,gun=G.Gun,tag=damage>0?HitTag(critical,1):null,count=1,life=burst?.625f:.82f,side=hitSide,tick=G.Ticks
             };
+        }
+        void FinishHit(bool clear)
+        {
+            if(ticker==0)return;
+            int last=(ticker-1)%hits.Length;
+            for(int i=0;i<hits.Length;i++)if(i!=last)hits[i]=default;
+            ref Hit hit=ref hits[last];
+            if(hit.tick!=G.Ticks || hit.life<=0 || hit.damage<=0){hit=default;return;}
+            hit.finish=hit.special=hit.marked=true;
+            hit.age=0;hit.life=clear?1f:.53f;
+            hit.tag=clear?"FINISHER":"ARMOR BREAK";
         }
         void AgeHits(float delta)
         {
@@ -113,6 +126,7 @@ namespace Brassfall
                 // Inherit the impact's screen position once. A quick turn cannot drag old hits across the sight.
                 float x=h.origin.x*w+sign*(motion?42+117*u:108);
                 float y=(1-h.origin.y)*720-(motion?28+u*(253-162*u):99);
+                if(h.finish && G.State==Phase.Clear){x=mid;y=407-(motion?u*36:0);}
                 DrawHit(h,x,y,u,sign);
             }
         }
