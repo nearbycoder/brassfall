@@ -51,10 +51,21 @@ namespace Brassfall
                 Emit(GrainKind.Spark,at+side*(.04f*scale),velocity,width*Pick(.59f,1.56f),Pick(.22f,.69f),new Color(1,Pick(.34f,.87f),Pick(.08f,.27f)));
             }
         }
+        int skidBudget;
+        void Skid(V point,V speed)
+        {
+            if(skidBudget<=0 || !motion)return;
+            skidBudget--;
+            for(int i=0;i<3;i++){
+                V skid=new V(speed.x*.43f+Pick(-2,2),Pick(.38f,1.55f),speed.z*.43f+Pick(-2,2));
+                Emit(GrainKind.Spark,point,skid,Pick(.016f,.045f),Pick(.09f,.31f),HotSpark);
+            }
+        }
         void StepGrains(float dt,bool title)
         {
             if(title || particleAmount<=0){grainCount=0;return;}
             if(dt<=0)return;
+            skidBudget=6;
             for(int i=grainCount-1;i>=0;i--){
                 ref Grain g=ref grains[i];
                 g.time+=dt;
@@ -77,6 +88,8 @@ namespace Brassfall
                 float floor=.042f+g.width*.32f;
                 if(g.pos.y<floor && g.vel.y<0){
                     g.pos.y=floor;
+                    if(g.kind==GrainKind.Chip && g.bounces==0 && g.vel.y< -3 && grainCount+3<GrainCapacity)
+                        Skid(g.pos,g.vel);
                     g.vel=new V(g.vel.x*.71f,-g.vel.y*(g.kind==GrainKind.Chip?.33f:.49f),g.vel.z*.71f);
                     if(++g.bounces>=3 || g.vel.y<.57f){
                         g.vel=V.zero;
