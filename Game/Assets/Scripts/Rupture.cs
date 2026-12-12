@@ -8,6 +8,25 @@ namespace Brassfall
         // At a layer break the two outside seams unzip from the floor up.
         float crackTime;
         int crackSide,crackRow;
+        void ReleaseSteam()
+        {
+            if(!motion || particleAmount<=0)return;
+            // Only the exposed sides vent. Direct the plumes toward the two free edges.
+            for(int side=0;side<4;side++){
+                if(!Facing(side))continue;
+                V normal=sideTurn[side]*V.back;
+                for(int i=-1;i<=1;i+=2){
+                    V acrossFace=sideTurn[side]*V.right*i;
+                    V seam=anchor-normal*front+acrossFace*edge*.45f;
+                    int n=Mathf.CeilToInt(particleAmount*21);
+                    for(int j=0;j<n;j++){
+                        V source=seam+V.up*(Pick(-.45f,.45f)*edge);
+                        V steam=acrossFace*Pick(1,4)+V.up*Pick(1,2)+normal*Pick(.42f,1.35f);
+                        Emit(GrainKind.Smoke,source,steam*ThrowScale,ThrowScale*Pick(.41f,1.17f),Pick(.61f,1.24f),new Color(.84f,.89f,.88f,.62f));
+                    }
+                }
+            }
+        }
         void OpenSeams()
         {
             crackTime=.44f;crackSide=hitSide;crackRow=0;
