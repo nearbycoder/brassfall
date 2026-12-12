@@ -24,6 +24,9 @@ namespace Brassfall
         }
         Camera lens,hands;
         Scenery world;
+        static readonly float[] Impulse={1.3f,.66f,.94f,1.65f,1.85f,.54f};
+        Transform rotor,chargeLight;
+        float roll;
         readonly Transform[] paths=new Transform[10];
         readonly float[] pathAge=new float[10];
         int pathCursor;
@@ -135,6 +138,16 @@ namespace Brassfall
             if(weapon) Destroy(weapon.gameObject);
             currentGun=n;
             weapon=Art.Model("gun"+n,arm,8);
+            if(n==5)
+            {
+                rotor=Art.Group("Flywheel",weapon);
+                rotor.localPosition=new V(0,.009f,.60f);
+                for(int j=0;j<12;j++){
+                    Q ring=Q.Euler(0,0,j*30);
+                    Art.Block(rotor,ring*V.up*.103f,new V(.036f,.015f,.096f),j%3==0?"ff6b29":"4a4843",j%3==0,8).localRotation=ring;
+                }
+            }
+            if(n==4)chargeLight=Art.Sprite(weapon,Art.Haze("77cfef",.89f,true),8);
             if(!bare)
             {
                 Art.Model("grip",weapon,8);
@@ -144,6 +157,7 @@ namespace Brassfall
                     left.localPosition=new V(-.013f,-.014f,n==1?.303f:.387f);
                 }
             }
+            flare.GetComponent<Renderer>().sharedMaterial=Art.Haze(Glows[n],.88f,true);
             flash.localPosition=new V(0,.008f,new[]{.42f,.66f,.83f,.9f,1.06f,.88f}[n]);
         }
         // The deck rotates about the arena. The camera stays near eye level as the face grows.
@@ -248,12 +262,21 @@ namespace Brassfall
             else
             {
                 float r=G.Reload>0?Mathf.Sin(Mathf.PI*G.Reload/G.ReloadTime):0;
-                float k=kick*(motion?1:.17f);
+                float k=kick*(motion?1:.17f)*Impulse[gun];
+                if(gun==5 && rotor){
+                    roll=Mathf.Repeat(roll+G.Spin*dt*16,360);
+                    rotor.localRotation=Q.Euler(0,0,roll);
+                }
+                if(gun==4 && chargeLight){
+                    chargeLight.localPosition=flash.localPosition;
+                    chargeLight.rotation=lens.transform.rotation;
+                    chargeLight.localScale=V.one*G.Charge*.004f;
+                }
                 float a=gun==0?.604f:.73f;
                 float lower=gun==0?.027f:.113f;
                 arm.localPosition=V.Lerp(new V(.304f+.01f*Mathf.Sin(bob*.5f),-.233f-lower+.006f*Mathf.Cos(bob),a),new V(.205f,-.215f-lower,.59f),aim)
-                    +new V(-.052f*r,-.16f*r+.014f*k,-.051f*k);
-                arm.localRotation=Q.Euler(-6-2*k+19*r,-12+5*aim-14*r,-4-32*r+k*1.4f);
+                    +new V(-.052f*r,-.16f*r+.019f*k,-.058f*k);
+                arm.localRotation=Q.Euler(-6-2*k+19*r,-12+5*aim-14*r,-4-32*r+k*(gun==1 && G.VolleyLeft>0?-5f:2.1f));
                 // Ease the foreground model away before it covers a low touch target.
                 if(Direct)
                 {
