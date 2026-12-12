@@ -826,8 +826,8 @@ namespace Brassfall
                 Box(x+86,row+43,272f*progress/target,5,done?Art.Hex("ab3b1f"):Ink);
             }
             for(int j=0;j<24;j++)Box(x+27+j*14,y+367,8,1,Ink);
-            Txt(x+27,y+383,329,32,"ONE STAMP PER COMPLETED ORDER",18,Ink);
-            Txt(x+27,y+415,330,30,"Optional. A new sheet arrives each core.",17,Rule,body);
+            Txt(x+27,y+383,329,32,G.Stamps<90?"NEXT INK    /    "+inks[G.InkTier+2].ToUpper()+"    AT "+G.NextInk:"ALL CRITICAL INKS FILED",18,Ink);
+            Txt(x+27,y+415,330,30,"Optional. One stamp per order this core.",17,Rule,body);
             GUI.matrix=matrix;
         }
         void Paused()

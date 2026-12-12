@@ -3,6 +3,15 @@ namespace Brassfall
     public sealed partial class RangeRun
     {
         // Work orders are reconstructed from the same inputs as the run. They never modify damage or cash.
+        static readonly int[] thresholds={0,3,9,18,32,50,70,90};
+        public static int InkAt(int stamps)
+        {
+            int i=0;
+            while(i+1<thresholds.Length && stamps>=thresholds[i+1])i++;
+            return i;
+        }
+        public int InkTier=>InkAt(Stamps);
+        public int NextInk=>thresholds[System.Math.Min(InkTier+1,thresholds.Length-1)];
         int banked,initialFaults,initialSupplies;
         public int RoundDrives { get; private set; }
         public int RoundStrikes { get; private set; }

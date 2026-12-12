@@ -7,7 +7,13 @@ namespace Brassfall
         float master,musicVolume,effectsVolume,uiVolume;
         bool invert,showNumbers,showHints,flashes,showSight,showStreak;
         float crossScale,particleAmount,aimSpeed,fov;
-        int sightTint,hitStyle;
+        int sightTint,hitStyle,hitInk;
+        // Index zero follows the most recent unlock. The other entries pin a specific ink.
+        static readonly string[] inks={"Newest","Furnace","Verdigris","Glacier","Foxglove","Blood orange","Volt","Daybreak","Black star"};
+        static readonly string[] hues={"ffcf40","84ffd4","8feaff","efc1ff","ff926c","d8ff66","fff4b6","fff8fe"};
+        static readonly string[] shadows={"e03606","097562","1964be","8426ce","aa152f","40760f","fc752c","ed3786"};
+        int InkIndex=>hitInk==0?G.InkTier:Mathf.Min(hitInk-1,G.InkTier);
+        Color HitInk=>Art.Hex(hues[InkIndex]);
         float hitScale;
         bool hitTags,hitSparks;
         static readonly string[] layouts={"Burst","Compact","Totals"};
@@ -83,6 +89,7 @@ namespace Brassfall
             padZoom=Mathf.Clamp(PlayerPrefs.GetFloat("padZoom",.48f),.1f,1);
             padInvert=PlayerPrefs.GetInt("padInvert",0)==1;
             invert=PlayerPrefs.GetInt("invert",0)==1;
+            hitInk=Mathf.Clamp(PlayerPrefs.GetInt("hitInk",0),0,inks.Length-1);
             hitStyle=Mathf.Clamp(PlayerPrefs.GetInt("hitStyle",0),0,2);
             hitScale=Mathf.Clamp(PlayerPrefs.GetFloat("hitScale",1),.75f,1.35f);
             hitTags=PlayerPrefs.GetInt("hitTags",1)==1;
@@ -120,6 +127,7 @@ namespace Brassfall
             PlayerPrefs.SetFloat("padZoom",padZoom);
             PlayerPrefs.SetInt("padInvert",padInvert?1:0);
             PlayerPrefs.SetInt("invert",invert?1:0);
+            PlayerPrefs.SetInt("hitInk",hitInk);
             PlayerPrefs.SetInt("hitStyle",hitStyle);
             PlayerPrefs.SetFloat("hitScale",hitScale);
             PlayerPrefs.SetInt("hitTags",hitTags?1:0);
@@ -164,7 +172,7 @@ namespace Brassfall
 #endif
                 case 2:return i<6 && (i>0 || !mobile);
                 case 3:return i<6;
-                case 5:return i<5;
+                case 5:return i<6;
                 default:return i<4;
             }
         }
@@ -214,13 +222,14 @@ namespace Brassfall
             string number=suffix=="%"?Mathf.RoundToInt(value*100)+"%":value.ToString(suffix=="°"?"0":"0.00")+suffix;
             Right(left+516,y,78,54,number,18,Brass);
         }
-        bool Choose(int i,string name,ref int index,string[] options)
+        bool Choose(int i,string name,ref int index,string[] options,int count=0)
         {
             Row(i,name);float y=144+i*57;
             bool prev=Press(new Rect(left+211,y,65,54));
             bool next=Press(new Rect(left+276,y,244,54));
             int change=EditSetting(i);prev|=change<0;next|=change>0;
-            if(prev||next)index=(index+options.Length+(prev?-1:1))%options.Length;
+            if(count==0)count=options.Length;
+            if(prev||next)index=(index+count+(prev?-1:1))%count;
             Center(left+242,y,52,54,"<",24,Brass);
             Center(left+366,y,187,54,options[index],18,Ivory);
             Center(left+491,y,51,54,">",24,Brass);
@@ -282,11 +291,15 @@ namespace Brassfall
                 Slide(2,"Number size",ref hitScale,.75f,1.35f,"x");
                 Switch(3,"Hit labels",ref hitTags);
                 Switch(4,"Burst particles",ref hitSparks);
-                Txt(left,466,240,41,showNumbers?"HIT PREVIEW":"NUMBERS HIDDEN",18,Pale);
+                int total=G.InkTier+2;
+                if(hitInk>=total)hitInk=0;
+                Choose(5,"Critical ink",ref hitInk,inks,total);
+                Txt(left,490,240,33,showNumbers?inks[InkIndex+1].ToUpper():"NUMBERS HIDDEN",18,HitInk);
+                Txt(left,522,238,30,G.Stamps==90?"ALL INKS FILED":"NEXT INK    /    "+G.Stamps+" OF "+G.NextInk+" STAMPS",15,Pale);
                 if(showNumbers && Event.current.type==EventType.Repaint){
                     var hit=new Hit{marked=true,text="12.8K",tag="CRIT",damage=12800,tint=Gold};
                     float t=motion?Mathf.Repeat(Time.unscaledTime-opened,1.5f):.25f;
-                    DrawHit(hit,left+357,505,Mathf.Min(.64f,t),-1);
+                    DrawHit(hit,left+367,533,Mathf.Min(.64f,t),-1);
                 }
             }
             else if(tab==6)
@@ -320,7 +333,7 @@ namespace Brassfall
                 case 1:quality=edges=mobile?1:2;resolution=0;limit=mobile?1:3;vsync=fullscreen=false;precipitation=videoDirty=true;break;
                 case 2:fov=66;pointMode=false;invert=false;auto=true;sensitivity=1.2f;aimSpeed=.66f;break;
                 case 3:showSight=showNumbers=showHints=showStreak=true;crossScale=1;sightTint=0;break;
-                case 5:hitStyle=0;hitScale=1;showNumbers=hitTags=hitSparks=true;break;
+                case 5:hitInk=hitStyle=0;hitScale=1;showNumbers=hitTags=hitSparks=true;break;
                 case 6:padSpeed=1;padDead=.16f;padZoom=.48f;padInvert=false;break;
                 default:particleAmount=.78f;motion=flashes=precipitation=true;world.Weather=true;break;
             }

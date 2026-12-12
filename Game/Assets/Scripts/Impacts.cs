@@ -86,7 +86,7 @@ namespace Brassfall
                 GUI.matrix=saved*Matrix4x4.Rotate(Quaternion.Euler(0,0,angle));
                 float length=(i%3==0?24:13)*(1-t*t);
                 float radius=20+Mathf.Min(letters,6)*3+(23+i%4*7)*Mathf.Sqrt(t);
-                var col=i%2==0?Brass:Paper;col.a=1-t*t;
+                var col=i%2==0?HitInk:Paper;col.a=1-t*t;
                 Box(radius,0,length,i%3==0?4:2,col);
                 if(i%3==0)Box(radius+length+4,0,4,3,col);
             }
@@ -104,13 +104,15 @@ namespace Brassfall
             if(h.marked && !compact && hitSparks && motion && particleAmount>0 && u<.45f)Splinters(u/.45f,sign,h.text.Length);
             int pixels=h.damage>0?(h.special?48:h.marked?39:30):h.size;
             Color ink=new Color(.074f,.036f,.022f,tint.a);
-            Color fire=new Color(.88f,.21f,.025f,tint.a);
+            Color fire=Art.Hex(shadows[InkIndex]);fire.a=tint.a;
             float height=pixels*1.5f;
             void Label(float dx,float dy,Color color)=>Center(dx,dy-height*.5f,275,height,h.text,pixels,color,titleFont);
             Label(-2,-2,ink);Label(2,-2,ink);Label(-2,3,ink);Label(2,3,ink);
             if(h.marked){
                 Label(0,4,fire);
-                tint=h.special?new Color(1,.96f,.8f,tint.a):new Color(1,.81f,.25f,tint.a);
+                var face=HitInk;
+                if(h.special)face=Color.Lerp(face,Color.white,.68f);
+                face.a=tint.a;tint=face;
             }
             if(hitTags && h.tag!=null){
                 if(h.special){
