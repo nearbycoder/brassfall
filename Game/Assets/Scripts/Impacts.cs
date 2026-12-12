@@ -68,7 +68,7 @@ namespace Brassfall
             ref Hit hit=ref hits[last];
             if(hit.tick!=G.Ticks || hit.life<=0 || hit.damage<=0){hit=default;return;}
             hit.finish=hit.special=hit.marked=true;
-            hit.age=0;hit.life=clear?1f:.53f;
+            hit.age=0;hit.life=clear?1.05f:.53f;
             hit.tag=clear?"FINISHER":"ARMOR BREAK";
         }
         void AgeHits(float delta)
@@ -93,6 +93,20 @@ namespace Brassfall
             }
             GUI.matrix=saved;
         }
+        void Shockwave(float u)
+        {
+            float t=Mathf.Sqrt(u);
+            var before=GUI.matrix;
+            var hot=HitInk;hot.a=.88f*(1-u);
+            int n=Mathf.CeilToInt(36*particleAmount);
+            for(int j=0;j<n;j++){
+                GUI.matrix=before*Matrix4x4.Rotate(Quaternion.Euler(0,0,j*360f/n));
+                float start=56+t*(59+(j*17)%26);
+                Box(start,-1.5f,(j%3==0?39:18)*(1-u),3,hot);
+                Box(start+9,4,4,1.6f,hot);
+            }
+            GUI.matrix=before;
+        }
         void DrawHit(Hit h,float x,float y,float u,int sign)
         {
             float enter=motion?Mathf.Clamp01(u*8):1;
@@ -102,7 +116,10 @@ namespace Brassfall
             var tint=h.tint;tint.a=Mathf.Clamp01((1-u)*3);
             var old=GUI.matrix;
             GUI.matrix*=Matrix4x4.TRS(new V(x,y),Quaternion.Euler(0,0,motion && !compact?sign*9*(1-u):0),V.one*size);
-            if(h.marked && !compact && hitSparks && motion && particleAmount>0 && u<.45f)Splinters(u/.45f,sign,h.text.Length);
+            if(h.marked && !compact && hitSparks && motion && particleAmount>0 && u<.45f){
+                if(h.finish)Shockwave(u/.45f);
+                else Splinters(u/.45f,sign,h.text.Length);
+            }
             int pixels=h.damage>0?(h.special?48:h.marked?39:30):h.size;
             Color ink=new Color(.074f,.036f,.022f,tint.a);
             Color fire=Art.Hex(shadows[InkIndex]);fire.a=tint.a;

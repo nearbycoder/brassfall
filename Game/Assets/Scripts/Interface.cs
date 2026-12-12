@@ -300,7 +300,10 @@ namespace Brassfall
                     }
                 }
             }
-            else if(G.State==Phase.Clear)Shadow(mid,230,"CORE DOWN",66,Gold,titleFont);
+            else if(G.State==Phase.Clear){
+                float enter=motion?Mathf.Clamp01((1.12f-intro)*5):1;
+                Shadow(mid,218+14*(1-enter),"CORE DOWN",Mathf.RoundToInt(62+10*Mathf.Sin(enter*Mathf.PI)),Gold,titleFont);
+            }
             else if(G.Event>=0)Shadow(mid,602,EventNames[G.Event].ToUpper()+"   "+(G.Forecast/30+1)+"s",22,Gold,ital);
             if(Live)
             {

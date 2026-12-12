@@ -427,6 +427,7 @@ namespace Brassfall
                 {
                     if(G.Level==stage){
                         DrawView(.14f);yield return Shot("finish");
+                        DrawView(.4f);yield return Shot("fall");
                         intro=0;DrawView(0);yield return Shot("summary");
                     }
                     Advance(0);
