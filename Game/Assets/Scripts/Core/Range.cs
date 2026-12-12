@@ -3,7 +3,7 @@ using System;
 namespace Brassfall
 {
     public enum Phase { Active, Interlock, Clear, Draft, Complete }
-    public enum Cue { Shot, Bull, Miss, Cache, Link, Open, Surge, Event, Clear, Buy, Dry, Strike, Fault }
+    public enum Cue { Shot, Bull, Miss, Cache, Link, Open, Surge, Event, Clear, Buy, Dry, Strike, Fault, Salvage }
     public struct Point
     {
         public readonly int X, Y;
@@ -100,6 +100,26 @@ namespace Brassfall
         public int Faults { get; private set; }
         public int Window { get; private set; }
         public Point Previous { get; private set; }
+        // A new plate can shed one salvage canister. Only live simulation ticks age it.
+        public const int DropOnMark=8, FlightTicks=30, SalvageLife=14*Hz;
+        public int SalvageTicks { get; private set; }
+        public int Recovered { get; private set; }
+        public int RoundRecovered { get; private set; }
+        public int RoundHits { get; private set; }
+        public int RoundBest { get; private set; }
+        public double RoundEarned { get; private set; }
+        public double SalvageValue=>Math.Ceiling(MaxHp*.015);
+        public bool Landed=>State==Phase.Active && SalvageTicks>0 && SalvageTicks<=SalvageLife-FlightTicks;
+        public bool Recover()
+        {
+            if(!Landed)return false;
+            SalvageTicks=0;
+            Recovered++;RoundRecovered++;
+            double value=SalvageValue;
+            Credit(value);
+            Signal(Cue.Salvage,Center,value);
+            return true;
+        }
         public int MarkHits { get; private set; }
         public int Hits { get; private set; }
         public bool Jackpot => (Caught+Level)%3==0;
@@ -158,12 +178,22 @@ namespace Brassfall
             return Math.Ceiling(budget*(i==0?(Rank[i]%2==0?.132:.22):(.125+.009*i)));
         }
         static double Health(int level)=>Math.Round(3900*Math.Pow(2.29,level-1)*Math.Pow(1+.65*(level-1),1.94)*(level%5==0?1.42:1));
-        public bool CanBuy(int i) => i>=0 && i<8 && State!=Phase.Complete && State!=Phase.Draft && Level>=Unlock[i] && Rank[i]<Limit(i) && Cash>=Cost(i);
+        // Pin a single rank. The same purchase and validation apply in the yard and workshop.
+        public int Pinned { get; private set; }=0;
+        public bool Available(int i)=>i>=0 && i<Parts.Length && State!=Phase.Complete && State!=Phase.Draft && Level>=Unlock[i] && Rank[i]<Limit(i);
+        public bool Pin(int i)
+        {
+            if(!Available(i))return false;
+            Pinned=Pinned==i?-1:i;
+            return true;
+        }
+        public bool CanBuy(int i)=>Available(i) && Cash>=Cost(i);
         public bool Buy(int i)
         {
             if(!CanBuy(i))return false;
             Cash-=Cost(i);
             Rank[i]++;
+            if(Pinned==i)Pinned=-1;
             if(i==2)Ammo+=5;
             Signal(Cue.Buy,Center);
             return true;
@@ -182,6 +212,7 @@ namespace Brassfall
         void Begin()
         {
             heatedTicks=lastHitTick=0;
+            RoundHits=RoundRecovered=RoundBest=SalvageTicks=0;RoundEarned=0;
             Bridges=Window=0;
             State=Phase.Active;
             Layer=Links=RoundTicks=Bulls=Hold=Rest=chainTime=Streak=Free=Fury=0;
@@ -224,7 +255,7 @@ namespace Brassfall
         void Credit(double n)
         {
             n=Math.Ceiling(n);
-            Cash+=n; Earned+=n;
+            Cash+=n; Earned+=n; RoundEarned+=n;
         }
         public void Step(int x,int y,bool held,bool burst)
         {
@@ -254,6 +285,7 @@ namespace Brassfall
                 }
                 return;
             }
+            if(SalvageTicks>0)SalvageTicks--;
             if(Window>0 && --Window==0)Bridges=0;
             if(chainTime>0 && --chainTime==0) Streak=0;
             if(Free>0)Free--;
@@ -354,6 +386,8 @@ namespace Brassfall
             if(star)
             {
                 Bulls++; MarkHits++; Streak++; Best=Math.Max(Best,Streak); chainTime=66+5*Rank[6];
+                RoundHits++;RoundBest=Math.Max(RoundBest,Streak);
+                if(Bulls==DropOnMark)SalvageTicks=SalvageLife;
                 if(Window>0)
                 {
                     Window=0;
@@ -399,7 +433,7 @@ namespace Brassfall
             Signal(star?Cue.Bull:Cue.Shot,pos,dealt);
             if(Hp<=gate+.01 && Bulls>=Required)
             {
-                ResetTrigger(); Bridges=Window=0; Hp=gate; Streak=0; Rest=10; Reload=0;
+                ResetTrigger(); Bridges=Window=SalvageTicks=0; Hp=gate; Streak=0; Rest=10; Reload=0;
                 if(Layer==Layers-1)
                 {
                     State=Phase.Clear; Credit(MaxHp*.18); Signal(Cue.Clear,Center);

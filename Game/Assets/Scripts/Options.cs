@@ -71,10 +71,14 @@ namespace Brassfall
             Txt(left,545,516,29,"RENDERING   /   "+Screen.width+" × "+Screen.height+(videoDirty?"      •      APPLY TO RESIZE":""),16,Brass);
             if(videoDirty && Button(left,581,214,58,"APPLY VIDEO",true))ApplyVideo(true);
         }
-        static readonly string[] tabs={"Audio","Video","Controls","HUD","Effects"};
+        static readonly string[] tabs={"Audio","Video","Controls","HUD","Effects","Gamepad"};
         float left=>mid-120;
         void LoadOptions()
         {
+            padSpeed=Mathf.Clamp(PlayerPrefs.GetFloat("padSpeed",1),.3f,2.3f);
+            padDead=Mathf.Clamp(PlayerPrefs.GetFloat("padDead",.16f),.04f,.4f);
+            padZoom=Mathf.Clamp(PlayerPrefs.GetFloat("padZoom",.48f),.1f,1);
+            padInvert=PlayerPrefs.GetInt("padInvert",0)==1;
             invert=PlayerPrefs.GetInt("invert",0)==1;
             showNumbers=PlayerPrefs.GetInt("numbers",1)==1;
             showHints=PlayerPrefs.GetInt("hints",1)==1;
@@ -100,7 +104,14 @@ namespace Brassfall
         }
         void StoreOptions()
         {
+#if BRASS_CAPTURE
+            if(proof)return;
+#endif
             if(videoDirty)ApplyVideo(true);
+            PlayerPrefs.SetFloat("padSpeed",padSpeed);
+            PlayerPrefs.SetFloat("padDead",padDead);
+            PlayerPrefs.SetFloat("padZoom",padZoom);
+            PlayerPrefs.SetInt("padInvert",padInvert?1:0);
             PlayerPrefs.SetInt("invert",invert?1:0);
             PlayerPrefs.SetInt("numbers",showNumbers?1:0);
             PlayerPrefs.SetInt("hints",showHints?1:0);
@@ -130,9 +141,30 @@ namespace Brassfall
             PlayerPrefs.SetFloat("sensitivity",sensitivity);
             PlayerPrefs.Save();
         }
+        bool HasSetting(int i)
+        {
+            switch(tab){
+                case 0:return i<5;
+                case 1:
+#if UNITY_STANDALONE
+                    return true;
+#else
+                    return i!=2 && i!=5;
+#endif
+                case 2:return i<6 && (i>0 || !mobile);
+                case 3:return i<6;
+                default:return i<4;
+            }
+        }
+        int EditSetting(int i)
+        {
+            if(!Focused(i) || Event.current.type!=EventType.Repaint)return 0;
+            int step=adjust;adjust=0;return step;
+        }
         void Row(int i,string name)
         {
             float y=144+i*57;
+            if(Focused(i))FocusFrame(new Rect(left-9,y,535,54));
             Txt(left,y,226,54,name,19,Paper,body);
             Box(left,y+55,519,1,Metal);
         }
@@ -140,7 +172,7 @@ namespace Brassfall
         {
             Row(i,name);float y=144+i*57;
             var area=new Rect(left,y,520,55);
-            if(Press(area))value=!value;
+            if(Press(area) || EditSetting(i)!=0)value=!value;
             Right(left+442,y,86,54,value?"ON":"OFF",17,value?Teal:Pale);
             Box(left+455,y+18,57,19,value?Art.Hex("496f63"):Rule);
             Box(left+(value?486:456),y+14,25,27,value?Teal:Pale);
@@ -160,6 +192,8 @@ namespace Brassfall
                 }
                 if(ev.type==EventType.MouseUp){GUIUtility.hotControl=0;ev.Use();}
             }
+            float increment=suffix=="°"?1:suffix=="x"?.05f:.02f;
+            value=Mathf.Clamp(value+EditSetting(i)*increment,low,high);
             float f=Mathf.InverseLerp(low,high,value);
             for(int j=0;j<=20;j++)Box(x+span*j/20f,y+11,1,j%5==0?6:3,Rule);
             Bar(x,y+25,span,5,f,Brass);
@@ -173,6 +207,7 @@ namespace Brassfall
             Row(i,name);float y=144+i*57;
             bool prev=Press(new Rect(left+211,y,65,54));
             bool next=Press(new Rect(left+276,y,244,54));
+            int change=EditSetting(i);prev|=change<0;next|=change>0;
             if(prev||next)index=(index+options.Length+(prev?-1:1))%options.Length;
             Center(left+242,y,52,54,"<",24,Brass);
             Center(left+366,y,187,54,options[index],18,Ivory);
@@ -228,6 +263,17 @@ namespace Brassfall
                 Switch(5,"Streak counter",ref showStreak);
                 if(showSight)Cross(left+255,530,SightTint);
             }
+            else if(tab==5)
+            {
+                Slide(0,"Stick look speed",ref padSpeed,.3f,2.3f,"x");
+                Slide(1,"Zoom speed",ref padZoom,.1f,1);
+                Slide(2,"Stick dead zone",ref padDead,.04f,.4f);
+                Switch(3,"Invert stick look",ref padInvert);
+                Txt(left,389,520,38,"LS   MOVE / SPRINT      RS   LOOK / CENTER      A   JUMP",18,Ivory);
+                Txt(left,431,520,38,"LT   ZOOM       RT   FIRE       LB / RB   CYCLE       X   RELOAD",18,Ivory);
+                Txt(left,473,520,38,"UP   WORKSHOP       DOWN   FIT       RIGHT   OVERDRIVE",18,Ivory);
+                Txt(left,515,520,38,"Y   ARMORY       MENU   PAUSE       B   BACK",18,Ivory);
+            }
             else
             {
                 Slide(0,"Impact particles",ref particleAmount);
@@ -238,16 +284,19 @@ namespace Brassfall
                 Txt(left,414,516,46,"Motion affects recoil, shake and menu transitions.",18,Pale,body);
             }
             if(Button(x,579,210,56,"RESET TAB",false,18))
-            {
-                switch(tab){
-                    case 0:master=.8f;musicVolume=.52f;effectsVolume=.8f;uiVolume=.68f;audioOn=true;break;
-                    case 1:quality=edges=mobile?1:2;resolution=0;limit=mobile?1:3;vsync=fullscreen=false;precipitation=videoDirty=true;break;
-                    case 2:fov=66;pointMode=false;invert=false;auto=true;sensitivity=1.2f;aimSpeed=.66f;break;
-                    case 3:showSight=showNumbers=showHints=showStreak=true;crossScale=1;sightTint=0;break;
-                    default:particleAmount=.78f;motion=flashes=precipitation=true;world.Weather=true;break;
-                }
-            }
+                ResetTab();
             if(Button(mid+167,581,237,58,"DONE",true))Show(back);
+        }
+        void ResetTab()
+        {
+            switch(tab){
+                case 0:master=.8f;musicVolume=.52f;effectsVolume=.8f;uiVolume=.68f;audioOn=true;break;
+                case 1:quality=edges=mobile?1:2;resolution=0;limit=mobile?1:3;vsync=fullscreen=false;precipitation=videoDirty=true;break;
+                case 2:fov=66;pointMode=false;invert=false;auto=true;sensitivity=1.2f;aimSpeed=.66f;break;
+                case 3:showSight=showNumbers=showHints=showStreak=true;crossScale=1;sightTint=0;break;
+                case 5:padSpeed=1;padDead=.16f;padZoom=.48f;padInvert=false;break;
+                default:particleAmount=.78f;motion=flashes=precipitation=true;world.Weather=true;break;
+            }
         }
     }
 }

@@ -25,10 +25,17 @@ namespace Brassfall
             last=input;run++;
             Game.Step(x,y,fire,drive);
         }
+        public const int Collect=18,PinBase=19;
         public bool Command(int id)
         {
-            if(id<0 || id>17)return false;
-            bool ok=id<8?Game.Buy(id):id<11?Game.Advance(id-8):id==11?Game.Refill():Game.Equip(id-12);
+            if(id<0 || id>=PinBase+RangeRun.Parts.Length)return false;
+            bool ok;
+            if(id<8)ok=Game.Buy(id);
+            else if(id<11)ok=Game.Advance(id-8);
+            else if(id==11)ok=Game.Refill();
+            else if(id<Collect)ok=Game.Equip(id-12);
+            else if(id==Collect)ok=Game.Recover();
+            else ok=Game.Pin(id-PinBase);
             if(ok){Flush();last=Menu+(uint)id;run=1;Flush();}
             return ok;
         }
@@ -43,7 +50,7 @@ namespace Brassfall
         {
             Flush();
             byte[] bytes=new byte[log.Length+40];
-            bytes[32]=3;
+            bytes[32]=4;
             for(int i=0;i<3;i++)bytes[33+i]=(byte)(legacyWords>>(8*i));
             BitConverter.GetBytes(previousWords).CopyTo(bytes,36);
             log.Position=0;log.Read(bytes,40,(int)log.Length);
@@ -52,16 +59,16 @@ namespace Brassfall
         }
         public static Record Read(byte[] bytes)
         {
-            if(bytes==null || bytes.Length<36 || bytes.Length%4!=0 || bytes.Length>32000040 || bytes[32]<1 || bytes[32]>3)return null;
+            if(bytes==null || bytes.Length<36 || bytes.Length%4!=0 || bytes.Length>32000040 || bytes[32]<1 || bytes[32]>4)return null;
             using(var sha=SHA256.Create())
             {
                 var hash=sha.ComputeHash(bytes,32,bytes.Length-32);
                 for(int i=0;i<32;i++)if(hash[i]!=bytes[i])return null;
             }
-            int header=bytes[32]==3?40:36;
+            int header=bytes[32]>=3?40:36;
             if(bytes.Length<header)return null;
             int words=(bytes.Length-header)/4;
-            int previous=bytes[32]==3?BitConverter.ToInt32(bytes,36):words;
+            int previous=bytes[32]>=3?BitConverter.ToInt32(bytes,36):words;
             int classic=bytes[32]==1?words:bytes[33]+256*bytes[34]+65536*bytes[35];
             if(classic>previous || previous>words)return null;
             var r=new Record(previous>0);
@@ -76,7 +83,8 @@ namespace Brassfall
                 int count=(int)(v>>25)+1;
                 if((v&Menu)!=0)
                 {
-                    if(count!=1 || !r.Command((int)(v&0xffffff)))return null;
+                    int id=(int)(v&0xffffff);
+                    if(count!=1 || (id>=Collect && (bytes[32]<4 || word<previous)) || !r.Command(id))return null;
                 }
                 else
                 {

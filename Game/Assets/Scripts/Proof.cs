@@ -1,7 +1,12 @@
 #if BRASS_CAPTURE
 using UnityEngine;
+using TouchPhase=UnityEngine.InputSystem.TouchPhase;
 using System;
 using System.IO;
+using InputSystem=UnityEngine.InputSystem.InputSystem;
+using Gamepad=UnityEngine.InputSystem.Gamepad;
+using GamepadButton=UnityEngine.InputSystem.LowLevel.GamepadButton;
+using GamepadState=UnityEngine.InputSystem.LowLevel.GamepadState;
 using System.Collections;
 using V=UnityEngine.Vector3;
 namespace Brassfall
@@ -37,6 +42,8 @@ namespace Brassfall
         }
         IEnumerator Captures()
         {
+            string film=Environment.GetEnvironmentVariable("BRASS_FILM");
+            if(!string.IsNullOrEmpty(film)){yield return Film(film);yield break;}
             if(Environment.GetEnvironmentVariable("BRASS_AUDIO")=="1"){
                 auditAudio=audioOn=true;
                 foreach(string name in cues){
@@ -99,6 +106,9 @@ namespace Brassfall
             }
             clean=false;currentGun=-1;lens.clearFlags=CameraClearFlags.Skybox;lens.cullingMask=~(1<<8);
             yield return VerifyWalk();
+            yield return VerifySalvage();
+            SetRecord(new Record());hasSave=false;
+            yield return VerifyPad();
             SetRecord(new Record());Show(Page.Play);
             bool first=true, shopShot=false, lockShot=false,draftShot=false;
             int lastLevel=0;
@@ -127,6 +137,7 @@ namespace Brassfall
                     Point p=Sight(pointer);
                     projected++;
                     record.Tick(p.X,p.Y,true,true);
+                    RecoverAtFeet();
                     if(show && kick==1 && Live)
                     {
                         lastLevel=G.Level;DrawView(.012f);
@@ -158,7 +169,7 @@ namespace Brassfall
                 }
                 DrawView(.22f);yield return null;
             }
-            Debug.Log("PROOF COMPLETE "+G.Ticks+" ticks "+G.Shots+" shots "+projected+" projections "+meters+" meters "+laps+" laps "+purchases+" buys, last at "+lastPurchase/1800f+" min");
+            Debug.Log("PROOF COMPLETE "+G.Ticks+" ticks "+G.Shots+" shots "+projected+" projections "+meters+" meters "+laps+" laps "+purchases+" buys, "+G.Recovered+" drops, last at "+lastPurchase/1800f+" min");
             if(laps<30 || purchases!=144 || lastPurchase<60*1800){Debug.LogError("Incomplete patrol or early economy");Application.Quit(13);yield break;}
             yield return Shot("complete");
             Application.Quit();
@@ -189,7 +200,7 @@ namespace Brassfall
                 corner=(corner+1)%4;
                 if(corner==0)laps++;
             }
-            Vector2 move=LocalMove(corners[corner]*radius);
+            Vector2 move=LocalMove(G.SalvageTicks>0 && salvage.gameObject.activeSelf?landingSpot:corners[corner]*radius);
             V last=feet;
             if(verifyDirect)
             {
@@ -294,6 +305,7 @@ namespace Brassfall
                     var ideal=link?G.Lock(G.Links):G.Mark;
                     if(!ideal.Near(hit.X,hit.Y,1) && !(G.HasCache && G.Cache.Near(hit.X,hit.Y,1)))missed++;
                     record.Tick(hit.X,hit.Y,!blocked,true);
+                    RecoverAtFeet();
                     if(last!=G.Level && G.RoundTicks>=60)
                     {
                         last=G.Level;if(G.Level%10==0 || G.Level==1)yield return Shot("touch"+G.Level);
@@ -304,7 +316,179 @@ namespace Brassfall
             Debug.Log("DIRECT COMPLETE "+G.Ticks+" checks "+projected+" blocked "+occluded+" missed "+missed+" meters "+meters+" laps "+laps);
             Application.Quit(occluded+missed==0?0:3);
         }
-        void CaptureTick(){}
+        IEnumerator Exposure(string stem,int i)
+        {
+            yield return new WaitForEndOfFrame();
+            var shot=ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(folder,stem+i.ToString("0000")+".jpg"),shot.EncodeToJPG(94));
+            Destroy(shot);
+        }
+        // Capture the cover as a slow dolly on the title set, then film a live run at 30 Hz.
+        IEnumerator Film(string mode)
+        {
+            Time.captureFramerate=30;
+            clean=true;motion=true;precipitation=world.Weather=true;
+            world.Density=1;hands.enabled=false;
+            for(int i=0;i<6;i++)yield return null;
+            if(mode!="play"){
+                foreach(int area in new[]{4,5,2,3,0,1}){
+                    world.Set(area);
+                    int length=mode=="test"?3:270;
+                    for(int i=0;i<length;i++){
+                        float t=mode=="test"?i*.25f:i/270f;
+                        float swing=Mathf.Sin(t*Mathf.PI*2),dolly=Mathf.Cos(t*Mathf.PI*2);
+                        DrawView(1f/30);
+                        deck.rotation=Quaternion.identity;
+                        core.localRotation=Quaternion.Euler(0,28+5*swing,0);
+                        plates.SetFloat("_Serial",(area+1)*5);
+                        plates.SetFloat("_Breach",.81f);
+                        var target=marks[0];
+                        target.gameObject.SetActive(true);
+                        target.position=anchor+core.localRotation*new V(.69f,-.38f,front);
+                        target.rotation=core.localRotation*Quaternion.Euler(0,0,90*t);
+                        target.localScale=V.one*1.39f;
+                        float distance=25.45f+dolly*.82f;
+                        V at=new V(-1.8f+.85f*swing,.87f+.24f*dolly,-distance);
+                        var cam=lens.transform;
+                        lens.fieldOfView=49;
+                        cam.SetPositionAndRotation(at,Quaternion.Euler(-15.7f,-15.3f,-3.5f));
+                        world.Animate(cam,t*9);
+                        Shader.SetGlobalMatrix("_ShadowFrame",core.worldToLocalMatrix);
+                        Shader.SetGlobalVector("_SunVector",new V(-.337f,.36f,.91f).normalized);
+                        yield return Exposure("yard"+area+"-",i);
+                    }
+                }
+                if(mode=="test" || mode=="cover"){Application.Quit();yield break;}
+            }
+            clean=false;hands.enabled=true;
+            Shader.SetGlobalVector("_SunVector",new V(-.52f,.394f,.87f).normalized);
+            SetRecord(new Record());Show(Page.Play);zone=-1;pointer=screenCenter;
+            int image=0;G.OnCue=null;
+            var sounds=new System.Text.StringBuilder();
+            while(G.State!=Phase.Complete && G.Ticks<250000)
+            {
+                if(G.State==Phase.Clear){
+                    Advance(0);
+                    if(G.State==Phase.Draft)Advance(0);
+                    continue;
+                }
+                if(G.Ticks%180==0 || G.RoundTicks==0)ShopBot();
+                int level=G.Level,count=G.RoundTicks;
+                bool recordScene=level==1 || level==3 || level==6 || level==10 || level==14 || level==17 || level==21 || level==30;
+                int first=level==1?24:level==14?105:234;
+                if(!recordScene || count<first || count>=first+90){
+                    G.OnCue=null;
+                    var spot=G.State==Phase.Interlock?G.Lock(G.Links):G.Mark;
+                    record.Tick(spot.X,spot.Y,true,true);
+                    continue;
+                }
+                G.OnCue=Effects;
+                if(count==first){
+                    DrawView(0);feet.x=(level%2==0?-1:1)*(edge*.45f+1.2f);
+                    feet.z-=edge*.27f;findCore=true;DrawView(0);
+                    LookAt(mark.position);
+                }
+                float strafe=level%2==0?.6f:-.6f;
+                Walk(new Vector2(strafe,Mathf.Sin((count-first)*.07f)*.22f),false,false,false,1f/30);
+                DrawView(1f/30);
+                V target=G.State==Phase.Interlock?locks[G.Links].position:mark.position;
+                float oldYaw=yaw,oldPitch=pitch;LookAt(target);
+                yaw=Mathf.LerpAngle(oldYaw,yaw,.31f);pitch=Mathf.Lerp(oldPitch,pitch,.31f);
+                DrawView(0);
+                var aimAt=Sight(pointer);
+                int shotsBefore=G.Shots;
+                record.Tick(aimAt.X,aimAt.Y,true,true);
+                if(G.Shots!=shotsBefore)sounds.AppendLine(image+" "+RangeRun.Guns[G.Gun]);
+                DrawView(0);
+                yield return Exposure("frame",image++);
+            }
+            File.WriteAllText(Path.Combine(folder,"cues.txt"),sounds.ToString());
+            Debug.Log("FILMED "+image+" frames");
+            Application.Quit();
+        }
+        bool testingPad;
+        IEnumerator VerifyPad()
+        {
+            var device=InputSystem.AddDevice<Gamepad>();
+            int errors=0;
+            void Ensure(bool ok,string label){if(!ok){errors++;Debug.LogError("GAMEPAD "+label);}}
+            IEnumerator Send(GamepadState input,int frames=1)
+            {
+                InputSystem.QueueStateEvent(device,input);
+                for(int i=0;i<frames;i++)yield return null;
+            }
+            IEnumerator Tap(GamepadButton button)
+            {
+                yield return Send(new GamepadState(button));
+                yield return Send(default);
+            }
+            testingPad=true;padDead=.16f;tab=0;Show(Page.Title);
+            yield return Send(new GamepadState{rightStick=new Vector2(.08f,.09f)});
+            Ensure(!usingPad,"drift");
+            yield return Tap(GamepadButton.DpadDown);
+            yield return Tap(GamepadButton.DpadDown);
+            yield return Tap(GamepadButton.South);
+            Ensure(usingPad && page==Page.Settings,"title to settings");
+            yield return Tap(GamepadButton.LeftShoulder);
+            float old=padDead;
+            yield return Tap(GamepadButton.DpadDown);
+            yield return Tap(GamepadButton.DpadDown);
+            yield return Tap(GamepadButton.DpadRight);
+            Ensure(tab==5 && padDead>old,"settings edit");
+            opened=0;yield return Shot("padSettings");
+            padDead=old;yield return Tap(GamepadButton.East);
+            yield return Tap(GamepadButton.South);
+            Ensure(page==Page.Play && !freeLook && !mobile,"enter yard");
+            V before=feet;float heading=yaw;
+            yield return Send(new GamepadState(GamepadButton.South,GamepadButton.LeftStick){
+                leftStick=Vector2.right,rightStick=new Vector2(.8f,.02f),rightTrigger=1,leftTrigger=1},12);
+            Ensure(feet.y>0 && (feet-before).magnitude>.05f && aim>0 && heading!=yaw && G.Shots>0,"paired sticks and triggers");
+            yield return Shot("padPlay");
+            yield return Send(new GamepadState(GamepadButton.DpadUp),8);
+            yield return Send(default);
+            Ensure(page==Page.Workshop && selectedPart==0,"held workshop shortcut");
+            yield return Tap(GamepadButton.DpadDown);
+            yield return Tap(GamepadButton.West);
+            Ensure(page==Page.Workshop && G.Pinned==1,"pin");
+            opened=paperTime=0;yield return Shot("padShop");
+            yield return Tap(GamepadButton.East);
+            yield return Tap(GamepadButton.North);
+            yield return Tap(GamepadButton.DpadDown);
+            Ensure(page==Page.Locker && previewGun==1,"armory");
+            yield return Tap(GamepadButton.East);
+            yield return Tap(GamepadButton.Start);
+            Ensure(page==Page.Pause,"pause");
+            yield return Tap(GamepadButton.South);
+            Ensure(page==Page.Play,"resume");
+            InputSystem.RemoveDevice(device);
+            yield return null;yield return null;
+            Ensure(page==Page.Pause && !usingPad,"disconnect");
+            testingPad=false;tab=0;
+            if(errors>0){Application.Quit(15);yield break;}
+            Debug.Log("GAMEPAD VERIFIED settings, play, dead zone, sticks, jump, zoom, fire, pin, armory, pause, resume, disconnect");
+        }
+        IEnumerator VerifySalvage()
+        {
+            SetRecord(new Record());Show(Page.Play);DrawView(0);pointer=screenCenter;
+            for(int i=0;i<900 && G.SalvageTicks==0;i++)
+            {
+                LookAt(mark.position);DrawView(1f/30);Point p=Sight(pointer);
+                record.Tick(p.X,p.Y,true,true);
+            }
+            for(int i=0;i<RangeRun.FlightTicks;i++){DrawView(1f/30);record.Tick(0,0,false,false);}
+            LookAt(landingSpot+V.up*.9f);DrawView(0);
+            if(!G.Landed || RecoverAtFeet() || !ClearLanding(landingSpot)){Debug.LogError("SALVAGE invalid launch");Application.Quit(16);yield break;}
+            yield return Shot("salvage");
+            for(int i=0;i<65 && G.Recovered==0;i++)
+            {
+                Walk(LocalMove(landingSpot),false,false,false,1f/30);
+                DrawView(1f/30);record.Tick(0,0,false,false);RecoverAtFeet();
+            }
+            if(G.Recovered!=1 || RecoverAtFeet()){Debug.LogError("SALVAGE pickup");Application.Quit(17);yield break;}
+            LookAt(mark.position);DrawView(.1f);yield return Shot("salvaged");
+            Debug.Log("SALVAGE VERIFIED range, walk to drop and single claim");
+        }
+
     }
 }
 #endif

@@ -65,9 +65,35 @@ class Check
         for(int i=0;i<500;i++)a.Tick(g.Lock(1).X,g.Lock(1).Y,true,false);
         Require(g.Cash==money && g.Links==0,"out of order locks");
         for(int n=0;n<4;n++)Play(n);
-        Rush();
+        Salvage();Rush(false);Rush(true);
     }
-    static void Rush()
+    static void Salvage()
+    {
+        var r=new Record();var g=r.Game;
+        Require(g.Pinned==0 && !g.CanBuy(-1) && !r.Command(Record.PinBase+7),"default pin or locked part");
+        Require(r.Command(Record.PinBase+1) && Record.Read(r.Save()).Game.Pinned==1,"pin persistence");
+        Require(r.Command(Record.PinBase+1) && g.Pinned==-1 && r.Command(Record.PinBase),"pin toggle");
+        var v3=r.Save();v3[32]=3;
+        using(var sha=SHA256.Create())sha.ComputeHash(v3,32,v3.Length-32).CopyTo(v3,0);
+        Require(Record.Read(v3)==null,"v3 accepted a pin");
+        r=new Record();g=r.Game;
+        for(int i=0;i<600 && g.SalvageTicks==0;i++)r.Tick(g.Mark.X,g.Mark.Y,true,true);
+        Require(g.RoundHits==RangeRun.DropOnMark && !r.Command(Record.Collect),"in-flight pickup");
+        v3=r.Save();v3[32]=3;
+        using(var sha=SHA256.Create())sha.ComputeHash(v3,32,v3.Length-32).CopyTo(v3,0);
+        var expired=Record.Read(v3);
+        Require(expired!=null && expired.Game.Ticks==g.Ticks && expired.Game.Cash==g.Cash,"v3 replay");
+        for(int n=0;n<RangeRun.SalvageLife;n++)expired.Tick(0,0,false,false);
+        Require(!expired.Command(Record.Collect),"expired pickup");
+        for(int n=0;n<RangeRun.FlightTicks;n++)r.Tick(0,0,false,false);
+        double before=g.Cash;
+        Require(r.Command(Record.Collect) && !r.Command(Record.Collect) && g.RoundRecovered==1 && g.Cash==before+g.SalvageValue,"single payout");
+        for(int i=0;i<9000 && !g.CanBuy(g.Pinned);i++)r.Tick(g.Mark.X,g.Mark.Y,true,true);
+        Require(r.Command(g.Pinned) && g.Pinned==-1 && g.Power==1.5,"fit one rank");
+        var bytes=r.Save();var loaded=Record.Read(bytes).Game;
+        Require(bytes[32]==4 && loaded.Pinned==-1 && loaded.Recovered==1 && loaded.Cash==g.Cash && loaded.RoundEarned==g.Earned,"salvage replay");
+    }
+    static void Rush(bool collect)
     {
         // Collect every supply, tap the Rook, equip the latest unlock and stack damage perks.
         var r=new Record();var g=r.Game;
@@ -87,9 +113,10 @@ class Check
             var p=g.State==Phase.Interlock?g.Lock(g.Links):g.HasCache?g.Cache:g.Mark;
             bool release=g.Gun==0 && g.State==Phase.Active && shots<g.Shots;
             shots=g.Shots;r.Tick(p.X,p.Y,!release,true);
+            if(collect && g.Landed)Require(r.Command(Record.Collect),"rush salvage");
         }
         Require(purchases==144 && first>=30*30 && last>=60*1800,"rush skipped progression");
-        Console.WriteLine("Rush | {0} purchases | first {1:F1}s | last {2:F1} min | finish {3:F1} min",purchases,first/30.0,last/1800.0,g.Ticks/1800.0);
+        Console.WriteLine((collect?"Rush + salvage":"Rush")+" | {0} purchases | first {1:F1}s | last {2:F1} min | finish {3:F1} min",purchases,first/30.0,last/1800.0,g.Ticks/1800.0);
     }
     static void Play(int mode)
     {

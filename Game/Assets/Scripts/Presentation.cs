@@ -155,6 +155,7 @@ namespace Brassfall
                 line[i]=Art.Block(null,V.zero,V.one,"ffac43",true);
             for(int i=0;i<conduit.Length;i++)
                 conduit[i]=Art.Block(null,V.zero,V.one,"cea16a",true);
+            BuildSalvage();
             SoundSetup();
         }
         void SetGun(int n,bool bare=false)
@@ -295,6 +296,7 @@ namespace Brassfall
             intro=Mathf.Max(0,intro-dt);
             bool linking=G.State==Phase.Interlock && !title;
             Frame(title,linking,t);
+            DrawSalvage(title);
             if(title)
             {
                 arm.localPosition=new V(.374f,-.144f+Mathf.Sin(t*1.46f)*.009f,.77f);
@@ -511,6 +513,13 @@ namespace Brassfall
         }
         void Effects(Cue c,Point pos,double amount)
         {
+            if(c==Cue.Salvage)
+            {
+                Sample("Cache",.78f);
+                Shatter(landingSpot+V.up*.55f,22,false);
+                Announce("SALVAGE   +$"+Fmt(amount),SignalGreen);
+                return;
+            }
             Sound(c);
             V p=c==Cue.Cache || c==Cue.Link || amount<0?Prop(pos):At(pos,hitSide);
             if(c==Cue.Miss)p=eye+lens.ScreenPointToRay(pointer).direction*28;

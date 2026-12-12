@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using Touches=UnityEngine.InputSystem.EnhancedTouch.Touch;
 using V=UnityEngine.Vector3;
 
 namespace Brassfall
@@ -12,7 +14,7 @@ namespace Brassfall
         Record record;
         RangeRun G=>record.Game;
         bool motion,audioOn,auto,pointMode,drive,saveError,hasSave;
-        bool mobile=>Application.isMobilePlatform || touchSeen;
+        bool mobile=>!usingPad && (Application.isMobilePlatform || touchSeen);
         bool touchSeen, pendingFire;
         float sensitivity,accum,saveTimer;
         string path;
@@ -22,6 +24,7 @@ namespace Brassfall
         static void StartGame(){new GameObject("Brassfall").AddComponent<Session>();}
         void Awake()
         {
+            UnityEngine.InputSystem.EnhancedTouch.EnhancedTouchSupport.Enable();
             path=Path.Combine(Application.persistentDataPath,"sortie.dat");
             audioOn=PlayerPrefs.GetInt("sound",1)==1;
             motion=PlayerPrefs.GetInt("motion",1)==1;
@@ -55,7 +58,7 @@ namespace Brassfall
         void SetRecord(Record r)
         {
             record=r;G.OnCue=Effects;
-            spawnLevel=0;kick=glint=aim=0;
+            spawnLevel=0;dropTick=-1;kick=glint=aim=0;notice=null;
             Array.Clear(hits,0,hits.Length);
             foreach(var spot in impacts)spot.gameObject.SetActive(false);
             foreach(var f in particles){f.age=0;f.item.gameObject.SetActive(false);}
@@ -116,18 +119,28 @@ namespace Brassfall
             if(next==Page.Workshop || next==Page.Locker)SaveRun();
             opened=Time.unscaledTime;
             page=next;
+            ResetFocus();
+            CapturePointer();
+            ClearHands();
+            drive=pendingFire=false;
+            if(next==Page.Workshop && G.Pinned>=0)selectedPart=G.Pinned;
+            else if(next==Page.Workshop && !G.CanBuy(selectedPart))
+                for(int i=0;i<8;i++)if(G.CanBuy(i)){selectedPart=i;break;}
+            if(next==Page.Locker)previewGun=G.Gun;
+        }
+        void CapturePointer()
+        {
             bool playing=page==Page.Play && Live;
             Cursor.lockState=playing && freeLook?CursorLockMode.Locked:CursorLockMode.None;
 #if UNITY_WEBGL && !UNITY_EDITOR
             webCaptured=false;
             if(playing && freeLook)BrassCapture();
 #endif
-            Cursor.visible=!playing;
-            ClearHands();
-            drive=pendingFire=false;
-            if(next==Page.Workshop && !G.CanBuy(selectedPart))
-                for(int i=0;i<8;i++)if(G.CanBuy(i)){selectedPart=i;break;}
-            if(next==Page.Locker)previewGun=G.Gun;
+            Cursor.visible=!playing && !usingPad;
+        }
+        void ResetCampaign()
+        {
+            SetRecord(new Record());hasSave=true;SaveRun();Show(Page.Play);
         }
         void Advance(int id)
         {
@@ -135,15 +148,17 @@ namespace Brassfall
             intro=0;SaveRun();Show(Page.Play);
             if(G.State==Phase.Complete)Sample("Victory",.9f);
         }
+        static bool Pressed(Key key)=>Keyboard.current!=null && Keyboard.current[key].wasPressedThisFrame;
         void Update()
         {
 #if BRASS_CAPTURE
-            if(proof){CaptureTick();return;}
+            if(proof && !testingPad)return;
 #endif
-            if(Input.touchCount>0 && !touchSeen){
+            if(Touches.activeTouches.Count>0 && !touchSeen){
                 touchSeen=true;Cursor.lockState=CursorLockMode.None;
             }
-            bool esc=Input.GetKeyDown(KeyCode.Escape);
+            ReadPad();
+            bool esc=Pressed(Key.Escape) || Down(KeyPad.East) || Down(KeyPad.Menu);
 #if UNITY_WEBGL && !UNITY_EDITOR
             if(page==Page.Play && Live && freeLook)
             {
@@ -152,16 +167,24 @@ namespace Brassfall
                 webCaptured=captured;
             }
 #endif
-            bool shop=Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.U);
-            bool enter=Input.GetKeyDown(KeyCode.Return);
-            if(page==Page.Title && enter)Show(Page.Play);
+            bool shop=Pressed(Key.Tab) || Pressed(Key.U);
+            bool locker=Pressed(Key.Q) || Down(KeyPad.North);
+            shop|=Down(KeyPad.View) || (page==Page.Play && Live && Down(KeyPad.Up));
+            bool enter=Pressed(Key.Enter);
+            if(usingPad && !(page==Page.Play && Live) && !esc && !shop && !locker)
+            {
+                PadMenu();
+                DrawView(Mathf.Min(.067f,Time.unscaledDeltaTime));
+                return;
+            }
+            if(page==Page.Title){if(enter || Down(KeyPad.Menu))Show(Page.Play);}
             else if(page==Page.Play)
             {
                 if(Live)
                 {
                     if(esc)Pause();
                     else if(shop)Show(Page.Workshop);
-                    else if(Input.GetKeyDown(KeyCode.Q))Show(Page.Locker);
+                    else if(locker)Show(Page.Locker);
                 }
                 else if(G.State==Phase.Clear && intro<=0)
                 {
@@ -170,7 +193,7 @@ namespace Brassfall
                 }
                 else if(G.State==Phase.Complete && esc)Show(Page.Title);
             }
-            else if(esc || (page==Page.Workshop && shop) || (page==Page.Locker && Input.GetKeyDown(KeyCode.Q)))
+            else if(esc || (page==Page.Workshop && shop) || (page==Page.Locker && locker))
             {
                 if(page==Page.Guide || page==Page.Reset || page==Page.Settings)Show(back);
                 else Show(Page.Play);
@@ -180,8 +203,9 @@ namespace Brassfall
             {
                 if(spawnLevel!=G.Level)DrawView(0);
                 PlayInput(dt,out bool fire);
-                if(Input.GetKeyDown(KeyCode.R))record.Command(11);
-                for(int i=0;i<6;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))record.Command(12+i);
+                if(Pressed(Key.X))InstallPart(G.Pinned);
+                if(Pressed(Key.R))record.Command(11);
+                for(int i=0;i<6;i++)if(Pressed((Key)((int)Key.Digit1+i)))record.Command(12+i);
                 DrawView(dt);
                 Point p=Sight(pointer);
                 accum+=dt;
@@ -190,6 +214,7 @@ namespace Brassfall
                     accum-=1f/30;
                     record.Tick(p.X,p.Y,fire||pendingFire,drive||auto);drive=pendingFire=false;
                 }
+                if(Live)RecoverAtFeet();
                 if(!Live){Show(Page.Play);SaveRun();}
                 if((saveTimer+=dt)>15)SaveRun();
             }

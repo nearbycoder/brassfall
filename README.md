@@ -4,11 +4,13 @@
 
 A single-player incremental FPS built in Unity and Blender. Start at Pine Ridge with a Rook and a 3,900 HP cube. Work through 30 stages in six sectors, earn six guns, and take down the last Citadel at Dead Signal.
 
+**[Watch the 24-second gameplay reel](https://nearbycoder.github.io/brassfall/)** · [Test your controller](https://nearbycoder.github.io/brassfall/#controls) · [Turn the models](https://nearbycoder.github.io/brassfall/#armory)
+
 ## Your first hour
 
 The Rook starts at 1 base power with 8 rounds and 2 shots per second. Follow the meter above Upgrades. The first $796 buys Impact, raising base power to 1.5. Overclock adds one shot per second to the starter. Buy Capacity to extend a magazine by five rounds. Keep hitting the core to build bonus damage from heat in longer fights. Heat resets on each new core.
 
-There are 144 ranks across eight upgrade tracks. The fastest of the five test strategies bought its final rank 60.8 minutes into the campaign. Play at your own pace. There is no required wait. Loading an earlier campaign preserves its credits, ranks and progress, then applies the new equipment stats.
+There are 144 ranks across eight upgrade tracks. The fastest of the six test strategies bought its final rank 60.8 minutes into the campaign. Play at your own pace. There is no required wait. Loading an earlier campaign preserves its credits, ranks and progress, then applies the new equipment stats.
 
 ## Black Iron
 
@@ -40,25 +42,38 @@ Each core grows taller. The first stands 2.1 meters high. The last rises 38.8 me
 ## How to play
 
 - Hold fire on a moving bullseye. It jumps after a few hits. Keep following it to build a streak and charge overdrive.
+- Land eight marked hits on a layer to knock loose a green canister. Run to it before the 14-second timer ends or the layer breaks. Each canister pays once.
 - Shoot supply drones for credits and a refill. Orange drones also add an airstrike to your next bullseye.
-- Open Upgrades, select the part on the left and use Install on the work order. Your eight upgrade tracks carry across the armory. Impact is a good first purchase.
+- Open Upgrades, select the part on the left and use Install on the work order. Your eight upgrade tracks carry across the armory. Impact starts pinned. Pin another available rank to track its price and fit it from the yard. You still choose when to spend your credits.
 - Each armor layer requires damage and a minimum number of marked hits. When the locks appear, shoot them in order. Lock shots use no ammo.
 - Every fifth core has five layers. Pick one of three permanent perks after each of the first five Citadels.
 
-| Action | Keyboard and mouse | Touch |
-| --- | --- | --- |
-| Walk, strafe and backpedal | W / A / S / D or arrow keys | Drag on the left |
-| Sprint | Hold Shift while moving | Push past the stick ring |
-| Jump | Space | Jump |
-| Look | Move mouse | Drag on the right |
-| Fire | Left button | Hold or drag Fire |
-| Zoom | Hold right button | Toggle Zoom |
-| Face the nearest core panel | F | Find |
-| Reload | R | Tap ammo counter |
-| Upgrades | Tab or U | Upgrades |
-| Armory | Q or number keys 1–6 | Armory |
-| Manual overdrive | E | Tap meter |
-| Settings | Esc | Pause |
+## Controller, keyboard and touch
+
+Press a button or move a stick to take over with a gamepad. Native players use the Unity Input System. The browser accepts standard-mapped pads. The prompts use Xbox button positions. A is the bottom face button, B is right, X is left and Y is top.
+
+| Action | Gamepad | Keyboard and mouse | Touch |
+| --- | --- | --- | --- |
+| Move | Left stick | WASD or arrow keys | Drag on the left |
+| Sprint | Hold left stick click | Hold Shift while moving | Push past the stick ring |
+| Jump | A | Space | Jump |
+| Look | Right stick | Move mouse | Drag on the right |
+| Fire | RT | Left button | Hold or drag Fire |
+| Zoom | LT | Hold right button | Toggle Zoom |
+| Face nearest panel | Press right stick | F | Find |
+| Reload | X | R | Tap ammo counter |
+| Workshop | D-pad up or View | Tab or U | Upgrades |
+| Fit pinned rank | D-pad down | X | Tap the pin |
+| Armory | Y | Q | Armory |
+| Switch guns | LB / RB | 1–6 | Equip in Armory |
+| Manual overdrive | D-pad right | E | Tap meter |
+| Pause | Menu or B | Esc | Pause |
+
+Use the D-pad or left stick to navigate, A to select and B to go back. In the Workshop use X to pin a rank and A to install it. In the Armory use the right stick to turn the model. Disconnecting the active controller pauses the yard.
+
+In Settings use LB and RB to switch tabs, up and down to select a row, and left and right to adjust. X resets the current tab. B saves and returns. The Gamepad tab has separate look speed, zoom speed, radial dead zone and vertical inversion.
+
+![Controller tuning](site/media/padSettings.webp)
 
 Desktop and browser play start with mouse look. If your browser asks, click in the game to capture the mouse. Esc pauses and releases it. In Settings → Controls, tune the field of view, look speed and zoom sensitivity. Optional cursor aim lets you point directly at targets and drag with the right button to turn.
 
@@ -86,7 +101,7 @@ bash Tools/build.sh Mac Windows Linux Android Web IOS Sim
 bash Tools/site.sh
 ~~~
 
-Builds land in Builds/. The last command combines the static site with the WebGL build in Builds/Site for deployment. The source branch excludes generated players and signing material. A phone build needs the iOS Unity module and Xcode. Open Builds/iOS/Unity-iPhone.xcodeproj, select a signing team and an available bundle identifier, then run on your device. Sim exports a separate Apple silicon Simulator project. Put the compiled Simulator app in Builds/Simulator/Brassfall.app before using Tools/package.sh.
+Builds land in Builds/. The last command combines the static site, the six model files used for live inspection and the WebGL build in Builds/Site for deployment. The source branch excludes generated players and signing material. A phone build needs the iOS Unity module and Xcode. Open Builds/iOS/Unity-iPhone.xcodeproj, select a signing team and an available bundle identifier, then run on your device. Sim exports a separate Apple silicon Simulator project. Put the compiled Simulator app in Builds/Simulator/Brassfall.app before using Tools/package.sh.
 
 For your own Android releases, set BRASS_KEYSTORE and BRASS_KEY_PASS for a signing key with alias brassfall. Keep your signing material outside the repository. With no key configured Unity uses debug signing. On macOS, set MAC_IDENTITY to your Developer ID Application identity and run Tools/sign-mac.sh before packaging.
 
@@ -97,6 +112,8 @@ For your own Android releases, set BRASS_KEYSTORE and BRASS_KEY_PASS for a signi
 | [Range.cs](Game/Assets/Scripts/Core/Range.cs) | Stage rules, damage, motion, events, equipment and economy |
 | [Record.cs](Game/Assets/Scripts/Core/Record.cs) | Versioned input log and replay validation |
 | [Session.cs](Game/Assets/Scripts/Session.cs) | Input, session flow and persistence |
+| [Controller.cs](Game/Assets/Scripts/Controller.cs) | Gamepad input, menus and analog movement |
+| [Salvage.cs](Game/Assets/Scripts/Salvage.cs) | Landing sites, canister animation, bearing and collection |
 | [Locomotion.cs](Game/Assets/Scripts/Locomotion.cs) | Player movement, collisions, camera controls and touch gestures |
 | [Presentation.cs](Game/Assets/Scripts/Presentation.cs) | First-person view, animated equipment and debris |
 | [Mix.cs](Game/Assets/Scripts/Mix.cs) | Audio channels and two-player music transitions |
@@ -114,4 +131,4 @@ Run `node Art/bench.cjs` with the same package for the workshop illustrations. T
 
 ## License
 
-The original code, artwork, models and website assets use the [MIT license](LICENSE). Anton, Barlow and Barlow Condensed use the SIL Open Font License included with the [fonts](Game/Assets/Resources/Type). Unity and its runtime retain their own terms. The ElevenLabs recordings embedded in release builds are excluded from the repository’s MIT license.
+The original code, artwork, models and website assets use the [MIT license](LICENSE). Anton, Barlow and Barlow Condensed use the SIL Open Font License included with the [fonts](Game/Assets/Resources/Type). Unity and its runtime retain their own terms. The ElevenLabs recordings embedded in release builds and the gameplay reel are excluded from the repository’s MIT license.
