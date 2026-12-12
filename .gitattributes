@@ -1,0 +1,6 @@
+*.bytes binary
+*.blend binary
+*.png binary
+*.ttf binary
+*.webp binary
+*.sh text eol=lf

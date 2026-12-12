@@ -1,0 +1,288 @@
+using System;
+
+namespace Brassfall
+{
+    public enum Phase { Active, Interlock, Clear, Draft, Complete }
+    public enum Cue { Shot, Bull, Miss, Cache, Link, Open, Surge, Event, Clear, Buy, Dry, Strike }
+    public struct Point
+    {
+        public readonly int X, Y;
+        public Point(int x, int y) { X = x; Y = y; }
+        public bool Near(int x, int y, int r) => (X-x)*(X-x)+(Y-y)*(Y-y) <= r*r;
+    }
+
+    // All decisions use a 30 Hz simulation and integer aim points in a 720-unit-high view.
+    // Both replay and the player use this API. No clock, renderer or file access here.
+    public sealed class RangeRun
+    {
+        public const int Last = 30, Hz = 30;
+        public static readonly string[] Zones = { "Pine Ridge", "Dust Basin", "Cold Snap", "Night Watch", "Afterburn", "Dead Signal" };
+        public static readonly string[] Classes = { "Block", "Slider", "Cipher", "Cyclone", "Citadel" };
+        public static readonly string[] EventNames = { "Gold rush", "Split signal", "Rapid fire" };
+        public static readonly string[] Parts = { "Impact", "Overclock", "Capacity", "Deadeye", "Bounty", "Air support", "Tracker", "Adrenaline" };
+        public static readonly string[] Descriptions = {
+            "+51% base damage", "+1 shot per second", "+5 rounds per reload", "+0.28x bullseye damage",
+            "+11% cash per hit", "+1 drone hit every 5 hits", "Wider marks, longer streak", "+0.4s of overdrive"
+        };
+        public static readonly int[] Unlock = {1,1,1,2,2,4,6,8};
+        public static readonly string[] Perks = {
+            "Heavy hitter","Redline","Payday", "Wingman","Quick hands","Eagle eye",
+            "Last stand","Wide angle","Jet stream", "Hot streak","Smuggler","Contractor",
+            "Vanguard","Full tilt","Parallax"
+        };
+        public static readonly string[] PerkText = {
+            "+25% damage","40% more drive on marks","Double cache cash",
+            "Two extra drone hits","Half reload time","+40% bullseye damage",
+            "2x power below 25% HP","Larger marks","+4s overdrive",
+            "Double streak bonus","3s free fire per cache","+65% cash per hit",
+            "+33% damage","Double overdrive damage","Two permanent marks"
+        };
+        public static readonly string[] Guns = { "Rook", "Jackal", "Harrier", "Mammoth", "Osprey", "Atlas" };
+        public static readonly string[] Types = { "Sidearm", "Submachine gun", "Assault rifle", "Light machine gun", "Marksman rifle", "Rotary gun" };
+        public static readonly int[] Issue = {1, 3, 6, 10, 14, 19};
+        static readonly int[] Mag = {18,32,30,65,14,90};
+        static readonly int[] Rate = {5,10,8,11,4,15};
+        static readonly double[] Strength = {1,.72,1.06,.94,2.2,1.36};
+        public int Gun { get; private set; }
+        public int Reload { get; private set; }
+        public int ReloadTime => (Perk(4)?15:30)+Gun%2*4;
+        public int MaxGun { get { int i=0; while(i<5 && Level>=Issue[i+1])i++;return i; } }
+        public bool Equip(int i)
+        {
+            if(i<0 || i>MaxGun || i==Gun || State!=Phase.Active || Reload>0)return false;
+            Gun=i; Ammo=0; Reload=ReloadTime; return true;
+        }
+        public bool Refill()
+        {
+            if(Ammo>=Capacity || Reload>0 || State!=Phase.Active)return false;
+            Reload=ReloadTime; return true;
+        }
+        public readonly int[] Rank = new int[8];
+        public readonly int[] PerksTaken = {-1,-1,-1,-1,-1};
+        public int Level { get; private set; } = 1;
+        public int Zone => (Level-1)/5;
+        public bool Boss => Level%5 == 0;
+        public Phase State { get; private set; }
+        public int Layer { get; private set; }
+        public int Layers => Boss ? 5 : 3;
+        public int Links { get; private set; }
+        public int LinkCount => 3 + Zone/2 + (Boss ? 1 : 0);
+        public double Hp { get; private set; }
+        public double MaxHp { get; private set; }
+        public double Cash { get; private set; }
+        public double Earned { get; private set; }
+        public int Ticks { get; private set; }
+        public int RoundTicks { get; private set; }
+        public int Streak { get; private set; }
+        public int Best { get; private set; }
+        public int MarkHits { get; private set; }
+        public int Hits { get; private set; }
+        public bool Jackpot => (Caught+Level)%3==0;
+        public bool Airstrike { get; private set; }
+        public int Caught { get; private set; }
+        public int Ammo { get; private set; }
+        public int Capacity => Mag[Gun] + Rank[2]*5;
+        public int Meter { get; private set; }
+        public int Fury { get; private set; }
+        public int FuryDuration => 150 + 12*Rank[7] + (Perk(8)?120:0);
+        public int Event { get; private set; } = -1;
+        public int Forecast { get; private set; }
+        public int Free { get; private set; }
+        public int AimRadius => 39 + Rank[6] + (Perk(7)?14:0) - Zone;
+        public bool Twin => Event == 1 || Perk(14);
+        public int LockTime => 9 + Zone + (Boss?3:0);
+        public int Hold { get; private set; }
+        public int Rest { get; private set; }
+        public int Required => 5 + Zone*2 + Layer + (Boss ? 3 : 0);
+        public int Bulls { get; private set; }
+        public int Shots { get; private set; }
+        public Point Center { get; private set; }
+        public Point Mark { get; private set; }
+        public Point Other => new Point(2*Center.X-Mark.X,2*Center.Y-Mark.Y);
+        public Point Cache { get; private set; }
+        public bool HasCache => cacheAge >= 0;
+        public bool Unlimited => Fury>0 || Free>0;
+        public Action<Cue,Point,double> OnCue;
+        int cacheAge, angle, chainTime, cadence, shield;
+        static readonly int[] Sine = MakeSine();
+        static int[] MakeSine()
+        {
+            var a = new int[360];
+            for(int i=0;i<a.Length;i++) a[i]=(int)Math.Round(1000*Math.Sin(i*Math.PI/180));
+            return a;
+        }
+        static int Wave(int i) => Sine[(i%360+360)%360];
+        public RangeRun() { Begin(); }
+        public bool Perk(int n) => PerksTaken[n/3] == n;
+        public double Power => Math.Round(Strength[Gun]*5*Math.Pow(1.51,Rank[0]),2);
+        public int Tempo => Rate[Gun]+Rank[1];
+        public int Drone => Rank[5]+(Perk(3)?2:0);
+        public double Focus => (2.6+(Gun==4?1:0)+Rank[3]*.28)*(Perk(5)?1.4:1);
+        public int Limit(int i) => i==0 ? Level*2 : Math.Min(12,(Level+3)/3+1);
+        public double Cost(int i)
+        {
+            // Prices are fixed per rank, including when the player changes stage.
+            int at=i==0?Rank[i]/2+1:Math.Max(Unlock[i],Math.Max(1,Rank[i]*3-3));
+            double budget=Health(at);
+            return Math.Ceiling(budget*(i==0?(Rank[i]%2==0?.132:.22):(.125+.009*i)));
+        }
+        static double Health(int level)=>Math.Round(3900*Math.Pow(2.29,level-1)*Math.Pow(1+.65*(level-1),1.94)*(level%5==0?1.42:1));
+        public bool CanBuy(int i) => i>=0 && i<8 && State!=Phase.Complete && State!=Phase.Draft && Level>=Unlock[i] && Rank[i]<Limit(i) && Cash>=Cost(i);
+        public bool Buy(int i)
+        {
+            if(!CanBuy(i))return false;
+            Cash-=Cost(i);
+            Rank[i]++;
+            if(i==2)Ammo+=5;
+            Signal(Cue.Buy,Center);
+            return true;
+        }
+        public bool Advance(int option)
+        {
+            if(State==Phase.Clear && option==0)
+            {
+                if(Level==Last) { State=Phase.Complete; return true; }
+                if(Boss) { State=Phase.Draft; return true; }
+            }
+            else if(State==Phase.Draft && option>=0 && option<3) PerksTaken[Zone]=Zone*3+option;
+            else return false;
+            Level++; Begin(); return true;
+        }
+        void Begin()
+        {
+            State=Phase.Active;
+            Layer=Links=RoundTicks=Bulls=Hold=Rest=chainTime=Streak=Free=Fury=0;
+            MaxHp=Health(Level);
+            Hp=MaxHp;
+            if(Level==Issue[MaxGun]) Gun=MaxGun;
+            Reload=0; Ammo=Capacity; cadence=30; angle=Level*67; shield=0;
+            Event=-1; Forecast=480; cacheAge=-90;
+            Locate();
+        }
+        public Point Lock(int i)
+        {
+            int k=LinkCount;
+            int slot=(Level%5==3 || Boss) && k>=4 ? (i%2==0?i/2:k-1-i/2) : i;
+            int a=Level*19+Layer*67+slot*360/k+(Zone>0?RoundTicks/(7-Zone):0);
+            return new Point(Wave(a)*250/1000,Wave(a+90)*189/1000);
+        }
+        void Locate()
+        {
+            int t=RoundTicks;
+            int travel=Level==1?0:(Boss?92:28+Zone*10);
+            int x=travel*Wave(t/(Zone>=3?1:2)+Level*90)/1000;
+            int y=Wave(t*2)*10/1000+travel*Wave(t+90)/3000;
+            switch(Level%5)
+            {
+                case 2: x=Wave(t*2)*105/1000; y/=3; break;
+                case 3: x=Wave(t)*45/1000; y=Wave(t*2)*58/1000; break;
+                case 4: x=Wave(t)*74/1000; y=Wave(t+90)*74/1000; break;
+            }
+            Center=new Point(x,y);
+            int a=angle+(Level==1?0:(t*(1+Zone)/5))+(Boss?Wave(t*2)/15:0);
+            if(Level%5==4)a+=t*2;
+            int r=90+Wave(t)/58;
+            Mark=new Point(x+r*Wave(a)/1000,y+r*Wave(a+90)/1000);
+            int side=((t-cacheAge+Level)%7<3)?-1:1;
+            Cache=new Point(side*(284+Wave(t)/20),Wave(2*t+Level*27)*154/1000);
+        }
+        void Signal(Cue cue,Point p,double amount=0) => OnCue?.Invoke(cue,p,amount);
+        void Credit(double n)
+        {
+            n=Math.Ceiling(n);
+            Cash+=n; Earned+=n;
+        }
+        public void Step(int x,int y,bool held,bool burst)
+        {
+            if(State!=Phase.Active && State!=Phase.Interlock)return;
+            Ticks++; RoundTicks++;
+            Locate();
+            if(Rest>0){Rest--; return;}
+            if(State==Phase.Interlock)
+            {
+                Point p=Lock(Links);
+                if(held && p.Near(x,y,51+Rank[6]))
+                {
+                    if(Hold%4==0){ Signal(Cue.Shot,new Point(x,y),-1); Shots++; }
+                    Hold++;
+                }
+                else Hold=Math.Max(0,Hold-2);
+                if(Hold>=LockTime)
+                {
+                    Hold=0; Links++;
+                    Signal(Cue.Link,p,Links);
+                    if(Links==LinkCount)
+                    {
+                        Layer++; Bulls=0; shield=0; Ammo=Capacity;
+                        State=Phase.Active; Rest=12; Links=0;
+                        Signal(Cue.Open,Center);
+                    }
+                }
+                return;
+            }
+            if(chainTime>0 && --chainTime==0) Streak=0;
+            if(Free>0)Free--;
+            if(Fury>0)Fury--;
+            if(burst && Meter>=100 && Fury==0)
+            {
+                Fury=FuryDuration; Meter=0; Reload=0; Ammo=Capacity;
+                Signal(Cue.Surge,Center);
+            }
+            if(--Forecast<=0)
+            {
+                if(Event<0) { Event=(Level+Layer+RoundTicks/90)%3; Forecast=240; Signal(Cue.Event,Center,Event); }
+                else { Event=-1; Forecast=420+(Level*41)%150; }
+            }
+            if(++cacheAge>200)cacheAge=-36;
+            if(held && HasCache && Cache.Near(x,y,49+Rank[6]))
+            {
+                double reward=MaxHp*(Event==0?.016:.004)*(Perk(2)?2:1);
+                if(Jackpot){reward*=3;Airstrike=true;}
+                Credit(reward); Caught++; Ammo=Capacity; Reload=0;
+                if(Perk(10))Free=90;
+                Meter=Math.Min(100,Meter+12);
+                Signal(Cue.Cache,Cache,reward); cacheAge=Event==0?-28:-110; return;
+            }
+            int speed=Tempo+(Event==2?5:0)+(Fury>0?7:0);
+            cadence=Math.Min(held?59:30,cadence+Math.Min(30,speed));
+            if(Reload>0){cadence=30; if(--Reload==0) Ammo=Capacity;}
+            if(!held || Reload>0)return;
+            if(cadence<30 || (Ammo==0 && !Unlimited))return;
+            cadence-=30; Shots++;
+            if(!Unlimited && --Ammo==0){Reload=ReloadTime; Signal(Cue.Dry,Center);}
+            var pos=new Point(x,y);
+            bool star=Mark.Near(x,y,AimRadius) || (Twin && Other.Near(x,y,AimRadius));
+            if(!star && (Math.Abs(x-Center.X)>153 || Math.Abs(y-Center.Y)>153)) { Signal(Cue.Miss,pos);return; }
+            Hits++;
+            if(star)
+            {
+                Bulls++; MarkHits++; Streak++; Best=Math.Max(Best,Streak); chainTime=66+5*Rank[6];
+                if(++shield>=4+(Level<3?2:0)) { angle+=104+Level*11%80; shield=0; }
+            }
+            if(Fury<=0) Meter=Math.Min(100,Meter+(star?(Perk(1)?4:3):1));
+            double amount=Power*(star?Focus:1)*(1+Math.Min(Streak,40)*(Perk(9)?.026:.013));
+            if(Perk(0))amount*=1.25;
+            if(Perk(12))amount*=1.33;
+            if(Perk(6) && Hp<=MaxHp*.25)amount*=2;
+            if(Fury>0)amount*=Perk(13)?4:2;
+            if(Hits%5==0)amount*=1+Drone;
+            if(star && Airstrike){amount+=MaxHp*.047;Airstrike=false;Signal(Cue.Strike,pos);}
+            double gate=MaxHp*(Layers-1-Layer)/Layers;
+            // A shell cannot break without its own marks. No overkill carries into a fresh one.
+            double floor=Bulls>=Required?gate:gate+1;
+            double dealt=Math.Max(0,Math.Min(Hp-floor,Math.Ceiling(amount)));
+            Hp-=dealt;
+            Credit(dealt*.76*(1+.11*Rank[4])*(Perk(11)?1.65:1)*(Event==0?2:1));
+            Signal(star?Cue.Bull:Cue.Shot,pos,dealt);
+            if(Hp<=gate+.01 && Bulls>=Required)
+            {
+                Hp=gate; Streak=0; Rest=10; Reload=0;
+                if(Layer==Layers-1)
+                {
+                    State=Phase.Clear; Credit(MaxHp*.18); Signal(Cue.Clear,Center);
+                }
+                else { State=Phase.Interlock; Links=Hold=0; Signal(Cue.Open,Center); }
+            }
+        }
+    }
+}
