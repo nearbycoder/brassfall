@@ -203,9 +203,14 @@ namespace Brassfall
             Row(i,name);float y=144+i*57;
             var area=new Rect(left,y,520,55);
             if(Press(area) || EditSetting(i)!=0)value=!value;
-            Right(left+442,y,86,54,value?"ON":"OFF",17,value?Teal:Pale);
-            Box(left+455,y+18,57,19,value?Art.Hex("496f63"):Rule);
-            Box(left+(value?486:456),y+14,25,27,value?Teal:Pale);
+            var knob=new Vector2(left+(value?502:468),y+27);
+            Right(left+433,y,83,54,value?"ON":"OFF",17,value?Teal:Pale);
+            Color track=value?Art.Hex("346357"):Rule;
+            Box(left+468,y+15,34,24,track);
+            Pad(new Vector2(left+468,y+27),12,track);Pad(new Vector2(left+502,y+27),12,track);
+            Pad(knob,13,Hot(area)?Brass:value?Teal:Paper);
+            if(value)Icon(Mark.Check,knob.x-10,knob.y-10,20,Ink);
+            else Box(knob.x-6,knob.y-1,12,2,Slate);
         }
         void Slide(int i,string name,ref float value,float low=0,float high=1,string suffix="%")
         {
@@ -225,10 +230,9 @@ namespace Brassfall
             float increment=suffix=="°"?1:suffix=="x"?.05f:.02f;
             value=Mathf.Clamp(value+EditSetting(i)*increment,low,high);
             float f=Mathf.InverseLerp(low,high,value);
-            for(int j=0;j<=20;j++)Box(x+span*j/20f,y+11,1,j%5==0?6:3,Rule);
-            Bar(x,y+25,span,5,f,Brass);
-            Box(x+f*span-6,y+16,13,23,Hot(area)?Brass:Paper);
-            Box(x+f*span,y+21,1,13,Ink);
+            for(int j=0;j<25;j++)Box(x+span*j/25,y+19,span/25-2,16,(j+.45f)/25<=f?Brass:Rule);
+            var dialPoint=new Vector2(x+f*span,y+27);
+            Pad(dialPoint,12,Ink);Pad(dialPoint,10,Hot(area)?Brass:Paper);Pad(dialPoint,4,Ink);
             string number=suffix=="%"?Mathf.RoundToInt(value*100)+"%":value.ToString(suffix=="°"?"0":"0.00")+suffix;
             Right(left+516,y,78,54,number,18,Brass);
         }
@@ -240,26 +244,30 @@ namespace Brassfall
             int change=EditSetting(i);prev|=change<0;next|=change>0;
             if(count==0)count=options.Length;
             if(prev||next)index=(index+count+(prev?-1:1))%count;
-            Center(left+242,y,52,54,"<",24,Brass);
+            Icon(Mark.Back,left+230,y+15,24,Brass);
             Center(left+366,y,187,54,options[index],18,Ivory);
-            Center(left+491,y,51,54,">",24,Brass);
+            Icon(Mark.Next,left+479,y+15,24,Brass);
             return prev||next;
         }
         void Settings()
         {
             Panel(900,638);
             float x=mid-403;
-            Txt(x,67,257,58,"SETTINGS",43,Paper,titleFont);
-            Right(mid+401,76,365,43,"BLACK IRON    /    "+tabs[tab].ToUpper(),18,Brass);
-            Box(x,132,805,2,Rule);
+            SectionTitle(Mark.Settings,x,"SETTINGS");
+            Right(mid+399,76,333,43,tabs[tab].ToUpper(),22,Brass);
+            for(int i=0;i<tabs.Length;i++)Box(mid+398-(6-i)*17,119,13,3,i==tab?Brass:Rule);
+            Box(x,132,805,1,Rule);
+            Box(x+251,150,1,408,Metal);
             for(int i=0;i<tabs.Length;i++)
             {
                 float y=148+i*59;
-                var area=new Rect(x-7,y,245,58);
+                var area=new Rect(x-7,y,242,56);
                 if(Press(area))tab=i;
-                if(tab==i || Hot(area))Print(ribbon,x-7,y,245,58,tab==i?Brass:Metal);
-                Txt(x+10,y,42,58,"0"+(i+1),16,tab==i?Ink:Pale);
-                Txt(x+54,y,176,58,tabs[i].ToUpper(),22,tab==i?Ink:Paper);
+                bool current=tab==i;
+                ListHighlight(area,current);
+                Icon((Mark)((int)Mark.Sound+i),x+11,y+14,28,current?Brass:Pale);
+                Txt(x+58,y,150,56,tabs[i].ToUpper(),21,current?Brass:Paper);
+                if(current)Icon(Mark.Next,x+197,y+16,24,Brass);
             }
             if(tab==0)
             {
@@ -268,8 +276,14 @@ namespace Brassfall
                 Slide(2,"Sound effects",ref effectsVolume);
                 Slide(3,"Interface",ref uiVolume);
                 Switch(4,"Sound enabled",ref audioOn);
-                Txt(left,452,511,29,"NOW PLAYING     /     0"+(G.Zone+1),15,Brass);
-                Txt(left,483,510,53,Songs[G.Zone].ToUpper(),28,Paper,titleFont);
+                bool audible=audioOn && master*musicVolume>0 && desks[0] && (desks[0].isPlaying||desks[1].isPlaying);
+                Txt(left,454,511,29,(audible?"NOW PLAYING":"SHIFT SOUNDTRACK")+"     /     0"+(G.Zone+1),15,Brass);
+                Txt(left,481,372,53,Songs[G.Zone].ToUpper(),28,Paper,titleFont);
+                for(int i=0;i<24;i++){
+                    float t=motion && audible?Time.unscaledTime*6:0;
+                    float h=audible?6+Mathf.Abs(Mathf.Sin(i*1.24f+t)*Mathf.Cos(i*.37f+t*.29f))*46:5;
+                    Box(left+368+i*6,522-h,4,h,audible?Teal:Rule);
+                }
             }
             else if(tab==1)VideoPage();
             else if(tab==2)

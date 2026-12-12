@@ -152,6 +152,26 @@ namespace Brassfall
                 Txt(x+31,y,147,32,"HEAT   +"+G.HeatBonus+"% DMG",16,Brass);
             }
         }
+        void SectionTitle(Mark icon,float x,string name)
+        {
+            Icon(icon,x,77,39,Brass);
+            Txt(x+53,65,372,62,name,43,Paper,titleFont);
+        }
+        void ListHighlight(Rect rect,bool active)
+        {
+            if(!active && !Hot(rect))return;
+            Box(rect.x,rect.y,rect.width,rect.height,active?Art.Hex("382c20"):Metal);
+            Box(rect.x,rect.y+2,4,rect.height-4,active?Gold:Pale);
+        }
+        void Plot(float x,float y,float width,float height,Color line,Color target)
+        {
+            for(int i=0;i<=width;i+=20)Box(x+i,y,1,height,line);
+            for(int i=0;i<=height;i+=20)Box(x,y+i,width,1,line);
+            for(int i=0;i<4;i++){
+                float a=x+(i%2)*width,b=y+(i/2)*height;
+                Box(a-5,b,11,1,target);Box(a,b-5,1,11,target);
+            }
+        }
         void TargetPanel(float x)
         {
             float hw=Mathf.Min(242,w*.218f),start=mid-hw,end=mid+hw;
