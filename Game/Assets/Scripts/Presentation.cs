@@ -486,7 +486,10 @@ namespace Brassfall
                     var end=p+unit*(across*dx+V.up*(Math.Abs(dx)/5));
                     RayFX(ray,flash.position,end,G.Gun==4?.022f:fan?.005f:.008f);
                     if(i>0 && Math.Abs(pos.X+dx-G.Center.X)<=153 && Math.Abs(pos.Y+Math.Abs(dx)/5-G.Center.Y)<=153)
+                    {
                         Shatter(end,5,false);
+                        if(motion)Jet(end,across*(dx/62f)+V.up*.87f,18,9,HotSpark);
+                    }
                 }
                 if((c==Cue.Bull || c==Cue.Shot) && amount>0 && G.Drone>0 && G.Hits%5==0){
                     RayFX(droneRay,p+V.up*6+across*4,p,.04f);

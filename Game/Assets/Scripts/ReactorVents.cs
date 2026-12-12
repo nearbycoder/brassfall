@@ -52,6 +52,12 @@ namespace Brassfall
                 case 1:
                     Jet(point,(G.VolleyLeft>0?-right:right)+V.up*.62f,17,9,HotSpark);
                     break;
+                case 3:
+                    if(G.Fragments==5){
+                        Jet(point,V.up,25,11,HotSpark);
+                        Fragments(point,-inward,Mathf.RoundToInt(particleAmount*14),false);
+                    }
+                    break;
                 case 2:
                     float angle=G.VolleyLeft*2.0944f+1.57f;
                     Jet(point,right*Mathf.Cos(angle)+V.up*Mathf.Sin(angle),G.VolleyLeft==0?28:11,11,HitInk);
