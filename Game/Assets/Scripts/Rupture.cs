@@ -42,6 +42,20 @@ namespace Brassfall
                 }
             }
         }
+        // Ground effects expand in the horizontal plane, even if the player is above them.
+        void FloorBlast()
+        {
+            if(!motion || particleAmount<=0)return;
+            int n=Mathf.CeilToInt(125*particleAmount);
+            for(int i=0;i<n;i++){
+                float a=i*2.399963f;
+                V dir=new V(Mathf.Cos(a),0,Mathf.Sin(a));
+                V p=new V(anchor.x,.17f,anchor.z)+dir*(edge*.5f);
+                V speed=dir*Pick(3,7)*ThrowScale+V.up*Pick(.27f,.92f);
+                if(i%3==0)Emit(GrainKind.Smoke,p,speed*.82f,ThrowScale*Pick(.88f,1.72f),Pick(.8f,1.43f),new Color(.51f,.44f,.35f,.7f));
+                Emit(GrainKind.Spark,p,speed*1.76f,.044f*ThrowScale,Pick(.28f,.67f),HotSpark);
+            }
+        }
         int bursts;
         void Cascade(float dt)
         {
