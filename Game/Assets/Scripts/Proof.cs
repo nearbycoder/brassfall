@@ -418,6 +418,8 @@ namespace Brassfall
             int[] focus={1,3,6,10,14,19,5,10,19,14,19,21,24,27,30,1,6,11,16,21,26,5,9,13,20,23,27,28,29,30};
             int stage=focus[pass-1],impacts=0,oldShown=0,active=0,peak=0;
             int[] samples={1,stage,19,30};
+            int highWater=0;
+            particleAmount=.78f;
             hitInk=0;showOrders=showNumbers=motion=showHints=showStreak=true;
             hitStyle=0;hitScale=1;hitTags=hitSparks=true;
             intro=0;Show(Page.Play);pointer=screenCenter;
@@ -454,9 +456,10 @@ namespace Brassfall
                     if(G.Tempo<8 || G.Hits%4==0)oldShown++;
                 }
                 if(!render)continue;
+                highWater=Math.Max(highWater,grainCount);
                 active=0;foreach(var h in hits)if(h.life>0)active++;
                 peak=Math.Max(active,peak);
-                if(t==3 || t==68 || t==305){
+                if(t==3 || t==68 || t==305 || t==153){
                     DrawView(0);yield return Shot("core"+G.Level+"-"+t);
                     if(G.Level==19 && t==305){
                         motion=false;hitStyle=1;yield return Shot("compact");
@@ -478,7 +481,7 @@ namespace Brassfall
                replay.Game.State!=Phase.Complete || lastPurchase<60*1800 || purchases!=144){
                 Debug.LogError("Incomplete impact run");Application.Quit(23);yield break;
             }
-            Debug.Log("IMPACT COMPLETE stage "+stage+" ticks "+G.Ticks+" hits "+impacts+" old "+oldShown+" peak "+peak+" ranks "+purchases+" last "+lastPurchase);
+            Debug.Log("IMPACT COMPLETE stage "+stage+" ticks "+G.Ticks+" hits "+impacts+" old "+oldShown+" peak "+peak+" ranks "+purchases+" last "+lastPurchase+" grains "+highWater);
             Application.Quit();
         }
         bool testingPad;

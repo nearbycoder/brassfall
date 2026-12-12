@@ -152,6 +152,7 @@ namespace Brassfall
                 line[i]=Art.Block(null,V.zero,V.one,"ffac43",true);
             for(int i=0;i<conduit.Length;i++)
                 conduit[i]=Art.Block(null,V.zero,V.one,"cea16a",true);
+            batch=new SpallBatch(GrainCapacity);
             BuildSalvage();
             SoundSetup();
         }
@@ -413,6 +414,7 @@ namespace Brassfall
             float hp=(float)(G.Hp/G.MaxHp);
             trailing=Mathf.Max(hp,Mathf.MoveTowards(trailing,hp,dt*.077f));
             AgeHits(dt);
+            StepGrains(dt,title);
             foreach(var cloud in cinders)
             {
                 if(cloud.age<=0)continue;
@@ -479,6 +481,7 @@ namespace Brassfall
         }
         void Shatter(V at,int count,bool big)
         {
+            Spray(at,-inward,Mathf.RoundToInt(count*particleAmount*6),big?1.55f:1);
             count=Mathf.RoundToInt(count*particleAmount*1.24f);
             if(count>0 && (big || G.Hits%3==0))
             {

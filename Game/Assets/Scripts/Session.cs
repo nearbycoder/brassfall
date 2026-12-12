@@ -57,7 +57,7 @@ namespace Brassfall
         }
         void SetRecord(Record r)
         {
-            record=r;G.OnCue=Effects;
+            grainCount=0;record=r;G.OnCue=Effects;
             spawnLevel=0;dropTick=-1;kick=glint=aim=0;notice=null;stampUntil=0;supportTime=0;
             Array.Clear(hits,0,hits.Length);ticker=0;strikeTick=faultTick=-1;
             foreach(var spot in impacts)spot.gameObject.SetActive(false);
@@ -145,7 +145,7 @@ namespace Brassfall
         void Advance(int id)
         {
             if(!record.Command(8+id))return;
-            stampUntil=0;intro=0;Array.Clear(hits,0,hits.Length);SaveRun();Show(Page.Play);
+            grainCount=0;stampUntil=0;intro=0;Array.Clear(hits,0,hits.Length);SaveRun();Show(Page.Play);
             if(G.State==Phase.Complete)Sample("Victory",.9f);
         }
         static bool Pressed(Key key)=>Keyboard.current!=null && Keyboard.current[key].wasPressedThisFrame;
