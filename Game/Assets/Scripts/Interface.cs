@@ -27,6 +27,7 @@ namespace Brassfall
         }
         void SetupType()
         {
+            prints=Resources.Load<Texture2D>("Type/Yards");
             dial=Resources.Load<Texture2D>("Type/Dial");
             insignia=Resources.Load<Texture2D>("Type/Insignia");
             ribbon=Resources.Load<Texture2D>("Type/Ribbon");
@@ -221,28 +222,17 @@ namespace Brassfall
             x-=36*(1-Settle(opened));
             Icon(Mark.Core,x+3,69,41,Brass);
             Txt(x+57,68,390,43,Zones[G.Zone].ToUpper()+"     /     SHIFT  0"+(G.Zone+1),19,Brass);
-            float size=Mathf.Min(623,w*.49f);
+            float size=Mathf.Min(620,w*.47f);
             GUI.DrawTexture(new Rect(x,137,size,size*326/1460),wordmark);
-            Box(x+5,292,122*Settle(opened,2),3,Rust);
+            Box(x+5,292,122*Settle(opened,2),3,sectorInk[G.Zone]);
             Txt(x+5,307,550,40,"SIX YARDS   /   THIRTY CORES",23,Paper,ital);
             if(MenuItem(x+5,384,hasSave?(G.State==Phase.Complete?"CAMPAIGN REPORT":"RESUME   /   "+G.Level.ToString("00")):"START CAMPAIGN",1,G.State==Phase.Complete?Mark.Sheet:Mark.Play,true))
                 Show(Page.Play);
             if(MenuItem(x+5,457,"FIELD MANUAL",2,Mark.Manual)){back=Page.Title;Show(Page.Guide);}
             if(MenuItem(x+5,509,"SETTINGS",3,Mark.Settings)){back=Page.Title;Show(Page.Settings);}
             if(hasSave && MenuItem(x+5,561,"NEW CAMPAIGN",4,Mark.New)){back=page;Show(Page.Reset);}
-            Txt(x+10,659,580,36,usingPad?"A    SELECT      /      LEFT STICK    MOVE":keyboardMenu?"ARROWS    MOVE      /      ENTER    SELECT":"V 1.6.0      /      NEARBYCODER",15,Pale);
-            if(hasSave){
-                float right=w-inset-341;
-                SideFade(right-85,542,470,178,true);
-                SideFade(right-115,542,510,178,true);
-                Color shade=hues[G.InkTier];
-                for(int i=0;i<hues.Length;i++)Box(right+i*15,584,11,13,i<=G.InkTier?hues[i]:Rule);
-                Right(right+312,574,183,32,G.Stamps+" / 90   STAMPS",17,shade);
-                Box(right,609,311,1,Rule);
-                Txt(right,618,280,30,Zones[G.Zone].ToUpper(),21,Paper);
-                Right(right+312,618,118,30,G.Level.ToString("00")+" / 30",18,Gold);
-                Route(right,662,G.Level);
-            }
+            Txt(x+10,659,580,36,usingPad?"A    SELECT      /      LEFT STICK    MOVE":keyboardMenu?"ARROWS    MOVE      /      ENTER    SELECT":"V 1.7.0      /      NEARBYCODER",15,Pale);
+            Ticket(w-inset-374,466);
         }
         static readonly string[] Modes={"TAP","DOUBLE","BURST","FAN","CHARGE","SPIN"};
         static readonly string[] Tactics={
