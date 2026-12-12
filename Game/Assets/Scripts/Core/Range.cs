@@ -154,6 +154,8 @@ namespace Brassfall
         public Point Other => new Point(2*Center.X-Mark.X,2*Center.Y-Mark.Y);
         public Point Cache { get; private set; }
         public bool HasCache => cacheAge >= 0;
+        public const int SupplyLife=201;
+        public int SupplyLeft=>HasCache?SupplyLife-cacheAge:0;
         public bool Unlimited => Fury>0 || Free>0;
         public Action<Cue,Point,double> OnCue;
         int cacheAge, angle, chainTime, cadence, shield;
@@ -309,7 +311,7 @@ namespace Brassfall
                 if(Event<0) { Event=(Level+Layer+RoundTicks/90)%3; Forecast=240; Signal(Cue.Event,Center,Event); }
                 else { Event=-1; Forecast=420+(Level*41)%150; }
             }
-            if(++cacheAge>200)cacheAge=-36;
+            if(++cacheAge>=SupplyLife)cacheAge=-36;
             if(held && HasCache && Cache.Near(x,y,49+Rank[6]))
             {
                 double reward=MaxHp*(Event==0?.016:.004)*(oldEconomy?1:.25)*(Perk(2)?2:1);

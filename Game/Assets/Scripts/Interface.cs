@@ -305,7 +305,12 @@ namespace Brassfall
             }
             if(!link && Live && G.HasCache)
             {
-                V p=Ui(cache.position); if(p.z>0 && p.y>142 && p.y<630)Shadow(p.x,p.y-48,G.Jackpot?"AIRSTRIKE":"+ SUPPLY",17,G.Jackpot?Gold:Mint);
+                V p=Ui(cache.position);
+                if(p.z>0 && p.y>154 && p.y<630){
+                    Color tint=G.SupplyLeft<=45?Coral:G.Jackpot?Gold:Mint;
+                    Shadow(p.x,p.y-58,G.Jackpot?"AIRSTRIKE":"+ SUPPLY",17,G.Jackpot?Gold:Mint);
+                    Bar(p.x-36,p.y-29,72,3,(float)G.SupplyLeft/SupplyLife,tint);
+                }
             }
             DrawHits();
             if(G.State==Phase.Active && (G.Bridges>0 || G.Window>0))
