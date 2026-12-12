@@ -27,7 +27,7 @@ namespace Brassfall
             if(int.TryParse(Environment.GetEnvironmentVariable("BRASS_PASS"),out int pass))
             {
                 // Short contact sheet for iterative runs. Simulate every tick and render the requested moments.
-                int[] stage={1,3,6,10,14,19,5,8,10,14,19,21,24,27,30,1,6,11,16,21,26,5,9,13,20,23,27,28,29,30};
+                int[] stage={1,3,6,10,14,19,5,10,19,14,19,21,24,27,30,1,6,11,16,21,26,5,9,13,20,23,27,28,29,30};
                 if(name!="stage"+stage[pass-1].ToString("00") && name!="locks" && name!="title" && name!="complete" &&
                     name!="shop" && name!="debrief" && name!="armory")yield break;
             }

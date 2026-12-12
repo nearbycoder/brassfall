@@ -24,7 +24,10 @@ namespace Brassfall
         }
         Camera lens,hands;
         Scenery world;
-        Transform fins,deck,core,arm,weapon,mark,other,cache,flash,tracer,droneRay;
+        readonly Transform[] paths=new Transform[10];
+        readonly float[] pathAge=new float[10];
+        int pathCursor;
+        Transform fins,deck,core,arm,weapon,mark,other,cache,flash,droneRay;
         Transform[] tiles=new Transform[25], locks=new Transform[6];
         V[] origins=new V[25];
         Material plates;
@@ -114,7 +117,10 @@ namespace Brassfall
                 beam.localRotation=Q.Euler(0,i*29,i*27);
             }
             Art.Block(flash,V.zero,V.one*.129f,"fff9b1",true,8);
-            tracer=Art.Block(null,V.zero,V.one,"ffcd36",true);
+            for(int i=0;i<paths.Length;i++){
+                paths[i]=Art.Block(null,V.zero,V.one,"ffcd36",true);
+                paths[i].gameObject.SetActive(false);
+            }
             droneRay=Art.Block(null,V.zero,V.one,"ffa441",true);
             for(int i=0;i<particles.Length;i++)
             {
@@ -272,7 +278,12 @@ namespace Brassfall
             smoulder.rotation=haze.rotation;smoulder.localScale=new V(edge*1.26f,.86f,1);
             smoulder.gameObject.SetActive(core.gameObject.activeSelf);
             flash.localRotation=Q.Euler(0,0,t*990);
-            tracer.gameObject.SetActive(kick>.61f && !title);
+            for(int i=0;i<paths.Length;i++)
+            {
+                if(pathAge[i]<=0)continue;
+                pathAge[i]-=dt;
+                if(pathAge[i]<=0 || title)paths[i].gameObject.SetActive(false);
+            }
             droneRay.gameObject.SetActive(kick>.44f && G.Drone>0 && G.Hits%5==0 && !title);
             bool gone=G.State==Phase.Clear || G.State==Phase.Complete || G.State==Phase.Draft;
             core.gameObject.SetActive(title||!gone);
@@ -354,7 +365,21 @@ namespace Brassfall
             if(c==Cue.Shot || c==Cue.Bull || c==Cue.Miss || c==Cue.Cache)
             {
                 kick=1;shake=.4f;
-                RayFX(tracer,flash.position,p,.008f);
+                bool fan=G.Gun==3 && amount>=0 && c!=Cue.Cache && c!=Cue.Miss;
+                int branches=fan?5:1;
+                for(int i=0;i<branches;i++)
+                {
+                    int slot=pathCursor++%paths.Length;
+                    var ray=paths[slot];
+                    ray.gameObject.SetActive(true);
+                    ray.GetComponent<Renderer>().sharedMaterial=Art.Paint(Glows[G.Gun],true);
+                    pathAge[slot]=G.Gun==4?.125f:G.Gun==1?.068f:.048f;
+                    int dx=RangeRun.Fan[i];
+                    var end=p+unit*(deck.right*dx+V.up*(Math.Abs(dx)/5));
+                    RayFX(ray,flash.position,end,G.Gun==4?.022f:fan?.005f:.008f);
+                    if(i>0 && Math.Abs(pos.X+dx-G.Center.X)<=153 && Math.Abs(pos.Y+Math.Abs(dx)/5-G.Center.Y)<=153)
+                        Shatter(end,5,false);
+                }
                 RayFX(droneRay,p+V.up*6+deck.right*4,p,.04f);
                 if(c==Cue.Miss)return;
                 if((c==Cue.Bull || c==Cue.Shot) && amount>=0){
