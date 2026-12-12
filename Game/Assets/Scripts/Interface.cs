@@ -331,20 +331,7 @@ namespace Brassfall
                 V p=Direct?pointer*(720f/Screen.height):new V(mid,360);
                 Cross(p.x,720-p.y,impactTimer>0?critical?Gold:Mint:SightTint);
             }
-            float ax=w-x-211;
-            Print(ribbon,ax,610,213,85,Shade);Box(ax,610,3,85,Gold);
-            Txt(ax+14,612,116,27,Guns[G.Gun].ToUpper(),20,Paper);
-            Right(ax+198,612,80,27,Modes[G.Gun],18,Accent);
-            if(!link && (G.Gun==4 || G.Gun==5))
-            {
-                bool ready=G.FullSpin || G.CanRelease;
-                Bar(ax,603,211,5,G.Gun==4?G.Charge/120f:G.Spin/45f,ready?SignalGreen:Accent);
-                if(ready && showHints && !mobile)Right(ax+198,570,196,31,G.FullSpin?"FULL SPIN   +19%":"RELEASE READY",17,SignalGreen);
-            }
-            Txt(ax+12,634,193,46,link?"FREE FIRE":G.Reload>0?"RELOADING":G.Unlimited?"UNLIMITED":G.Ammo.ToString("00")+"  /  "+G.Capacity,link||G.Reload>0||G.Unlimited?28:36,Paper);
-            Bar(ax+13,680,185,6,G.Reload>0?1-(float)G.Reload/G.ReloadTime:(float)G.Ammo/G.Capacity,Gold);
-            for(int i=1;i<16;i++)Box(ax+13+185f*i/16,679,2,8,Ink);
-            if(Buttons && GUI.Button(new Rect(ax,610,211,85),GUIContent.none,GUIStyle.none))record.Command(11);
+            Magazine(w-x,link);
             double nextCost=double.PositiveInfinity;
             for(int i=0;i<8;i++)
                 if(G.Level>=Unlock[i] && G.Rank[i]<G.Limit(i))nextCost=Math.Min(nextCost,G.Cost(i));
@@ -368,11 +355,7 @@ namespace Brassfall
                 Bar(x+6,616,176,4,(float)(G.Cash/nextCost),Gold);
             }
             if(Button(x,630,195,65,(usingPad?"UP   /   ":Buttons?"":"[ TAB ]   ")+"UPGRADES"+(affordable?"  +":""),affordable,21))Show(Page.Workshop);
-            Print(ribbon,mid-152,637,310,58,G.Fury>0?Art.Hex("482316"):Shade);
-            for(int i=0;i<2;i++)Stripes(mid+(i==0?-125:111),653,14,G.Fury>0?Gold:Pale);
-            Center(mid,639,280,33,G.Fury>0?(G.Perk(13)?"3x":"2x")+"   OVERDRIVE   /   "+((G.Fury+29)/30)+"s":(auto?"AUTO":usingPad?"RIGHT":Buttons?"TAP":"[ E ]")+"   /   OVERDRIVE  "+G.Meter+"%",19,G.Fury>0?Gold:Paper);
-            Bar(mid-131,676,262,6,G.Fury>0?(float)G.Fury/G.FuryDuration:G.Meter/100f,G.Fury>0?Coral:Gold);
-            if(Buttons && GUI.Button(new Rect(mid-147,637,294,58),GUIContent.none,GUIStyle.none))drive=true;
+            Flywheel();
             OrderHud();
             SalvageHud();
             NoticeHud();

@@ -27,6 +27,73 @@ namespace Brassfall
         {
             GUI.DrawTextureWithTexCoords(new Rect(x,y,width,height),gradient,reverse?new Rect(1,0,-1,1):new Rect(0,0,1,1));
         }
+        void Magazine(float right,bool link)
+        {
+            float x=right-190;
+            bool free=link || G.Unlimited;
+            float fill=free?1:G.Reload>0?1-(float)G.Reload/G.ReloadTime:(float)G.Ammo/G.Capacity;
+            Color lit=free?SignalGreen:G.Reload>0?Ivory:fill<=.25f?Coral:Brass;
+            GUI.color=new Color(1,1,1,.69f);
+            SideFade(x-63,598,w-x+63,122,true);
+            GUI.color=Color.white;
+            Icon(Mark.Ammo,x-3,607,24,lit);
+            Txt(x+24,602,98,32,Guns[G.Gun].ToUpper(),20,Paper);
+            Right(right,602,90,32,Modes[G.Gun],16,lit);
+            if(free || G.Reload>0){
+                string state=free?(link?"FREE FIRE":"UNLIMITED"):"RELOADING";
+                Right(right,628,204,54,state,31,free?SignalGreen:Paper,titleFont);
+            }
+            else{
+                Right(right-69,622,127,61,G.Ammo.ToString("00"),48,fill<=.25f?Coral:Paper,titleFont);
+                var matrix=GUI.matrix;
+                Pivot(18,new Vector2(right-57,652));
+                Box(right-58,636,2,36,Mist);
+                GUI.matrix=matrix;
+                Txt(right-47,640,58,41,G.Capacity.ToString("00"),25,Ivory);
+            }
+            int ticks=Math.Min(20,G.Capacity);
+            float step=187f/ticks;
+            for(int i=0;i<ticks;i++){
+                float amount=Mathf.Clamp01(fill*ticks-i);
+                var m=GUI.matrix;
+                Vector2 at=new Vector2(x+i*step+3,689);
+                Pivot(14,at);
+                Box(at.x,at.y-5,step-2,10,Rule);
+                Box(at.x,at.y-5,amount*(step-2),10,lit);
+                GUI.matrix=m;
+            }
+            if(!link && (G.Gun==4 || G.Gun==5)){
+                bool ready=G.FullSpin || G.CanRelease;
+                Bar(x,596,190,3,G.Gun==4?G.Charge/120f:G.Spin/45f,ready?SignalGreen:Accent);
+                if(ready && showHints && !mobile)Right(right,561,196,31,G.FullSpin?"FULL SPIN   +19%":"RELEASE READY",17,SignalGreen);
+            }
+            if(Buttons && Press(new Rect(right-211,605,218,95)))record.Command(11);
+        }
+        void Flywheel()
+        {
+            bool active=G.Fury>0,ready=G.Meter>=100;
+            float fraction=active?(float)G.Fury/G.FuryDuration:G.Meter/100f;
+            Color energy=active?Brass:ready?SignalGreen:Ivory;
+            float y=662;
+            Vector2 center=new Vector2(mid,y);
+            Pad(center,37,Carbon);
+            Pad(center,28,Rule);
+            Pad(center,26,Ink);
+            var frame=GUI.matrix;
+            for(int i=0;i<33;i++){
+                GUI.matrix=frame;
+                Pivot(-136+i*8.5f,center);
+                bool full=i+.5f<=33*fraction;
+                Box(mid-1.65f,y-37,3.3f,full?8:6,full?active?Coral:Brass:Rule);
+            }
+            GUI.matrix=frame;
+            Icon(Mark.Drive,mid-15,y-23,30,energy);
+            Center(mid,y+4,66,24,active?(G.Perk(13)?"3x":"2x"):G.Meter+"%",16,energy);
+            Right(mid-48,y-14,130,27,"OVERDRIVE",17,Paper);
+            Txt(mid+48,y-14,114,27,active?(G.Fury+29)/30+"s LEFT":auto?"AUTO":usingPad?"D-PAD RIGHT":Buttons?"TAP":"E   ACTIVATE",17,energy);
+            Box(mid-127,y+15,78,2,Mist);Box(mid+48,y+15,76,2,Mist);
+            if(Buttons && Press(new Rect(mid-141,627,282,75)))drive=true;
+        }
         void TargetPanel(float x)
         {
             float hw=Mathf.Min(242,w*.218f),start=mid-hw,end=mid+hw;
@@ -42,9 +109,10 @@ namespace Brassfall
                 Box(at,49,(span-4)*Mathf.Clamp01(trailing*G.Layers-i),8,Paper);
                 Box(at,49,(span-4)*Mathf.Clamp01(hp*G.Layers-i),8,face);
             }
+            Txt(start+1,60,hw+56,25,Fmt(G.Hp)+"  /  "+Fmt(G.MaxHp)+" HP",15,Ink,body);
             Txt(start,58,hw+56,25,Fmt(G.Hp)+"  /  "+Fmt(G.MaxHp)+" HP",15,Paper,body);
             Color marksTint=G.Bulls>=G.Required?SignalGreen:Ivory;
-            Icon(Mark.Damage,end-116,61,20,marksTint);
+            Icon(Mark.Damage,end-95,61,20,marksTint);
             Right(end,58,97,25,"MARKS   "+Math.Min(G.Bulls,G.Required)+"/"+G.Required,16,marksTint);
             Icon(Mark.Wallet,x-2,25,31,Brass);
             Txt(x+36,16,177,45,"$"+Fmt(G.Cash),29,Paper,titleFont);
