@@ -47,10 +47,12 @@ namespace Brassfall
         internal bool Classic;
         bool trigger;
         int follow, spacing;
+        public int Charge { get; private set; }
+        public int LastCharge { get; private set; }
         public static readonly int[] Fan={0,-32,32,-62,62};
         public int Fragments { get; private set; }
         public int VolleyLeft=>follow;
-        void ResetTrigger(){trigger=Perfect=false;follow=spacing=0;}
+        void ResetTrigger(){trigger=Perfect=false;follow=spacing=Charge=LastCharge=0;}
         public bool Perfect { get; private set; }
         public int Reload { get; private set; }
         public int ReloadTime => (Perk(4)?15:30)+Gun%2*4;
@@ -258,7 +260,15 @@ namespace Brassfall
             bool press=held && !trigger;
             trigger=held;
             if(Reload>0 || (Ammo==0 && !Unlimited))return;
-            if(!Classic && Gun==3)
+            if(!Classic && Gun==4)
+            {
+                if(held)Charge=Math.Min(120,Charge+speed);
+                if(held && Charge<120)return;
+                if(Charge<30){Charge=0;return;}
+                LastCharge=Charge;
+                Charge=0;
+            }
+            else if(!Classic && Gun==3)
             {
                 if(!held || cadence<30)return;
                 cadence-=90;
@@ -288,7 +298,7 @@ namespace Brassfall
             // Accurate individual taps reward timing without bypassing cadence.
             Perfect=!Classic && Gun==0 && press;
             Shots++;
-            if(!Unlimited && --Ammo==0){ResetTrigger(); Reload=ReloadTime; Signal(Cue.Dry,Center);}
+            if(!Unlimited && --Ammo==0){follow=spacing=0; Reload=ReloadTime; Signal(Cue.Dry,Center);}
             var pos=new Point(x,y);
             bool star=Mark.Near(x,y,AimRadius) || (Twin && Other.Near(x,y,AimRadius));
             Fragments=1;
@@ -312,6 +322,7 @@ namespace Brassfall
             }
             if(Fury<=0) Meter=Math.Min(100,Meter+(star?(Perk(1)?4:3):1));
             double amount=Power*(star?Focus:1)*(1+Math.Min(Streak,40)*(Perk(9)?.026:.013));
+            if(!Classic && Gun==4)amount*=LastCharge/30.0*(LastCharge==120?1.24:.79);
             if(!Classic && Gun==3)amount*=Math.Max(1,Fragments)*.68;
             if(!Classic && Gun==2 && follow==0 && star)amount*=1.35;
             if(Perfect && star)amount*=1.48;

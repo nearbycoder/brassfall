@@ -60,6 +60,15 @@ class Check
                 if(g.State==Phase.Draft) Require(a.Command(8+(mode==0?0:rng.Next(3))),"draft");
                 continue;
             }
+            if(mode==0 && g.Level==14 && g.RoundTicks==0)
+            {
+                var charge=Record.Read(a.Save());var q=charge.Game;
+                int n=q.Shots;
+                while(q.Charge<35)charge.Tick(q.Mark.X,q.Mark.Y,true,false);
+                Require(q.Shots==n,"early charge discharge");
+                charge.Tick(q.Mark.X,q.Mark.Y,false,false);
+                Require(q.Shots==n+1 && q.Charge==0 && q.LastCharge<120,"partial release");
+            }
             if(mode==0 && g.Level==10 && g.RoundTicks==0)
             {
                 var blast=Record.Read(a.Save());var pt=blast.Game.Mark;
