@@ -435,6 +435,8 @@ namespace Brassfall
                 motion=false;opened=0;
                 Show(Page.Title);DrawView(0);yield return Shot("title");
                 Show(Page.Play);DrawView(0);
+                touchSeen=true;yield return Shot("touch");touchSeen=false;
+                Show(Page.Workshop);selectedPart=0;yield return Shot("firstShop");
                 Show(Page.Settings);
                 for(tab=0;tab<tabs.Length;tab++)yield return Shot("settings"+tab);
                 tab=0;Show(Page.Guide);yield return Shot("guide");

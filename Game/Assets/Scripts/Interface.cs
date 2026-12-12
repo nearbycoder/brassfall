@@ -177,19 +177,30 @@ namespace Brassfall
             if(saveError)Center(mid,674,750,39,"SAVE ERROR   /   CHECK STORAGE",19,Coral);
             GUI.matrix=Matrix4x4.identity;
         }
-        bool MenuItem(float x,float y,string text,int index,bool main=false)
+        bool MenuItem(float x,float y,string text,int index,Mark icon,bool main=false)
         {
             float slide=(1-Settle(opened+.034f*index))*(26+index*7);
             x-=slide;
             var rect=new Rect(x,y,344,main?65:52);
             bool hot=Hot(rect) || Focused(index-1);
             Color fg=main?Ink:hot?Gold:Paper;
-            if(main)Print(ribbon,x,y,346,65,hot?Paper:Brass);
-            else Box(x+8,y+51,310,1,Rule);
-            Txt(x+18,y,41,rect.height,"0"+index,15,main?Ink:Pale);
-            Txt(x+(hot?65:58),y,242,rect.height,text,main?25:22,fg);
+            float cy=y+rect.height/2;
+            if(main){
+                Print(ribbon,x+3,y+5,350,65,Carbon);
+                Print(ribbon,x,y,350,65,hot?Paper:Brass);
+                Box(x+54,y+15,1,35,new Color(.13f,.11f,.09f,.45f));
+            }
+            else{
+                SideFade(x,y,348,51);
+                Box(x+10,y+51,301,1,hot?Brass:Mist);
+            }
+            Icon(icon,x+15,cy-13,26,main?Ink:hot?Brass:Ivory);
+            Txt(x+(hot?69:64),y,243,rect.height,text,main?25:21,fg);
             if(Focused(index-1))FocusFrame(rect);
-            if(main || hot)Right(x+309,y,35,rect.height,">",26,fg);
+            if(main || hot){
+                float nudge=motion?3*Mathf.Sin(Time.unscaledTime*5):0;
+                Icon(main?Mark.Double:Mark.Next,x+302+nudge,cy-12,24,fg);
+            }
             return Press(rect);
         }
         void Route(float x,float y,int stage)
@@ -204,21 +215,22 @@ namespace Brassfall
             float x=Mathf.Max(inset+18,w*.065f);
             GUI.DrawTexture(new Rect(0,0,w*.71f,720),gradient);
             x-=36*(1-Settle(opened));
-            Stripes(x+9,86,24,Gold);
-            Txt(x+45,76,500,43,"BLACK IRON      /      SHIFT  0"+(G.Zone+1),19,Gold);
+            Icon(Mark.Core,x+3,69,41,Brass);
+            Txt(x+57,68,390,43,Zones[G.Zone].ToUpper()+"     /     SHIFT  0"+(G.Zone+1),19,Brass);
             float size=Mathf.Min(623,w*.49f);
             GUI.DrawTexture(new Rect(x,137,size,size*326/1460),wordmark);
-            Box(x+5,292,52,3,Rust);
-            Txt(x+5,307,550,40,"BREAK THE CORE.   LEAVE A SCAR.",24,Paper,ital);
-            if(MenuItem(x+5,384,hasSave?(G.State==Phase.Complete?"CAMPAIGN REPORT":"RESUME   /   "+G.Level.ToString("00")):"START CAMPAIGN",1,true))
+            Box(x+5,292,122*Settle(opened,2),3,Rust);
+            Txt(x+5,307,550,40,"SIX YARDS   /   THIRTY CORES",23,Paper,ital);
+            if(MenuItem(x+5,384,hasSave?(G.State==Phase.Complete?"CAMPAIGN REPORT":"RESUME   /   "+G.Level.ToString("00")):"START CAMPAIGN",1,G.State==Phase.Complete?Mark.Sheet:Mark.Play,true))
                 Show(Page.Play);
-            if(MenuItem(x+5,457,"FIELD MANUAL",2)){back=Page.Title;Show(Page.Guide);}
-            if(MenuItem(x+5,509,"SETTINGS",3)){back=Page.Title;Show(Page.Settings);}
-            if(hasSave && MenuItem(x+5,561,"NEW CAMPAIGN",4)){back=page;Show(Page.Reset);}
+            if(MenuItem(x+5,457,"FIELD MANUAL",2,Mark.Manual)){back=Page.Title;Show(Page.Guide);}
+            if(MenuItem(x+5,509,"SETTINGS",3,Mark.Settings)){back=Page.Title;Show(Page.Settings);}
+            if(hasSave && MenuItem(x+5,561,"NEW CAMPAIGN",4,Mark.New)){back=page;Show(Page.Reset);}
             Txt(x+10,659,580,36,usingPad?"A    SELECT      /      LEFT STICK    MOVE":"V 1.6.0      /      NEARBYCODER",15,Pale);
             if(hasSave){
                 float right=w-inset-341;
-                Box(right-14,566,355,129,Shade);
+                SideFade(right-85,542,470,178,true);
+                SideFade(right-115,542,510,178,true);
                 Color shade=hues[G.InkTier];
                 for(int i=0;i<hues.Length;i++)Box(right+i*15,584,11,13,i<=G.InkTier?hues[i]:Rule);
                 Right(right+312,574,183,32,G.Stamps+" / 90   STAMPS",17,shade);
@@ -818,17 +830,20 @@ namespace Brassfall
             float x=Mathf.Max(inset+25,w*.083f);
             Box(0,0,w,720,new Color(0,0,0,.38f));
             Print(gradient,0,0,w*.76f,720,Color.white);
-            Stripes(x+6,84,24,Brass);
+            Icon(Mark.Pause,x,79,32,Brass);
             Txt(x+44,75,420,40,"SHIFT   0"+(G.Zone+1)+"    /    "+Zones[G.Zone].ToUpper(),20,Brass);
             Txt(x,118,450,91,"PAUSED",79,Paper,titleFont);
             Route(x+4,238,G.Level);
-            Txt(x+3,266,450,40,"CORE  "+G.Level.ToString("00")+"    /    "+Fmt(G.Hp)+" HP    /    $"+Fmt(G.Cash),20,Ivory);
+            Icon(Mark.Core,x+2,273,25,Brass);
+            Txt(x+36,266,240,40,"CORE  "+G.Level.ToString("00")+"     /     "+Fmt(G.Hp)+" HP",20,Paper);
+            Icon(Mark.Wallet,x+217,273,25,Brass);
+            Txt(x+250,266,160,40,"$"+Fmt(G.Cash),20,Ivory);
             WorkOrders(Mathf.Min(w-inset-405,mid+89));
             if(usingPad)Txt(x+8,600,360,34,"A    SELECT      /      B    RESUME",16,SignalGreen);
-            if(MenuItem(x,344,"RESUME",1,true))Show(Page.Play);
-            if(MenuItem(x,416,"SETTINGS",2)){back=Page.Pause;Show(Page.Settings);}
-            if(MenuItem(x,468,"FIELD MANUAL",3)){back=Page.Pause;Show(Page.Guide);}
-            if(MenuItem(x,520,"SAVE AND RETURN TO TITLE",4)){SaveRun();Show(Page.Title);}
+            if(MenuItem(x,344,"RESUME",1,Mark.Play,true))Show(Page.Play);
+            if(MenuItem(x,416,"SETTINGS",2,Mark.Settings)){back=Page.Pause;Show(Page.Settings);}
+            if(MenuItem(x,468,"FIELD MANUAL",3,Mark.Manual)){back=Page.Pause;Show(Page.Guide);}
+            if(MenuItem(x,520,"SAVE AND RETURN TO TITLE",4,Mark.Back)){SaveRun();Show(Page.Title);}
         }
         void Guide()
         {
