@@ -62,6 +62,7 @@ namespace Brassfall
             if(mesh)Object.Destroy(mesh);
             if(renderer)Object.Destroy(renderer.gameObject);
         }
+        public bool Ready=>renderer && mesh;
         public int Visible { get; private set; }
         public void Submit()
         {

@@ -28,6 +28,17 @@ namespace Brassfall
         readonly Grain[] grains=new Grain[GrainCapacity];
         SpallBatch batch;
         int grainCount,replaceGrain;
+        void ResetDebris()
+        {
+            crackTime=wireClock=seamClock=chimneyClock=debrisClock=0;
+            cutTick=-10;pulseTick=-99;
+            System.Array.Clear(cuts,0,cuts.Length);
+            cutHead=grainCount=replaceGrain=0;
+            // Loading a worn face must not dislodge all old plates a second time.
+            seenLayer=G.Layer;looseMask=0;
+            double prior=(1-G.Hp/G.MaxHp)*G.Layers-G.Layer;
+            for(int i=0;i<25;i++)if((i*13+5)%25/25f<prior*.9f)looseMask|=1<<i;
+        }
         uint dustSeed=724159;
         // Local randomness keeps effects independent of the yard and replay simulation.
         float Pick(float min,float max)

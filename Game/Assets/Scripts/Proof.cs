@@ -370,11 +370,18 @@ namespace Brassfall
             clean=false;hands.enabled=true;
             Shader.SetGlobalVector("_SunVector",new V(-.52f,.394f,.87f).normalized);
             SetRecord(new Record());Show(Page.Play);zone=-1;pointer=screenCenter;
-            int image=0;G.OnCue=null;
+            int image=0,finalFirst=-1;G.OnCue=null;
+            particleAmount=1;particleLimit=4;UpdateLimit();smokeOn=metalOn=flashes=showNumbers=true;
             var sounds=new System.Text.StringBuilder();
             while(G.State!=Phase.Complete && G.Ticks<250000)
             {
                 if(G.State==Phase.Clear){
+                    if(G.Level==30 && mode=="finale"){
+                        sounds.AppendLine(image+" Clear");
+                        for(int f=0;f<33;f++){
+                            DrawView(1f/30);yield return Exposure("frame",image++);
+                        }
+                    }
                     Advance(0);
                     if(G.State==Phase.Draft)Advance(0);
                     continue;
@@ -383,7 +390,12 @@ namespace Brassfall
                 int level=G.Level,count=G.RoundTicks;
                 bool recordScene=level==1 || level==3 || level==6 || level==10 || level==14 || level==17 || level==21 || level==30;
                 int first=level==1?24:level==14?105:234;
-                if(!recordScene || count<first || count>=first+90){
+                bool last=mode=="finale" && level==30;
+                if(last){
+                    if(finalFirst<0 && G.Hp/G.MaxHp<.048)finalFirst=count;
+                    first=finalFirst;
+                }
+                if(!recordScene || first<0 || count<first || (!last && count>=first+90)){
                     G.OnCue=null;
                     var spot=G.State==Phase.Interlock?G.Lock(G.Links):G.Mark;
                     record.Tick(spot.X,spot.Y,true,true);
@@ -393,6 +405,7 @@ namespace Brassfall
                 if(count==first){
                     DrawView(0);feet.x=(level%2==0?-1:1)*(edge*.45f+1.2f);
                     feet.z-=edge*.27f;findCore=true;DrawView(0);
+                    if(last){feet.x=-8;feet.z=-43;DrawView(0);}
                     LookAt(mark.position);
                 }
                 float strafe=level%2==0?.6f:-.6f;
@@ -487,6 +500,7 @@ namespace Brassfall
                     steamed=true;DrawView(0);yield return Shot("pressure");
                 }
                 if(G.Level==stage && t==211){
+                    Show(Page.Locker);opened=0;yield return Shot("inspect");
                     Show(Page.Pause);opened=0;yield return Shot("orders");
                     Show(Page.Workshop);opened=paperTime=0;yield return Shot("workshop");
                     Show(Page.Play);DrawView(0);
@@ -495,7 +509,7 @@ namespace Brassfall
             yield return Shot("report");
             hasSave=true;Show(Page.Title);opened=0;yield return Shot("resume");
             var replay=Record.Read(record.Save());
-            if(G.State!=Phase.Complete || replay==null || replay.Game.Stamps!=G.Stamps || replay.Game.BestHit!=G.BestHit || replay.Game.Shots!=G.Shots || replay.Game.Cash!=G.Cash ||
+            if(!batch.Ready || G.State!=Phase.Complete || replay==null || replay.Game.Stamps!=G.Stamps || replay.Game.BestHit!=G.BestHit || replay.Game.Shots!=G.Shots || replay.Game.Cash!=G.Cash ||
                replay.Game.State!=Phase.Complete || lastPurchase<60*1800 || purchases!=144){
                 Debug.LogError("Incomplete impact run");Application.Quit(23);yield break;
             }
@@ -609,6 +623,7 @@ namespace Brassfall
             yield return Tap(GamepadButton.North);
             yield return Tap(GamepadButton.DpadDown);
             Ensure(page==Page.Locker && previewGun==1,"armory");
+            Ensure(batch.Ready,"particle batch after inspection");
             yield return Tap(GamepadButton.East);
             yield return Tap(GamepadButton.Start);
             Ensure(page==Page.Pause,"pause");
@@ -619,7 +634,7 @@ namespace Brassfall
             Ensure(page==Page.Pause && !usingPad,"disconnect");
             testingPad=false;tab=0;
             if(errors>0){Application.Quit(15);yield break;}
-            Debug.Log("GAMEPAD VERIFIED settings, play, dead zone, sticks, jump, zoom, fire, pin, armory, pause, resume, disconnect");
+            Debug.Log("GAMEPAD VERIFIED settings, damage, particle limits, smoke, play, dead zone, sticks, jump, zoom, fire, pin, armory, pause, resume, disconnect");
         }
         IEnumerator VerifySalvage()
         {

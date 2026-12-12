@@ -98,6 +98,18 @@ namespace Brassfall
                     Emit(GrainKind.Smoke,corner,drift*.5f,ThrowScale*Pick(.45f,.93f),.66f,new Color(.16f,.14f,.12f,.62f));
             }
         }
+        // A Citadel sheds a second, delayed crown of sparks in the player's earned color.
+        void CrownBreak()
+        {
+            if(!G.Boss || !motion || particleAmount<=0)return;
+            for(int i=0;i<14;i++){
+                float a=i*Mathf.PI/7;
+                V ray=across*Mathf.Cos(a)+V.up*Mathf.Sin(a);
+                V source=anchor-inward*(edge*.4f)+ray*(edge*.29f);
+                Jet(source,ray,29,13,HitInk);
+                if(i%2==0)Vent(source,-inward,2,ThrowScale*1.3f);
+            }
+        }
         int bursts;
         void Cascade(float dt)
         {
@@ -106,6 +118,7 @@ namespace Brassfall
             int n=Mathf.Min(25,1+(int)(age*48));
             while(bursts<n){
                 // Visit each plate once. Adjacent eruptions are diagonally offset.
+                if(bursts==10)CrownBreak();
                 int i=(12+bursts++*7)%25;
                 V origin=anchor+sideTurn[hitSide]*origins[i]*(edge/4.56f);
                 Spray(origin,-inward,Mathf.RoundToInt(32*particleAmount),1.4f);

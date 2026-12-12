@@ -214,7 +214,7 @@ namespace Brassfall
             if(MenuItem(x+5,457,"FIELD MANUAL",2)){back=Page.Title;Show(Page.Guide);}
             if(MenuItem(x+5,509,"SETTINGS",3)){back=Page.Title;Show(Page.Settings);}
             if(hasSave && MenuItem(x+5,561,"NEW CAMPAIGN",4)){back=page;Show(Page.Reset);}
-            Txt(x+10,659,580,36,usingPad?"A    SELECT      /      LEFT STICK    MOVE":"V 1.5.0      /      NEARBYCODER",15,Pale);
+            Txt(x+10,659,580,36,usingPad?"A    SELECT      /      LEFT STICK    MOVE":"V 1.6.0      /      NEARBYCODER",15,Pale);
             if(hasSave){
                 float right=w-inset-341;
                 Box(right-14,566,355,129,Shade);
@@ -649,8 +649,7 @@ namespace Brassfall
             int res=Screen.height>=1600?2048:1024;
             if(!modelView || modelView.width!=res)
             {
-                batch?.Release();
-            if(modelView){modelView.Release();Destroy(modelView);}
+                if(modelView){modelView.Release();Destroy(modelView);}
                 modelView=new RenderTexture(res,res/2,16,RenderTextureFormat.ARGB32);
                 modelView.antiAliasing=SystemInfo.supportsMultisampledTextures!=0?2:1;
                 inspection.targetTexture=modelView;
