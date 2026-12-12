@@ -802,11 +802,11 @@ namespace Brassfall
             if(added==0)return;
             stampUntil=G.Ticks+83;
             stampSlot=(added&4)!=0?2:(added&2)!=0?1:0;
-            Sample("Click",.48f,true);
+            if(showOrders)Sample("Click",.48f,true);
         }
         void OrderHud()
         {
-            if(!showHints || G.State!=Phase.Active)return;
+            if(!showOrders || G.State!=Phase.Active)return;
             bool earned=G.Ticks<stampUntil;
             int slot=earned?stampSlot:G.Overtime && !G.Stamped(2)?2:!G.Stamped(0)?0:!G.Stamped(1)?1:2;
             if(!earned && G.Stamped(slot))return;
@@ -879,6 +879,7 @@ namespace Brassfall
                 "Shoot drones for ammo and cash. Orange drones add an airstrike to your next mark.",
                 "Run to green salvage before it expires. Fit the pinned Impact rank for $796.",
                 "Overdrive doubles damage and gives free shots. It triggers automatically by default.",
+                "Pause to see work orders. Earn stamps to unlock colors in Settings > Damage.",
                 "Every fifth core is a Citadel. The first five grant a permanent field perk.",
                 usingPad?"LS   Move / Press to run      RS   Look / Press to center      A   Jump      Menu   Pause":mobile?"Move with the left stick. Push past the ring to sprint. Tap Jump to leap.":
                     "WASD   Move   /   Shift   Sprint   /   Space   Jump   /   F   Face core   /   Esc   Pause",
@@ -887,7 +888,7 @@ namespace Brassfall
                 usingPad?"D-pad up   Workshop     X in shop   Pin rank     D-pad down   Fit rank     B   Back":mobile?"Find faces the nearest panel. Tap ammo to reload or the meter for overdrive.":
                     "Tab   Upgrades   /   Q   Armory   /   1–6   Equip   /   X   Fit pinned rank"
             };
-            for(int i=0;i<tips.Length;i++)Txt(mid-395,146+i*43,799,40,tips[i],18,i<6?Paper:Mint,body);
+            for(int i=0;i<tips.Length;i++)Txt(mid-395,146+i*40,799,38,tips[i],18,i<7?Paper:Mint,body);
             if(Button(mid+185,561,213,61,"BACK",true))Show(back);
         }
     }

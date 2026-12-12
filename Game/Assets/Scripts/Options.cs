@@ -15,7 +15,7 @@ namespace Brassfall
         int InkIndex=>hitInk==0?G.InkTier:Mathf.Min(hitInk-1,G.InkTier);
         Color HitInk=>hues[InkIndex];
         float hitScale;
-        bool hitTags,hitSparks;
+        bool hitTags,hitSparks,showOrders;
         static readonly string[] layouts={"Burst","Compact","Totals"};
         static readonly string[] colors={"Chalk","Amber","Mint","Cyan"};
         Color SightTint=>sightTint==0?Paper:sightTint==1?Gold:sightTint==2?Teal:Art.Hex("87d7ff");
@@ -96,6 +96,7 @@ namespace Brassfall
             hitSparks=PlayerPrefs.GetInt("hitSparks",1)==1;
             showNumbers=PlayerPrefs.GetInt("numbers",1)==1;
             showHints=PlayerPrefs.GetInt("hints",1)==1;
+            showOrders=PlayerPrefs.GetInt("showOrders",1)==1;
             showStreak=PlayerPrefs.GetInt("streak",1)==1;
             flashes=PlayerPrefs.GetInt("flash",1)==1;
             showSight=PlayerPrefs.GetInt("sight",1)==1;
@@ -134,6 +135,7 @@ namespace Brassfall
             PlayerPrefs.SetInt("hitSparks",hitSparks?1:0);
             PlayerPrefs.SetInt("numbers",showNumbers?1:0);
             PlayerPrefs.SetInt("hints",showHints?1:0);
+            PlayerPrefs.SetInt("showOrders",showOrders?1:0);
             PlayerPrefs.SetInt("streak",showStreak?1:0);
             PlayerPrefs.SetInt("flash",flashes?1:0);
             PlayerPrefs.SetInt("sight",showSight?1:0);
@@ -171,7 +173,7 @@ namespace Brassfall
                     return i!=2 && i!=5;
 #endif
                 case 2:return i<6 && (i>0 || !mobile);
-                case 3:return i<6;
+                case 3:return i<7;
                 case 5:return i<6;
                 default:return i<4;
             }
@@ -282,7 +284,8 @@ namespace Brassfall
                 Switch(3,"Damage numbers",ref showNumbers);
                 Switch(4,"Tutorial hints",ref showHints);
                 Switch(5,"Streak counter",ref showStreak);
-                if(showSight)Cross(left+255,530,SightTint);
+                Switch(6,"Work order tracker",ref showOrders);
+                if(showSight)Cross(left+178,171,SightTint);
             }
             else if(tab==5)
             {
@@ -297,9 +300,11 @@ namespace Brassfall
                 Txt(left,490,240,33,showNumbers?inks[InkIndex+1].ToUpper():"NUMBERS HIDDEN",18,HitInk);
                 Txt(left,522,238,30,G.Stamps==90?"ALL INKS FILED":"NEXT INK    /    "+G.Stamps+" OF "+G.NextInk+" STAMPS",15,Pale);
                 if(showNumbers && Event.current.type==EventType.Repaint){
-                    var hit=new Hit{marked=true,text="12.8K",tag="CRIT",damage=12800,tint=Gold};
+                    var hit=new Hit{marked=true,text="12.8K",tag=hitStyle==2?"CRIT  x8":"CRIT",damage=12800,tint=Gold};
                     float t=motion?Mathf.Repeat(Time.unscaledTime-opened,1.5f):.25f;
-                    DrawHit(hit,left+367,533,Mathf.Min(.64f,t),-1);
+                    GUI.BeginGroup(new Rect(left+218,486,302,89));
+                    DrawHit(hit,149,55,Mathf.Min(.64f,t),-1);
+                    GUI.EndGroup();
                 }
             }
             else if(tab==6)
@@ -332,7 +337,7 @@ namespace Brassfall
                 case 0:master=.8f;musicVolume=.52f;effectsVolume=.8f;uiVolume=.68f;audioOn=true;break;
                 case 1:quality=edges=mobile?1:2;resolution=0;limit=mobile?1:3;vsync=fullscreen=false;precipitation=videoDirty=true;break;
                 case 2:fov=66;pointMode=false;invert=false;auto=true;sensitivity=1.2f;aimSpeed=.66f;break;
-                case 3:showSight=showNumbers=showHints=showStreak=true;crossScale=1;sightTint=0;break;
+                case 3:showOrders=showSight=showNumbers=showHints=showStreak=true;crossScale=1;sightTint=0;break;
                 case 5:hitInk=hitStyle=0;hitScale=1;showNumbers=hitTags=hitSparks=true;break;
                 case 6:padSpeed=1;padDead=.16f;padZoom=.48f;padInvert=false;break;
                 default:particleAmount=.78f;motion=flashes=precipitation=true;world.Weather=true;break;

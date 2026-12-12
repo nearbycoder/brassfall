@@ -418,7 +418,7 @@ namespace Brassfall
             int[] focus={1,3,6,10,14,19,5,10,19,14,19,21,24,27,30,1,6,11,16,21,26,5,9,13,20,23,27,28,29,30};
             int stage=focus[pass-1],impacts=0,oldShown=0,active=0,peak=0;
             int[] samples={1,stage,19,30};
-            showNumbers=motion=showHints=showStreak=true;
+            hitInk=0;showOrders=showNumbers=motion=showHints=showStreak=true;
             hitStyle=0;hitScale=1;hitTags=hitSparks=true;
             intro=0;Show(Page.Play);pointer=screenCenter;
             while(G.State!=Phase.Complete && G.Ticks<260000)
@@ -509,7 +509,19 @@ namespace Brassfall
             yield return Tap(GamepadButton.DpadRight);
             Ensure(tab==6 && padDead>old,"settings edit");
             opened=0;yield return Shot("padSettings");
-            padDead=old;yield return Tap(GamepadButton.East);
+            padDead=old;
+            yield return Tap(GamepadButton.LeftShoulder);
+            yield return Tap(GamepadButton.DpadDown);
+            int oldStyle=hitStyle;
+            yield return Tap(GamepadButton.DpadRight);
+            Ensure(tab==5 && hitStyle==(oldStyle+1)%3,"damage style");
+            yield return Tap(GamepadButton.DpadUp);
+            yield return Tap(GamepadButton.DpadUp);
+            yield return Tap(GamepadButton.DpadRight);
+            Ensure(menuRow==5 && hitInk<=G.InkTier+1,"earned inks");
+            yield return Tap(GamepadButton.West);
+            Ensure(hitInk==0 && hitStyle==0 && hitTags && hitSparks,"damage reset");
+            yield return Tap(GamepadButton.East);
             yield return Tap(GamepadButton.South);
             Ensure(page==Page.Play && !freeLook && !mobile,"enter yard");
             V before=feet;float heading=yaw;
