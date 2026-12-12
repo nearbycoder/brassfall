@@ -60,6 +60,14 @@ class Check
                 if(g.State==Phase.Draft) Require(a.Command(8+(mode==0?0:rng.Next(3))),"draft");
                 continue;
             }
+            if(mode==0 && g.Level==19 && g.RoundTicks==0)
+            {
+                var spool=Record.Read(a.Save());
+                for(int i=0;i<50;i++)spool.Tick(999,999,true,false);
+                Require(spool.Game.Spin==45,"spin up");
+                for(int i=0;i<24;i++)spool.Tick(999,999,false,false);
+                Require(spool.Game.Spin==0,"spin down");
+            }
             if(mode==0 && g.Level==14 && g.RoundTicks==0)
             {
                 var charge=Record.Read(a.Save());var q=charge.Game;

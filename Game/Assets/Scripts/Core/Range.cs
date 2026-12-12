@@ -47,12 +47,13 @@ namespace Brassfall
         internal bool Classic;
         bool trigger;
         int follow, spacing;
+        public int Spin { get; private set; }
         public int Charge { get; private set; }
         public int LastCharge { get; private set; }
         public static readonly int[] Fan={0,-32,32,-62,62};
         public int Fragments { get; private set; }
         public int VolleyLeft=>follow;
-        void ResetTrigger(){trigger=Perfect=false;follow=spacing=Charge=LastCharge=0;}
+        void ResetTrigger(){trigger=Perfect=false;follow=spacing=Charge=LastCharge=Spin=0;}
         public bool Perfect { get; private set; }
         public int Reload { get; private set; }
         public int ReloadTime => (Perk(4)?15:30)+Gun%2*4;
@@ -255,6 +256,11 @@ namespace Brassfall
                 Signal(Cue.Cache,Cache,reward); cacheAge=Event==0?-28:-110; return;
             }
             int speed=Tempo+(Event==2?5:0)+(Fury>0?7:0);
+            if(!Classic && Gun==5)
+            {
+                Spin=Math.Min(45,Math.Max(0,Spin+(held && Reload==0?1:-2)));
+                speed=5+(speed-5)*Spin/45;
+            }
             cadence=Math.Min(held?59:30,cadence+Math.Min(30,speed));
             if(Reload>0){cadence=30; if(--Reload==0) Ammo=Capacity;}
             bool press=held && !trigger;
@@ -322,6 +328,7 @@ namespace Brassfall
             }
             if(Fury<=0) Meter=Math.Min(100,Meter+(star?(Perk(1)?4:3):1));
             double amount=Power*(star?Focus:1)*(1+Math.Min(Streak,40)*(Perk(9)?.026:.013));
+            if(!Classic && Gun==5 && Spin==45)amount*=1.19;
             if(!Classic && Gun==4)amount*=LastCharge/30.0*(LastCharge==120?1.24:.79);
             if(!Classic && Gun==3)amount*=Math.Max(1,Fragments)*.68;
             if(!Classic && Gun==2 && follow==0 && star)amount*=1.35;
