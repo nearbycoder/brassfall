@@ -504,9 +504,10 @@ namespace Brassfall
         {
             Panel(900,638);
             float x=mid-410,r=mid+18;
-            Txt(x,67,385,62,"WORKSHOP",47,Paper,titleFont);
+            SectionTitle(Mark.Tool,x,"WORKSHOP");
             Right(mid+409,69,375,49,"$"+Fmt(G.Cash),34,Brass,titleFont);
-            Txt(x,126,245,22,"FIELD UPGRADES     /     ALL GUNS",15,Pale);
+            Txt(x+4,126,170,22,"ALL WEAPONS",15,Pale);
+            Center(x+211,126,76,22,"RANK",15,Pale);
             Right(x+377,126,118,22,"COST",15,Pale);
             for(int j=0;j<8;j++)
             {
@@ -515,15 +516,26 @@ namespace Brassfall
                 if(Press(rect)){selectedPart=j;purchaseGlow=0;paperTime=Time.unscaledTime;}
                 bool picked=selectedPart==j,full=G.Rank[j]>=G.Limit(j);
                 bool open=G.Level>=Unlock[j],buy=G.CanBuy(j);
-                if(picked || Hot(rect))Print(ribbon,x-10,y,405,51,picked?Brass:Metal);
+                ListHighlight(rect,picked);
                 Box(x,y+52,379,1,Metal);
-                if(j==G.Pinned)Box(x-6,y+8,4,34,picked?Ink:Teal);
                 if(usingPad && picked)FocusFrame(rect);
-                Color fg=picked?Ink:open?Paper:Pale;
-                Print(diagrams[j],x+2,y+6,38,38,picked?Ink:open?Ivory:Rule);
-                Txt(x+50,y+2,176,44,Parts[j].ToUpper(),21,fg);
-                Right(x+238,y+3,80,43,open?G.Rank[j]+" / "+G.Limit(j):"–",16,picked?Ink:Pale);
-                Right(x+375,y+3,124,43,!open?"CORE "+Unlock[j]:full?"MAX":"$"+Fmt(G.Cost(j)),19,picked?Ink:buy?Teal:Pale);
+                Color fg=picked?Brass:open?Paper:Pale;
+                Print(diagrams[j],x+1,y+5,40,40,picked?Brass:open?Ivory:Rule);
+                Txt(x+49,y+1,131,48,Parts[j].ToUpper(),20,fg);
+                if(open){
+                    Center(x+211,y+1,82,33,G.Rank[j]+" / "+G.Limit(j),16,full?Teal:Paper);
+                    int steps=Math.Min(G.Limit(j),12);
+                    float interval=74f/steps;
+                    for(int k=0;k<steps;k++)
+                        Box(x+174+interval*k,y+35,interval-2,4,k*G.Limit(j)<steps*G.Rank[j]?full?Teal:Brass:Rule);
+                    if(j==G.Pinned)Icon(Mark.Pin,x+254,y+15,22,Teal);
+                    if(full)Icon(Mark.Check,x+351,y+11,28,Teal);
+                    else Right(x+375,y+3,101,43,"$"+Fmt(G.Cost(j)),19,buy?Teal:Pale);
+                }
+                else{
+                    Icon(Mark.Lock,x+200,y+13,23,Pale);
+                    Right(x+375,y+3,114,43,"CORE "+Unlock[j],17,Pale);
+                }
             }
             int i=selectedPart;
             bool available=G.Level>=Unlock[i],maxed=G.Rank[i]>=G.Limit(i);
@@ -538,14 +550,26 @@ namespace Brassfall
             Right(r+370,145,174,27,"RANK   "+G.Rank[i].ToString("00"),16,print);
             Box(r+25,174,345,2,print);
             Center(r+198,178,350,54,Parts[i].ToUpper(),38,print,titleFont);
-            Print(diagrams[i],r+116,237,165,165,print);
-            Stamp(r+264,298,105,31,purchaseGlow>Time.unscaledTime?"FITTED":!available?"LOCKED":maxed?"MAX RANK":"MK   "+(G.Rank[i]+1).ToString("00"),Art.Hex("ab3b1f"));
-            Center(r+198,402,350,31,Descriptions[i],18,print,body);
-            Box(r+28,442,342,1,print);
-            Txt(r+28,448,163,49,metrics[i],16,print);
-            Right(r+366,449,202,46,Stat(i,0)+(maxed?"":"   >   "+Stat(i,1)),22,print);
+            Plot(r+38,246,320,140,new Color(.14f,.12f,.08f,.12f),Rule);
+            Print(diagrams[i],r+114,234,168,168,print);
+            bool fitted=purchaseGlow>Time.unscaledTime;
+            Stamp(r+273,267,98,32,fitted?"FITTED":!available?"LOCKED":maxed?"MAX RANK":"MK   "+(G.Rank[i]+1).ToString("00"),fitted?Art.Hex("246353"):Art.Hex("ab3b1f"));
+            Center(r+198,395,350,31,Descriptions[i],18,print,body);
+            Box(r+28,433,342,1,print);
+            Txt(r+28,438,139,49,metrics[i],16,print);
+            if(maxed)Right(r+366,437,176,49,Stat(i,0),25,print);
+            else{
+                Right(r+229,437,100,49,Stat(i,0),21,Rule);
+                Icon(Mark.Next,r+237,449,26,print);
+                Right(r+366,437,101,49,Stat(i,1),24,print);
+            }
+            if(available && !maxed){
+                float funding=Mathf.Clamp01((float)(G.Cash/G.Cost(i)));
+                Box(r+28,491,342,6,new Color(0,0,0,.19f));
+                if(funding>0)Box(r+28,491,342*funding,6,G.CanBuy(i)?Art.Hex("246353"):Art.Hex("b85522"));
+            }
             for(int j=0;j<24;j++)Box(r+17+15*j,510,8,1,print);
-            string caption=!available?"UNLOCKS AT CORE "+Unlock[i]:maxed?"RANK LIMIT":G.CanBuy(i)?"INSTALL    /    $"+Fmt(G.Cost(i)):"NEED $"+Fmt(G.Cost(i)-G.Cash)+" MORE";
+            string caption=!available?"UNLOCKS AT CORE "+Unlock[i]:maxed?"FULLY FITTED":G.CanBuy(i)?"INSTALL    /    $"+Fmt(G.Cost(i)):"NEED $"+Fmt(G.Cost(i)-G.Cash)+" MORE";
             if(Button(r+26,533,346,63,caption,G.CanBuy(i),21,G.CanBuy(i)))InstallPart(i);
             GUI.matrix=parent;
             if(Button(x,605,127,46,"BACK",false,18))Show(Page.Play);
