@@ -448,6 +448,9 @@ namespace Brassfall
                 }
                 previewGun=2;yield return Shot("rack");
                 Show(Page.Pause);yield return Shot("pause");
+                Show(Page.Map);yield return Shot("map");
+                int priorLevel=G.Level;menuRow=5;yield return Shot("ahead");
+                if(G.Level!=priorLevel)throw new InvalidOperationException("Map changed progress");
                 Show(Page.Play);
             }
             int[] focus={1,3,6,10,14,19,5,10,19,14,19,21,24,27,30,1,6,11,16,21,26,5,9,13,20,23,27,28,29,30};
@@ -530,6 +533,7 @@ namespace Brassfall
             }
             yield return Shot("report");
             hasSave=true;Show(Page.Title);opened=0;yield return Shot("resume");
+            Show(Page.Map);menuRow=3;opened=0;yield return Shot("past");
             var replay=Record.Read(record.Save());
             if(!batch.Ready || G.State!=Phase.Complete || replay==null || replay.Game.Stamps!=G.Stamps || replay.Game.BestHit!=G.BestHit || replay.Game.Shots!=G.Shots || replay.Game.Cash!=G.Cash ||
                replay.Game.State!=Phase.Complete || lastPurchase<60*1800 || purchases!=144){

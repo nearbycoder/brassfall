@@ -17,6 +17,48 @@ namespace Brassfall
             GUI.DrawTextureWithTexCoords(new Rect(x,y,width,height),prints,
                 new Rect(u+.001f,v+(1-crop)/6+.001f,.498f,crop/3-.002f));
         }
+        // Browsing a yard changes the displayed route only. Progress belongs to RangeRun.
+        void CampaignMap()
+        {
+            Panel(900,638);float x=mid-401,r=mid-89;
+            SectionTitle(Mark.Compass,x,"CAMPAIGN MAP");
+            int cleared=G.Level-(G.State==Phase.Active || G.State==Phase.Interlock?1:0);
+            Right(mid+401,76,270,42,cleared+" / 30   CORES CLEARED",19,Teal);
+            Box(x,132,802,1,Rule);
+            for(int i=0;i<Zones.Length;i++){
+                float y=150+i*69;
+                var area=new Rect(x-7,y,277,66);
+                if(Press(area))menuRow=i;
+                bool current=menuRow==i;
+                ListHighlight(area,current);
+                Color tone=i>G.Zone?Pale:sectorInk[i];
+                Icon(cleared>=(i+1)*5?Mark.Check:i==G.Zone?Mark.Core:Mark.Lock,x+7,y+13,29,tone);
+                Txt(x+49,y+5,202,34,Zones[i].ToUpper(),22,current?Brass:Paper);
+                for(int k=0;k<5;k++){
+                    int level=i*5+k+1;
+                    Box(x+50+37*k,y+47,32,4,level<=cleared?tone:level==G.Level?Gold:Rule);
+                }
+            }
+            int z=menuRow;
+            Landscape(z,r,154,490,169);
+            Txt(r,331,322,49,Zones[z].ToUpper(),29,Paper,titleFont);
+            Right(r+490,334,162,41,"SHIFT  0"+(z+1),19,sectorInk[z]);
+            for(int i=0;i<5;i++){
+                int level=z*5+i+1;
+                float col=r+48+i*98;
+                Color tone=level<=cleared?Teal:level==G.Level?Brass:Pale;
+                if(i<4)Box(col+21,405,56,2,level<=cleared?Teal:Rule);
+                Icon(level<=cleared?Mark.Check:i==4?Mark.Star:Mark.Core,col-17,388,34,tone);
+                Center(col,423,96,27,level.ToString("00"),18,tone);
+                Center(col,448,96,27,Classes[i].ToUpper(),15,tone);
+            }
+            Box(r,489,490,1,Rule);
+            int perk=z<5?G.PerksTaken[z]:-1;
+            Icon(perk>=0?Mark.Check:Mark.Star,r,513,34,sectorInk[z]);
+            Txt(r+50,502,440,30,perk>=0?Perks[perk].ToUpper():z==5?"FINAL CITADEL":"FIELD PERK  /  CORE "+((z+1)*5).ToString("00"),20,Paper);
+            Txt(r+50,533,440,33,perk>=0?PerkText[perk]:z==5?"End the shift at Dead Signal.":"Clear the Citadel to choose a permanent perk.",17,Ivory,body);
+            if(Button(mid+185,581,218,58,"BACK",true))Show(back);
+        }
         void Ticket(float x,float y)
         {
             var matrix=GUI.matrix;

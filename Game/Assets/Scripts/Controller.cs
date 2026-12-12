@@ -124,7 +124,7 @@ namespace Brassfall
             // Holding Up to enter the workshop must not move selection on the next frame.
             openingAxis=MenuFocus?Direction():0;
             repeatAxis=adjust=0;
-            menuRow=page==Page.Play && G.State==Phase.Clear?1:0;
+            menuRow=page==Page.Map?G.Zone:page==Page.Play && G.State==Phase.Clear?1:0;
         }
         int Direction()
         {
@@ -163,12 +163,16 @@ namespace Brassfall
             switch(page)
             {
                 case Page.Title:
-                    menuRow=Wrap(menuRow+dir,hasSave?4:3);
-                    if(accept){back=page;Show(menuRow==0?Page.Play:menuRow==1?Page.Guide:menuRow==2?Page.Settings:Page.Reset);}
+                    menuRow=Wrap(menuRow+dir,hasSave?5:4);
+                    if(accept){back=page;Show(menuRow==0?Page.Play:menuRow==1?Page.Guide:menuRow==2?Page.Settings:menuRow==3?Page.Map:Page.Reset);}
                     break;
                 case Page.Pause:
-                    menuRow=Wrap(menuRow+dir,4);
-                    if(accept){back=page;if(menuRow==3)SaveRun();Show(menuRow==0?Page.Play:menuRow==1?Page.Settings:menuRow==2?Page.Guide:Page.Title);}
+                    menuRow=Wrap(menuRow+dir,5);
+                    if(accept){back=page;if(menuRow==4)SaveRun();Show(menuRow==0?Page.Play:menuRow==1?Page.Settings:menuRow==2?Page.Guide:menuRow==3?Page.Map:Page.Title);}
+                    break;
+                case Page.Map:
+                    menuRow=Wrap(menuRow+dir,RangeRun.Zones.Length);
+                    if(accept)Show(back);
                     break;
                 case Page.Guide:if(accept)Show(back);break;
                 case Page.Reset:

@@ -277,7 +277,7 @@ namespace Brassfall
         void DrawView(float dt)
         {
             float t=Time.unscaledTime;
-            bool title=page==Page.Title || ((page==Page.Settings || page==Page.Guide || page==Page.Reset) && back==Page.Title);
+            bool title=page==Page.Title || ((page==Page.Settings || page==Page.Guide || page==Page.Reset || page==Page.Map) && back==Page.Title);
             int z=title?0:G.Zone;
             if(zone!=z){zone=z;world.Set(zone);}
             int gun=title?2:G.Gun;

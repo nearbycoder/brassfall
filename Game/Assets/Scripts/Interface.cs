@@ -166,6 +166,7 @@ namespace Brassfall
                 case Page.Pause:Paused();break;
                 case Page.Settings:Settings();break;
                 case Page.Guide:Guide();break;
+                case Page.Map:CampaignMap();break;
                 case Page.Reset:
                     Panel(560,290);Center(mid,253,530,54,"RESET CAMPAIGN?",43,Paper,titleFont);
                     Center(mid,320,524,42,"This replaces your current save and all unlocks.",19,Pale,body);
@@ -230,9 +231,11 @@ namespace Brassfall
                 Show(Page.Play);
             if(MenuItem(x+5,457,"FIELD MANUAL",2,Mark.Manual)){back=Page.Title;Show(Page.Guide);}
             if(MenuItem(x+5,509,"SETTINGS",3,Mark.Settings)){back=Page.Title;Show(Page.Settings);}
-            if(hasSave && MenuItem(x+5,561,"NEW CAMPAIGN",4,Mark.New)){back=page;Show(Page.Reset);}
-            Txt(x+10,659,580,36,usingPad?"A    SELECT      /      LEFT STICK    MOVE":keyboardMenu?"ARROWS    MOVE      /      ENTER    SELECT":"V 1.7.0      /      NEARBYCODER",15,Pale);
+            if(MenuItem(x+5,561,"CAMPAIGN MAP",4,Mark.Compass)){back=page;Show(Page.Map);}
+            if(hasSave && MenuItem(x+5,613,"NEW CAMPAIGN",5,Mark.New)){back=page;Show(Page.Reset);}
+            Txt(x+10,674,540,30,usingPad?"A    SELECT      /      LEFT STICK    MOVE":keyboardMenu?"ARROWS    MOVE      /      ENTER    SELECT":"V 1.7.0      /      NEARBYCODER",15,Pale);
             Ticket(w-inset-374,466);
+            if(Press(new Rect(w-inset-374,466,348,197))){back=Page.Title;Show(Page.Map);}
         }
         static readonly string[] Modes={"TAP","DOUBLE","BURST","FAN","CHARGE","SPIN"};
         static readonly string[] Tactics={
@@ -856,11 +859,12 @@ namespace Brassfall
             Icon(Mark.Wallet,x+217,273,25,Brass);
             Txt(x+250,266,160,40,"$"+Fmt(G.Cash),20,Ivory);
             WorkOrders(Mathf.Min(w-inset-405,mid+89));
-            if(MenuFocus)Txt(x+8,600,360,34,usingPad?"A    SELECT      /      B    RESUME":"ENTER    SELECT      /      ESC    RESUME",16,SignalGreen);
+            if(MenuFocus)Txt(x+8,642,360,34,usingPad?"A    SELECT      /      B    RESUME":"ENTER    SELECT      /      ESC    RESUME",16,SignalGreen);
             if(MenuItem(x,344,"RESUME",1,Mark.Play,true))Show(Page.Play);
             if(MenuItem(x,416,"SETTINGS",2,Mark.Settings)){back=Page.Pause;Show(Page.Settings);}
             if(MenuItem(x,468,"FIELD MANUAL",3,Mark.Manual)){back=Page.Pause;Show(Page.Guide);}
-            if(MenuItem(x,520,"SAVE AND RETURN TO TITLE",4,Mark.Back)){SaveRun();Show(Page.Title);}
+            if(MenuItem(x,520,"CAMPAIGN MAP",4,Mark.Compass)){back=page;Show(Page.Map);}
+            if(MenuItem(x,572,"SAVE AND RETURN TO TITLE",5,Mark.Back)){SaveRun();Show(Page.Title);}
         }
         void Guide()
         {
