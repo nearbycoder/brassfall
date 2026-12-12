@@ -67,6 +67,26 @@ def export(name):
  o.location+=Vector(((slot%3-1)*2.8,0,-(slot//3)*2.6))
  o.select_set(False)
  objs=[]
+def relief(side,offset,outline,color,thickness=.006,bevel=0):
+ # The artist draws an enamel applique in the side elevation (run, height).
+ # Keep both faces readable when the exhibit turns on the inspection stand.
+ points=list(outline)
+ if sum(z*y1-y*z1 for (z,y),(z1,y1) in zip(points,points[1:]+points[:1]))*side<0:points.reverse()
+ n=len(points)
+ coords=[(side*x,z,y) for x in (offset,offset+thickness) for z,y in points]
+ faces=[list(reversed(range(n))),list(range(n,n*2))]
+ faces.extend((i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n))
+ mesh=bpy.data.meshes.new("Enamel");mesh.from_pydata(coords,[],faces);mesh.update()
+ o=bpy.data.objects.new("Enamel",mesh);bpy.context.collection.objects.link(o)
+ o.data.materials.append(mat(color))
+ if bevel:
+  mod=o.modifiers.new('Rolled edge','BEVEL');mod.width=bevel;mod.segments=2
+ objs.append((o,color))
+
+def medallion(side,x,y,z,d,c):
+ for i,(f,color) in enumerate([(1,black),(.9,metal),(.79,c),(.57,ink),(.28,c)]):
+  piece((side*(x+i*.004),y,z),(d*f,.005,d*f),color,0,(0,0,90),24)
+
 def shell(k):
  base=['50554c','7d6348','565b41','695a45','666866','4c524d'][k]
  light=['777969','927e60','7a7957','8d7b58','929389','727869'][k]
@@ -193,6 +213,20 @@ def shell(k):
  if k in (1,3,5):
   for j in range(3):
    piece((0,.082,.178+.026*j),(w*1.09,.026,.014),[black,badge,metal][j],.003,(0,0,0))
+ if k==0:
+  # Rook — ochre foundry enamel, castle stamp and a checkered spine.
+  for h in [-1,1]:
+   relief(h,.051,[(-.081,.034),(-.064,.055),(.224,.055),(.288,.032),(.267,-.015),(.161,-.015),(.135,.007),(-.081,.007)],'d89531',.013,.003)
+   relief(h,.065,[(-.058,.01),(.046,.01),(.014,.053),(-.058,.053)],'282722')
+   for j in range(3):
+    piece((h*.073,.042,-.04+j*.017),(.004,.016,.012),ivory)
+   relief(h,.071,[(-.044,.035),(.002,.035),(-.002,.017),(-.04,.017)],ivory,.003)
+   relief(h,.047,[(-.052,-.149),(.033,-.136),(-.012,-.267),(-.068,-.28)],'785037',.011,.003)
+   for j in range(3):
+    piece((h*.06,-.179-j*.032,-.016-j*.007),(.006,.012,.047),'342c23',.001,(-14,0,0))
+  for i in range(4):
+   for j in (-1,1):piece((j*.016,.062,.018+i*.024),(.03,.004,.023),[ink,'e6b363'][(i+(j+1)//2)%2])
+  piece((0,.032,-.094),(.088,.023,.008),gold,.003)
  export('gun'+str(k))
 for k in range(6):shell(k)
 # Sleeves, cuffs, gloves and knuckle pads
