@@ -460,6 +460,7 @@ namespace Brassfall
                     }
                 }
                 if(G.Level==stage && t==211){
+                    Show(Page.Pause);opened=0;yield return Shot("orders");
                     Show(Page.Workshop);opened=paperTime=0;yield return Shot("workshop");
                     Show(Page.Play);DrawView(0);
                 }

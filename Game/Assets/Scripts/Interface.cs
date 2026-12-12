@@ -777,6 +777,33 @@ namespace Brassfall
                 if(Button(mid-35,504,392,66,G.Level==30?"FINISH":G.Boss?"CHOOSE PERK":"NEXT CORE     >",true))Advance(0);
             }
         }
+        void WorkOrders(float x)
+        {
+            var matrix=GUI.matrix;
+            float y=119+28*(1-Settle(opened));
+            Pivot(2.5f,new Vector2(x+194,y+232));
+            Print(chit,x+5,y+8,390,474,Ink);
+            Print(chit,x,y,390,474,Ivory);
+            Txt(x+27,y+19,255,35,"FIELD COPY   /   "+G.Level.ToString("00")+"–"+Classes[(G.Level-1)%5].ToUpper(),16,Rule);
+            Stamp(x+261,y+29,98,36,G.Stamps+" / 90",Art.Hex("9f3118"));
+            Txt(x+26,y+52,330,57,"WORK ORDERS",43,Ink,titleFont);
+            for(int i=0;i<3;i++){
+                float row=y+123+i*82;
+                bool done=G.Stamped(i);
+                int target=G.OrderTarget(i);
+                int progress=Math.Min(target,G.Progress(i));
+                Box(x+27,row-6,335,1,Rule);
+                Print(diagrams[i==0?3:i==1?7:4],x+26,row+6,47,47,Ink);
+                Txt(x+86,row+4,182,32,G.OrderName(i).ToUpper(),18,Ink);
+                Right(x+360,row+4,84,32,done?"FILED":progress+" / "+target,18,done?Art.Hex("8f2611"):Ink);
+                Box(x+86,row+43,272,5,Pale);
+                Box(x+86,row+43,272f*progress/target,5,done?Art.Hex("ab3b1f"):Ink);
+            }
+            for(int j=0;j<24;j++)Box(x+27+j*14,y+367,8,1,Ink);
+            Txt(x+27,y+383,329,32,"ONE STAMP PER COMPLETED ORDER",18,Ink);
+            Txt(x+27,y+415,330,30,"Optional. A new sheet arrives each core.",17,Rule,body);
+            GUI.matrix=matrix;
+        }
         void Paused()
         {
             float x=Mathf.Max(inset+25,w*.083f);
@@ -787,6 +814,7 @@ namespace Brassfall
             Txt(x,118,450,91,"PAUSED",79,Paper,titleFont);
             Route(x+4,238,G.Level);
             Txt(x+3,266,450,40,"CORE  "+G.Level.ToString("00")+"    /    "+Fmt(G.Hp)+" HP    /    $"+Fmt(G.Cash),20,Ivory);
+            WorkOrders(Mathf.Min(w-inset-405,mid+89));
             if(usingPad)Txt(x+8,600,360,34,"A    SELECT      /      B    RESUME",16,SignalGreen);
             if(MenuItem(x,344,"RESUME",1,true))Show(Page.Play);
             if(MenuItem(x,416,"SETTINGS",2)){back=Page.Pause;Show(Page.Settings);}
