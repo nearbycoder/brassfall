@@ -109,6 +109,7 @@ namespace Brassfall
         bool Press(Rect area,bool enabled=true)
         {
             bool pressed=GUI.Button(area,GUIContent.none,GUIStyle.none);
+            if(enabled && pressed)Sample("Click",.52f,true);
             return enabled && pressed;
         }
         bool Hot(Rect area)=>Cursor.visible && area.Contains(UnityEngine.Event.current.mousePosition);

@@ -19,3 +19,5 @@ Game/.utmp/
 *.keystore
 *.jks
 .env*
+Game/Assets/Resources/Sound/
+Game/Assets/Resources/Sound.meta

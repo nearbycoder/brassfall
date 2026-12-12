@@ -86,7 +86,16 @@ namespace Brassfall
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern void SyncBrassfall();
 #endif
         void OnApplicationQuit()=>SaveRun();
-        void OnApplicationPause(bool paused){if(paused)Pause();}
+        void OnApplicationPause(bool paused)
+        {
+            if(!paused)return;
+#if BRASS_CAPTURE
+            if(proof)return;
+#endif
+            if(page==Page.Play && Live)Pause();
+            else if(page!=Page.Title)SaveRun();
+            if(page==Page.Settings)StoreOptions();
+        }
         void OnApplicationFocus(bool focused)
         {
 #if BRASS_CAPTURE
@@ -100,6 +109,7 @@ namespace Brassfall
         void Show(Page next)
         {
             if(page==Page.Settings && next!=page)StoreOptions();
+            if(next==Page.Workshop || next==Page.Locker)SaveRun();
             opened=Time.unscaledTime;
             page=next;
             bool playing=page==Page.Play && Live;
@@ -115,6 +125,7 @@ namespace Brassfall
         {
             if(!record.Command(8+id))return;
             yaw=pitch=aim=0;intro=0;SaveRun();Show(Page.Play);
+            if(G.State==Phase.Complete)Sample("Victory",.9f);
         }
         void Update()
         {

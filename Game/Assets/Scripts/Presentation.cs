@@ -532,43 +532,5 @@ namespace Brassfall
                 if(c==Cue.Open || c==Cue.Clear)Array.Clear(hits,0,hits.Length);
             }
         }
-        AudioSource sound;
-        AudioClip[] clips;
-        // Brief original synth cues. Each can be replaced independently in Resources/Sound.
-        void SoundSetup()
-        {
-            sound=gameObject.AddComponent<AudioSource>();
-            clips=new AudioClip[Enum.GetValues(typeof(Cue)).Length];
-            var rng=new System.Random(45);
-            foreach(Cue c in Enum.GetValues(typeof(Cue)))
-            {
-                AudioClip sample=Resources.Load<AudioClip>("Sound/"+c);
-                if(!sample)
-                {
-                    bool shot=c==Cue.Bull||c==Cue.Shot||c==Cue.Miss;
-                    bool boom=c==Cue.Clear||c==Cue.Open||c==Cue.Strike;
-                    int n=boom?28000:shot?6500:12000;
-                    float[] pcm=new float[n];
-                    float tone=boom?66:shot?104:300+(int)c*47;
-                    for(int i=0;i<n;i++)
-                    {
-                        float x=(float)i/n,t=i/44100f;
-                        float noise=(float)rng.NextDouble()*2-1;
-                        float v=Mathf.Sin(6.283f*t*tone*(shot||boom?1.6f-.56f*x:1+.26f*x));
-                        if(boom || shot)v=.68f*v+noise*(.98f-x*.86f);
-                        if(c==Cue.Bull)v+=.45f*Mathf.Sin(6100*t);
-                        pcm[i]=.42f*v*Mathf.Exp(-x*(boom?4:7));
-                    }
-                    sample=AudioClip.Create(c.ToString(),n,1,44100,false);sample.SetData(pcm,0);
-                }
-                clips[(int)c]=sample;
-            }
-        }
-        void Sound(Cue c)
-        {
-            if(!audioOn)return;
-            sound.pitch=(c==Cue.Bull||c==Cue.Shot)?1.05f-.055f*G.Gun+R.Range(-.04f,.04f):1;
-            sound.PlayOneShot(clips[(int)c],master*(c==Cue.Buy?uiVolume:effectsVolume)*(c==Cue.Clear?.72f:.44f));
-        }
     }
 }
