@@ -13,7 +13,7 @@ namespace Brassfall
 
     // All decisions use a 30 Hz simulation and integer aim points in a 720-unit-high view.
     // Both replay and the player use this API. No clock, renderer or file access here.
-    public sealed class RangeRun
+    public sealed partial class RangeRun
     {
         public const int Last = 30, Hz = 30;
         public static readonly string[] Zones = { "Pine Ridge", "Dust Basin", "Cold Snap", "Night Watch", "Afterburn", "Dead Signal" };
@@ -220,10 +220,11 @@ namespace Brassfall
             }
             else if(State==Phase.Draft && option>=0 && option<3) PerksTaken[Zone]=Zone*3+option;
             else return false;
-            Level++; Begin(); return true;
+            banked+=RoundStamps; Level++; Begin(); return true;
         }
         void Begin()
         {
+            BeginOrders();
             heatedTicks=lastHitTick=0;
             RoundHits=RoundRecovered=RoundBest=SalvageTicks=0;RoundEarned=RoundPeak=0;
             Bridges=Window=0;
@@ -305,7 +306,7 @@ namespace Brassfall
             if(Fury>0)Fury--;
             if(burst && Meter>=100 && Fury==0)
             {
-                Fury=FuryDuration; Meter=0; Reload=0; Ammo=Capacity;
+                RoundDrives++; Fury=FuryDuration; Meter=0; Reload=0; Ammo=Capacity;
                 Signal(Cue.Surge,Center);
             }
             if(--Forecast<=0)
@@ -429,7 +430,7 @@ namespace Brassfall
             if(Fury>0)amount*=Perk(13)?(oldEconomy?4:3):2;
             if(Hits%5==0)amount*=1+Drone;
             if(HeatBonus>0)amount*=1+HeatBonus*.01;
-            if(star && Airstrike){amount+=MaxHp*(oldEconomy?.047:.003);Airstrike=false;Signal(Cue.Strike,pos);}
+            if(star && Airstrike){amount+=MaxHp*(oldEconomy?.047:.003);RoundStrikes++;Airstrike=false;Signal(Cue.Strike,pos);}
             if(fault)
             {
                 amount+=MaxHp*(oldEconomy?.018:.003)/Layers;

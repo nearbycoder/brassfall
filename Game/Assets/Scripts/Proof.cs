@@ -465,7 +465,7 @@ namespace Brassfall
                 }
             }
             var replay=Record.Read(record.Save());
-            if(G.State!=Phase.Complete || replay==null || replay.Game.Shots!=G.Shots || replay.Game.Cash!=G.Cash ||
+            if(G.State!=Phase.Complete || replay==null || replay.Game.Stamps!=G.Stamps || replay.Game.BestHit!=G.BestHit || replay.Game.Shots!=G.Shots || replay.Game.Cash!=G.Cash ||
                replay.Game.State!=Phase.Complete || lastPurchase<60*1800 || purchases!=144){
                 Debug.LogError("Incomplete impact run");Application.Quit(23);yield break;
             }
