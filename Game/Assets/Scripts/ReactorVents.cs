@@ -5,7 +5,20 @@ namespace Brassfall
 {
     public partial class Session
     {
-        float seamClock;
+        float seamClock,wireClock;
+        void Fuse(V a,V b,V normal,float dt)
+        {
+            if(!motion || particleAmount<=0 || dt<=0)return;
+            float sweep=1f-(float)G.Window/G.LinkWindow;
+            V source=V.Lerp(a,b,Mathf.Repeat(3*sweep,1));
+            V cross=V.Cross(normal,(b-a).normalized);
+            wireClock+=dt*particleAmount*(G.Bridges==2?224:104);
+            while(wireClock>=1){
+                wireClock--;
+                V speed=(normal*Pick(.41f,1.42f)+cross*Pick(-3,3))*ThrowScale;
+                Emit(GrainKind.Spark,source,speed,.052f*ThrowScale,Pick(.09f,.29f),G.Bridges==2?Coral:HotSpark);
+            }
+        }
         // Keep a few glowing cuts attached to the moving face after the mark jumps away.
         struct Cut { public V local;public int face;public float life,carry; }
         readonly Cut[] cuts=new Cut[8];

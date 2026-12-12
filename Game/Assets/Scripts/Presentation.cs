@@ -376,7 +376,7 @@ namespace Brassfall
                 primary.rotation=secondary.rotation=sideTurn[side]*(motion?Q.Euler(0,0,12*t+kick*7):Q.identity);
                 primary.localScale=secondary.localScale=V.one*size*(1+.036f*Mathf.Sin(7*t));
             }
-            FaultLine();
+            FaultLine(dt);
             cache.gameObject.SetActive(!title && !gone && !linking && G.HasCache);
             cache.GetComponent<Renderer>().sharedMaterial=G.Jackpot?Art.Paint("ff702b",true):Art.Paint();
             cache.position=Prop(G.Cache);cache.rotation=neutral*Q.Euler(0,Mathf.Sin(t*3)*17,Mathf.Cos(t*2)*9);
@@ -423,7 +423,7 @@ namespace Brassfall
                 }
             }
         }
-        void FaultLine()
+        void FaultLine(float dt)
         {
             bool live=G.Window>0 && G.State==Phase.Active && page==Page.Play;
             foreach(var piece in line)if(piece.gameObject.activeSelf!=live)piece.gameObject.SetActive(live);
@@ -431,6 +431,7 @@ namespace Brassfall
             V ahead=sideTurn[nearSide]*V.forward;
             V last=At(new Point(G.Previous.X+G.Center.X,G.Previous.Y+G.Center.Y),nearSide)-ahead*unit*1.6f;
             V target=At(G.Mark,nearSide)-ahead*unit*1.6f;
+            Fuse(last,target,-ahead,dt);
             V source=last, normal=V.Cross(ahead,(target-source).normalized);
             for(int i=0;i<line.Length;i++)
             {
