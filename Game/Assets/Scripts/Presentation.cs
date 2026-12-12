@@ -468,7 +468,7 @@ namespace Brassfall
                 V next=V.Lerp(source,target,t)+normal*off;
                 if((next-last).sqrMagnitude>.0000001f)RayFX(line[i],last,next,unit*(G.Bridges==2?1.8f:.99f));
                 else line[i].localScale=V.zero;
-                line[i].GetComponent<Renderer>().sharedMaterial=Art.Paint(i==(G.Window/2)%13?"fffdda":G.Bridges==2?"ff6327":"ffb442",true);
+                line[i].GetComponent<Renderer>().sharedMaterial=Art.Paint(i==((G.LinkWindow-G.Window)/2)%line.Length?"fffdda":G.Bridges==2?"ff6327":"ffb442",true);
                 last=next;
             }
         }

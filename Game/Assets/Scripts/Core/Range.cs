@@ -102,6 +102,8 @@ namespace Brassfall
         public int Bridges { get; private set; }
         public int Faults { get; private set; }
         public int Window { get; private set; }
+        public int LinkWindow=>Level<6?54:36;
+        public int HitsToJump=>4+(Level<3?2:0)-shield;
         public Point Previous { get; private set; }
         // A new plate can shed one salvage canister. Only live simulation ticks age it.
         public const int DropOnMark=8, FlightTicks=30, SalvageLife=14*Hz;
@@ -402,7 +404,7 @@ namespace Brassfall
                     if(!Classic)
                     {
                         Previous=new Point(x-Center.X,y-Center.Y);
-                        Window=Level<6?54:36;
+                        Window=LinkWindow;
                     }
                 }
             }

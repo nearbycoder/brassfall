@@ -311,8 +311,8 @@ namespace Brassfall
             if(G.State==Phase.Active && (G.Bridges>0 || G.Window>0))
             {
                 Box(x,95,142,44,Shade);
-                Txt(x+9,98,126,22,G.Window>0?"LINK NEXT MARK":"FAULT   "+G.Bridges+" / 3",15,Paper);
-                if(G.Window>0)Bar(x,138,142,3,(float)G.Window/(G.Level<6?54:36),Coral);
+                Txt(x+9,98,126,22,G.Window>0?(G.Bridges==2?"LINK FOR FAULT":"LINK NEXT MARK"):"FAULT   "+G.Bridges+" / 3",15,Paper);
+                if(G.Window>0)Bar(x,138,142,3,(float)G.Window/G.LinkWindow,Coral);
                 for(int i=0;i<3;i++)Box(x+9+i*42,125,39,5,G.Bridges>i?Gold:Slate);
             }
             if(G.HeatBonus>0 && Live){
@@ -443,6 +443,12 @@ namespace Brassfall
                     Box(x-1,y+23,2,6,i<16*f?Accent:Shade);
                 }
                 GUI.matrix=old;
+            }
+            if(G.State==Phase.Active && G.HitsToJump==1 && G.Window==0 && showHints)
+            {
+                // Vanes on the sight warn of the next relocation without revealing its direction.
+                Box(x-21,y-22,13,3,Gold);Box(x+8,y-22,13,3,Gold);
+                Box(x-21,y-22,3,9,Gold);Box(x+18,y-22,3,9,Gold);
             }
             if(impactTimer>0)Pivot(45,new Vector2(x,y));
             for(int j=0;j<4;j++)
