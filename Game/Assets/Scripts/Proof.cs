@@ -104,7 +104,7 @@ namespace Brassfall
                         yield return Shot("stage"+G.Level.ToString("00"));
                         if(!shopShot && G.Level>=3){page=Page.Workshop;yield return Shot("shop");page=Page.Pause;yield return Shot("pause");page=Page.Play;shopShot=true;}
                     }
-                    if(shopShot && G.Level==1 && G.RoundTicks==144)
+                    if(G.Level==1 && G.RoundTicks==144)
                     {page=Page.Locker;yield return Shot("armory");page=Page.Play;}
                     if(!lockShot && G.State==Phase.Interlock)
                     {

@@ -17,7 +17,14 @@ namespace Brassfall
             Ivory=Art.Hex("eddfbb"),Rule=Art.Hex("585449"),Teal=Art.Hex("94d5bd");
         Texture2D gradient,wordmark,patina,falloff;
         Font titleFont,bold,body,ital;
-        float w,mid,inset;
+        float w,mid,inset,pixelScale;
+        float paperTime,opened;
+        float Settle(float start,float speed=6)
+        {
+            if(!motion)return 1;
+            float t=Mathf.Clamp01((Time.unscaledTime-start)*speed);
+            return 1-(1-t)*(1-t)*(1-t);
+        }
         void SetupType()
         {
             ribbon=Resources.Load<Texture2D>("Type/Ribbon");
@@ -61,8 +68,14 @@ namespace Brassfall
         }
         void Txt(float x,float y,float width,float height,string text,int size,Color color,Font font=null,TextAnchor anchor=TextAnchor.MiddleLeft)
         {
-            type.alignment=anchor;type.font=font??bold;type.fontSize=size;type.normal.textColor=color;
-            GUI.Label(new Rect(x,y,width,height),text,type);
+            // Lay out in design units, but rasterize glyphs at the actual output resolution.
+            float s=pixelScale;
+            type.alignment=anchor;type.font=font??bold;
+            type.fontSize=Mathf.RoundToInt(size*s);type.normal.textColor=color;
+            var original=GUI.matrix;
+            GUI.matrix=original*Matrix4x4.Scale(new V(1/s,1/s,1));
+            GUI.Label(new Rect(Mathf.Round(x*s),Mathf.Round(y*s),Mathf.Ceil(width*s),Mathf.Ceil(height*s)),text,type);
+            GUI.matrix=original;
         }
         void Center(float x,float y,float width,float height,string text,int size,Color color,Font font=null)=>
             Txt(x-width*.5f,y,width,height,text,size,color,font,TextAnchor.MiddleCenter);
@@ -121,7 +134,7 @@ namespace Brassfall
             if(proof && clean)return;
 #endif
             if(type==null)type=new GUIStyle{clipping=TextClipping.Clip};
-            float s=Screen.height/720f;
+            float s=pixelScale=Screen.height/720f;
             w=Screen.width/s;mid=w/2;
             inset=Mathf.Max(24f,Screen.safeArea.xMin/s+10f);
             GUI.matrix=Matrix4x4.Scale(new V(s,s,1));
@@ -129,6 +142,8 @@ namespace Brassfall
             {
                 Box(0,0,w,720,Ink);Center(mid,315,w,80,"ROTATE TO LANDSCAPE",Mathf.Min(33,(int)w/14),Gold);return;
             }
+            if(page!=Page.Title && page!=Page.Play)
+                GUI.matrix*=Matrix4x4.Translate(new V(0,26*(1-Settle(opened)),0));
             switch(page)
             {
                 case Page.Title: Title();break;
@@ -340,7 +355,9 @@ namespace Brassfall
         string Stat(int part,int add)
         {
             switch(part){
-                case 0:return Fmt(Math.Round(G.Power*Math.Pow(1.51,add),2));
+                case 0:
+                    double power=G.Power*Math.Pow(1.51,add);
+                    return power<100?power.ToString("0.##"):Fmt(power);
                 case 1:return (G.Tempo+add).ToString();
                 case 2:return (G.Capacity+5*add).ToString();
                 case 3:return (G.Focus+add*.28*(G.Perk(5)?1.4:1)).ToString("0.00")+"x";
@@ -362,7 +379,7 @@ namespace Brassfall
             {
                 float y=157+j*54;
                 var rect=new Rect(x-9,y,399,51);
-                if(Press(rect)){selectedPart=j;purchaseGlow=0;}
+                if(Press(rect)){selectedPart=j;purchaseGlow=0;paperTime=Time.unscaledTime;}
                 bool picked=selectedPart==j,full=G.Rank[j]>=G.Limit(j);
                 bool open=G.Level>=Unlock[j],buy=G.CanBuy(j);
                 if(picked || Hot(rect))Print(ribbon,x-10,y,405,51,picked?Brass:Metal);
@@ -376,6 +393,10 @@ namespace Brassfall
             int i=selectedPart;
             bool available=G.Level>=Unlock[i],maxed=G.Rank[i]>=G.Limit(i);
             Color print=Art.Hex("312f27");
+            var parent=GUI.matrix;
+            float step=1-Settle(paperTime,5);
+            GUI.matrix*=Matrix4x4.Translate(new V(50*step,12*step,0));
+            GUIUtility.RotateAroundPivot(-.85f+step*4,new Vector2(r+190,373));
             Print(chit,r+4,136,397,489,Color.black);
             Print(chit,r,131,397,489,Ivory);
             Txt(r+25,145,230,27,"ORDER    /    BF–0"+(i+1),16,print);
@@ -383,7 +404,7 @@ namespace Brassfall
             Box(r+25,174,345,2,print);
             Center(r+198,178,350,54,Parts[i].ToUpper(),38,print,titleFont);
             Print(diagrams[i],r+116,237,165,165,print);
-            Stamp(r+244,349,119,31,purchaseGlow>Time.unscaledTime?"FITTED":!available?"LOCKED":maxed?"MAX RANK":"MK   "+(G.Rank[i]+1).ToString("00"),Art.Hex("ab3b1f"));
+            Stamp(r+257,341,108,31,purchaseGlow>Time.unscaledTime?"FITTED":!available?"LOCKED":maxed?"MAX RANK":"MK   "+(G.Rank[i]+1).ToString("00"),Art.Hex("ab3b1f"));
             Center(r+198,402,350,31,Descriptions[i],18,print,body);
             Box(r+28,442,342,1,print);
             Txt(r+28,448,163,49,metrics[i],16,print);
@@ -392,6 +413,7 @@ namespace Brassfall
             string caption=!available?"UNLOCKS AT CORE "+Unlock[i]:maxed?"RANK LIMIT":G.CanBuy(i)?"INSTALL    /    $"+Fmt(G.Cost(i)):"NEED $"+Fmt(G.Cost(i)-G.Cash)+" MORE";
             if(Button(r+26,533,346,63,caption,G.CanBuy(i),21,G.CanBuy(i)) && record.Command(i))
             {purchaseGlow=Time.unscaledTime+.83f;SaveRun();}
+            GUI.matrix=parent;
             if(Button(x,605,127,46,"BACK",false,18))Show(Page.Play);
             Txt(x+146,606,253,43,"SELECT A PART TO INSPECT",15,Pale);
         }

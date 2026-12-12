@@ -10,15 +10,15 @@ function stamp(name,w,h,shapes,grain=0){
   let x=(random()*w)|0,y=(random()*h)|0
   grains+='M'+x+' '+y+'l'+(1+8*random()**4)+' -0.6 0 '+(1+2*random())+' -4 0z'
  }
- const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w*2+'" height="'+h*2+'" viewBox="0 0 '+w+' '+h+'"><mask id="a"><rect width="100%" height="100%" fill="white"/><path d="'+grains+'" fill="black"/></mask><g mask="url(#a)">'+shapes+'</g></svg>'
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w*2+'" height="'+h*2+'" viewBox="0 0 '+w+' '+h+'"><mask id="a"><rect width="100%" height="100%" fill="white"/><path d="'+grains+'" fill="#d4d4d4"/></mask><g mask="url(#a)">'+shapes+'</g></svg>'
  let file=folder+name+'.png'
  fs.writeFileSync(file,new Resvg(svg).render().asPng())
  let meta=fs.readFileSync(folder+'Wordmark.png.meta','utf8').replace(/guid: \w+/,'guid: '+crypto.createHash('md5').update('brassfall-'+name).digest('hex')).replace('nPOTScale: 1','nPOTScale: 0')
  fs.writeFileSync(file+'.meta',meta)
 }
-stamp('Ribbon',360,72,'<path fill="white" d="M0 13L13 0H360L349 55L333 72H0Z"/><path d="M346 72L356 23V56Z" fill="white"/>',470)
-stamp('Chit',440,476,'<path d="M16 0H440V369q-12 8 0 16v69l-22 22H0v-91q12-8 0-16V16Z" fill="white"/>',1850)
-stamp('Plate',900,628,'<path fill="white" d="M0 42L42 0H720L739 17H885L900 32V594L866 628H190L170 611H16L0 595Z"/>',800)
+stamp('Ribbon',360,72,'<path fill="white" d="M0 13L13 0H360L349 55L333 72H0Z"/><path d="M346 72L356 23V56Z" fill="white"/>',170)
+stamp('Chit',440,476,'<path d="M16 0H440V369q-12 8 0 16v69l-22 22H0v-91q12-8 0-16V16Z" fill="white"/>',850)
+stamp('Plate',900,628,'<path fill="white" d="M0 42L42 0H720L739 17H885L900 32V594L866 628H190L170 611H16L0 595Z"/>',250)
 const spokes=(n,shape)=>Array.from({length:n},(_,i)=>'<g transform="rotate('+i*360/n+' 128 128)">'+shape+'</g>').join('')
 const circle=(r,w=3,d='')=>'<circle cx="128" cy="128" r="'+r+'" fill="none" stroke-width="'+w+'" stroke-dasharray="'+d+'"/>'
 const path=(d,w=4)=>'<path d="'+d+'" stroke-width="'+w+'"/>'
@@ -35,5 +35,5 @@ let drawings=[
 ]
 drawings.forEach((d,i)=>{
  let base='<g stroke="white" fill="none" stroke-width="3" stroke-linejoin="round">'+circle(114,1,'12 5')+circle(108,2,'1 6')+spokes(4,path('M128 7V28M122 12H134',2))+d+'</g>'
- stamp('Diagram'+i,256,256,base,570)
+ stamp('Diagram'+i,256,256,base,175)
 })

@@ -93,6 +93,7 @@ namespace Brassfall
         bool Direct=>mobile || pointMode;
         void Show(Page next)
         {
+            if(page!=next)opened=Time.unscaledTime;
             page=next;
             bool playing=page==Page.Play && Live;
             Cursor.lockState=playing && !Direct?CursorLockMode.Locked:CursorLockMode.None;
