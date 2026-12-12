@@ -42,6 +42,21 @@ namespace Brassfall
                 }
             }
         }
+        int bursts;
+        void Cascade(float dt)
+        {
+            if(dt<=0 || !motion || particleAmount<=0 || G.State!=Phase.Clear || intro<=0 || page!=Page.Play)return;
+            float age=1.12f-intro;
+            int n=Mathf.Min(25,1+(int)(age*48));
+            while(bursts<n){
+                // Visit each plate once. Adjacent eruptions are diagonally offset.
+                int i=(12+bursts++*7)%25;
+                V origin=anchor+sideTurn[hitSide]*origins[i]*(edge/4.56f);
+                Spray(origin,-inward,Mathf.RoundToInt(32*particleAmount),1.4f);
+                Vent(origin,-inward,1,ThrowScale*1.47f);
+                if(flashes)Emit(GrainKind.Ember,origin,V.up*.7f,Mathf.Min(5,edge*.23f),.27f,new Color(1,.36f,.05f,.57f));
+            }
+        }
         void OpenSeams()
         {
             crackTime=.44f;crackSide=hitSide;crackRow=0;

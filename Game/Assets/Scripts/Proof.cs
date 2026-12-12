@@ -429,8 +429,12 @@ namespace Brassfall
                 if(G.State==Phase.Clear)
                 {
                     if(G.Level==stage){
-                        DrawView(.14f);yield return Shot("finish");
-                        DrawView(.4f);yield return Shot("fall");
+                        for(int frame=0;frame<31;frame++){
+                            DrawView(1f/30);highWater=Math.Max(highWater,grainCount);
+                            if(frame==3)yield return Shot("finish");
+                            if(frame==15)yield return Shot("fall");
+                            if(frame==23)yield return Shot("ash");
+                        }
                         intro=0;DrawView(0);yield return Shot("summary");
                     }
                     Advance(0);

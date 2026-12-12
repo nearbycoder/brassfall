@@ -406,6 +406,7 @@ namespace Brassfall
             trailing=Mathf.Max(hp,Mathf.MoveTowards(trailing,hp,dt*.077f));
             AgeHits(dt);
             Rupture(dt);
+            Cascade(dt);
             StepGrains(dt,title);
             foreach(var f in wreck)
             {
@@ -528,7 +529,7 @@ namespace Brassfall
                 shake=1;Shatter(p,c==Cue.Clear?130:c==Cue.Open?50:23,true);
                 if(c==Cue.Clear)
                 {
-                    intro=1.12f;
+                    intro=1.12f;bursts=0;
                     if(motion)for(int i=0;i<wreck.Length;i++){
                         var f=wreck[i];
                         f.item.SetPositionAndRotation(tiles[i+25*hitSide].position,tiles[i+25*hitSide].rotation);
