@@ -55,6 +55,8 @@ namespace Brassfall
         bool trigger;
         int follow, spacing;
         public int Spin { get; private set; }
+        public bool FullSpin=>Gun==5 && Spin==45;
+        public bool CanRelease=>Gun==4 && Charge>=30;
         public int Charge { get; private set; }
         public int LastCharge { get; private set; }
         public static readonly int[] Fan={0,-32,32,-62,62};
@@ -412,7 +414,7 @@ namespace Brassfall
             }
             if(Fury<=0) Meter=Math.Min(100,Meter+(star?(Perk(1)?4:3):1));
             double amount=Power*(star?Focus:1)*(1+ChainBonus);
-            if(!Classic && Gun==5 && Spin==45)amount*=1.19;
+            if(!Classic && FullSpin)amount*=1.19;
             if(!Classic && Gun==4)amount*=LastCharge/30.0*(LastCharge==120?1.24:.79);
             if(!Classic && Gun==3)amount*=Math.Max(1,Fragments)*.68;
             if(!Classic && Gun==2 && follow==0 && star)amount*=1.35;

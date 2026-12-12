@@ -330,7 +330,11 @@ namespace Brassfall
             Txt(ax+14,612,116,27,Guns[G.Gun].ToUpper(),20,Paper);
             Right(ax+198,612,80,27,Modes[G.Gun],18,Accent);
             if(!link && (G.Gun==4 || G.Gun==5))
-                Bar(ax,603,211,5,G.Gun==4?G.Charge/120f:G.Spin/45f,Accent);
+            {
+                bool ready=G.FullSpin || G.CanRelease;
+                Bar(ax,603,211,5,G.Gun==4?G.Charge/120f:G.Spin/45f,ready?SignalGreen:Accent);
+                if(ready && showHints && !mobile)Right(ax+198,570,196,31,G.FullSpin?"FULL SPIN   +19%":"RELEASE READY",17,SignalGreen);
+            }
             Txt(ax+12,634,193,46,link?"FREE FIRE":G.Reload>0?"RELOADING":G.Unlimited?"UNLIMITED":G.Ammo.ToString("00")+"  /  "+G.Capacity,link||G.Reload>0||G.Unlimited?28:36,Paper);
             Bar(ax+13,680,185,6,G.Reload>0?1-(float)G.Reload/G.ReloadTime:(float)G.Ammo/G.Capacity,Gold);
             for(int i=1;i<16;i++)Box(ax+13+185f*i/16,679,2,8,Ink);
@@ -440,7 +444,9 @@ namespace Brassfall
                 float f=G.Gun==4?G.Charge/120f:G.Gun==5?G.Spin/45f:0;
                 if(f>0)for(int i=0;i<16;i++){
                     Pivot(22.5f,new Vector2(x,y));
-                    Box(x-1,y+23,2,6,i<16*f?Accent:Shade);
+                    bool ready=G.FullSpin || G.CanRelease;
+                    Box(x-1,y+23,2,6,i<16*f?(ready?SignalGreen:Accent):Shade);
+                    if(G.Gun==4 && i==4)Box(x-2,y+32,4,4,Paper);
                 }
                 GUI.matrix=old;
             }
