@@ -347,6 +347,7 @@ namespace Brassfall
             plates.SetColor("_Tint",Color.Lerp(Art.Hex(palette[zone]),new Color(1.58f,1.36f,1.1f),flashes?glint*.107f:0));
             double damage=title?0:Math.Max(0,(1-G.Hp/G.MaxHp)*G.Layers-G.Layer);
             plates.SetFloat("_Breach",title?.67f:(float)damage);
+            Breathe(dt,(float)damage);
             for(int i=0;i<25;i++)
             {
                 float loose=(i*13+5)%25/25f;

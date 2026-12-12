@@ -418,7 +418,7 @@ namespace Brassfall
             int[] focus={1,3,6,10,14,19,5,10,19,14,19,21,24,27,30,1,6,11,16,21,26,5,9,13,20,23,27,28,29,30};
             int stage=focus[pass-1],impacts=0,oldShown=0,active=0,peak=0;
             int[] samples={1,stage,19,30};
-            int highWater=0;
+            int highWater=0;bool leaking=false,ruptured=false;
             particleAmount=.78f;
             hitInk=0;showOrders=showNumbers=motion=showHints=showStreak=true;
             hitStyle=0;hitScale=1;hitTags=hitSparks=true;
@@ -438,7 +438,8 @@ namespace Brassfall
                 }
                 int t=G.RoundTicks;
                 if(t==0 || G.Ticks%180==0)ShopBot();
-                bool render=Array.IndexOf(samples,G.Level)>=0 && (t<390 || G.Hp<G.MaxHp*.004);
+                bool render=Array.IndexOf(samples,G.Level)>=0 && (t<390 || G.Hp<G.MaxHp*.004 ||
+                    G.Level==stage && G.Layer==0 && G.Hp<G.MaxHp*(1-.79/G.Layers));
                 G.OnCue=render?Effects:null;
                 Point p=G.State==Phase.Interlock?G.Lock(G.Links):G.Mark;
                 if(render){
@@ -467,6 +468,12 @@ namespace Brassfall
                         hitStyle=0;hitScale=1;motion=true;page=Page.Settings;tab=5;opened=0;
                         yield return Shot("damage");page=Page.Play;tab=0;
                     }
+                }
+                if(G.Level==stage && !leaking && G.Layer==0 && G.Hp<G.MaxHp*(1-.89/G.Layers)){
+                    leaking=true;DrawView(0);yield return Shot("leaks");
+                }
+                if(G.Level==stage && !ruptured && G.State==Phase.Interlock){
+                    ruptured=true;DrawView(.13f);yield return Shot("rupture");
                 }
                 if(G.Level==stage && t==211){
                     Show(Page.Pause);opened=0;yield return Shot("orders");
