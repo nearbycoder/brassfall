@@ -12,14 +12,14 @@ namespace Brassfall
         public static Color Hex(string c){ ColorUtility.TryParseHtmlString("#"+c,out var color);return color; }
         static Dictionary<string,Mesh> meshes=new Dictionary<string,Mesh>();
         static Dictionary<string,Material> paints=new Dictionary<string,Material>();
-        public static Material Paint(string color="ffffff",bool glow=false)
+        public static Material Paint(string color="ffffff",bool glow=false,int finish=0)
         {
-            string key=color+(glow?"+":"");
+            string key=color+(glow?"+":"")+finish;
             if(!paints.TryGetValue(key,out var m))
             {
                 m=new Material(Resources.Load<Shader>("Enamel"));
                 m.SetColor("_Tint",Hex(color));m.SetFloat("_Glow",glow?1:0);
-                paints[key]=m;
+                m.SetFloat("_Finish",finish);paints[key]=m;
             }
             return m;
         }
@@ -54,7 +54,23 @@ namespace Brassfall
             return meshes[name]=new Mesh{name=name,vertices=pos,normals=norm,colors32=col,triangles=tri};
         }
         public static Transform Model(string name,Transform parent,int layer=0,bool glow=false) =>
-            Show(Load(name),parent,Paint("ffffff",glow),layer);
+            Show(Load(name),parent,Paint("ffffff",glow,layer==8?1:0),layer);
+        public static Material Haze(string color,float opacity,bool flare=false)
+        {
+            string key=color+opacity+flare;
+            if(paints.TryGetValue(key,out var cached))return cached;
+            Color c=Hex(color);c.a=opacity;
+            var m=new Material(Resources.Load<Shader>("Plume"));
+            m.SetColor("_Tint",c);m.SetFloat("_Flare",flare?1:0);return paints[key]=m;
+        }
+        static Mesh sheet;
+        public static Transform Sprite(Transform parent,Material m,int layer=0)
+        {
+            if(!sheet)sheet=new Mesh{name="Atmosphere",
+                vertices=new[]{new V(-.5f,-.5f),new V(-.5f,.5f),new V(.5f,.5f),new V(.5f,-.5f)},
+                uv=new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right},triangles=new[]{0,1,2,2,3,0}};
+            return Show(sheet,parent,m,layer);
+        }
         public static Mesh Cube
         {
             get {
@@ -102,6 +118,19 @@ namespace Brassfall
                 Face(a,b,c,c,k,V.Cross(c-a,b-a).normalized);
             }
         }
+        public void Beam(V a,V b,float width,string color)
+        {
+            V dir=b-a; float pitch=-Mathf.Asin(dir.normalized.y)*Mathf.Rad2Deg;
+            Box((a+b)*.5f,new V(width,width,dir.magnitude),color,Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg,0,pitch);
+        }
+        public void Stack(V p,float radius,float height,string color)
+        {
+            for(int j=0;j<16;j++){
+                V a=Quaternion.Euler(0,22.5f*j,0)*V.forward;
+                V b=Quaternion.Euler(0,22.5f*(j+1),0)*V.forward;
+                Face(p+a*radius,p+b*radius,p+b*radius+V.up*height,p+a*radius+V.up*height,Art.Hex(color),(a+b).normalized);
+            }
+        }
         public Mesh Build(string name)
         {
             var m=new Mesh{name=name,indexFormat=v.Count>65000?IndexFormat.UInt32:IndexFormat.UInt16};
@@ -112,84 +141,159 @@ namespace Brassfall
 
     sealed class Scenery
     {
-        static readonly string[] sky={"337cc3","3588ac","557aa0","273264","aa4144","315065"};
-        static readonly string[] mist={"dcebf2","ffdbac","d8f5ff","978ac4","ffbb80","94ddc1"};
-        static readonly string[] tint={"ffffff","ffdda9","dbf5ff","9d98da","ffa580","b2e1dd"};
-        static readonly string[] light={"ffffff","fff7dd","f6fcff","b395d9","ffcd9b","d5fae9"};
-        static readonly string[] hills={"557580","c58f65","b6cbdc","504774","8f5244","466866"};
+        static readonly string[] sky={"242b30","47342b","1e3037","0c141c","2d1b1b","151d1c"};
+        static readonly string[] mist={"afa699","c79164","a8bac2","596277","bd6e4a","899887"};
+        static readonly string[] tint={"f5eee2","f7d5b7","daeff6","a1b0cc","ffc49b","cedfcf"};
+        static readonly string[] light={"9a9c99","ce946d","9aabb9","545c6a","a74f33","7d9087"};
+        static readonly string[] hills={"343f42","544437","66747e","212837","563834","35453e"};
         readonly System.Random rng=new System.Random(2984);
         float N(float low,float high)=>low+(high-low)*(float)rng.NextDouble();
         Transform landscape;
+        readonly List<Transform> smoke=new List<Transform>(),bulbs=new List<Transform>();
+        readonly List<V> vents=new List<V>();
+        static V Dir(float degrees)=>Quaternion.Euler(0,degrees,0)*V.forward;
         public Scenery()
         {
+            var data=new Texture2D(1024,1024,TextureFormat.RGBA32,true,true);
+            data.SetPixelData(Resources.Load<TextAsset>("wear").bytes,0);
+            data.filterMode=FilterMode.Trilinear;data.wrapMode=TextureWrapMode.Repeat;data.anisoLevel=4;
+            data.Apply(true,true);
+            Shader.SetGlobalTexture("_Wear",data);
+            Shader.SetGlobalVector("_SunVector",new V(-.52f,.394f,.87f).normalized);
             RenderSettings.skybox=new Material(Resources.Load<Shader>("Sky"));
-            var g=new Geometry();
-            for(int i=-7;i<=7;i++)for(int j=-7;j<=7;j++)
+            var floor=new Geometry();var g=new Geometry();var lamps=new Geometry();
+            for(int i=-13;i<=13;i++)for(int j=-13;j<=13;j++)
             {
-                float x=i*3,z=j*3;
-                g.Box(new V(x,-.19f,z),new V(2.98f,.38f,2.98f),rng.Next(3)==0?"848f95":"929da1");
-                if(Math.Abs(i)+Math.Abs(j)<8)
-                    for(int k=-1;k<=1;k+=2)g.Box(new V(x+1.34f,.004f,z+1.34f*k),new V(.066f,.01f,.066f),"384953");
+                V p=new V(i*4,-.16f,j*4);
+                floor.Box(p,new V(3.981f,.32f,3.981f),rng.Next(3)==0?"5e5c55":"64645e");
+                if(Math.Abs(i)+Math.Abs(j)<9 && rng.Next(4)==0)
+                {
+                    g.Box(p+V.up*.17f,new V(1.85f,.026f,.52f),"1d201e");
+                    for(int k=-11;k<=11;k++)g.Box(p+V.up*.19f+V.right*k*.078f,new V(.036f,.04f,.54f),"4d514e");
+                }
             }
-            g.Box(new V(0,-.42f,0),new V(46,.63f,46),"475660");
-            for(int i=0;i<120;i++)
-            {
-                float a=3*i;V d=Quaternion.Euler(0,a,0)*V.forward;
-                g.Box(d*6.2f+V.up*.013f,new V(.33f,.018f,.42f),"3c484b",a);
-                if(i%2==0)g.Box(d*6.2f+V.up*.029f,new V(.28f,.012f,.40f),"f4ac27",a+22);
-                if(i%3!=0)g.Box(d*13.8f+V.up*.017f,new V(.74f,.022f,.143f),"f8ebcc",a);
-                if(i%5==0)g.Box(d*8f+V.up*.017f,new V(.12f,.013f,.86f),"fff0cd",a);
-            }
+            g.Box(new V(0,-.42f,0),new V(110,.71f,110),"1e201f");
             for(int i=0;i<4;i++)
             {
-                float a=90*i;V d=Quaternion.Euler(0,a,0)*V.forward,side=V.Cross(V.up,d);
-                for(int j=-10;j<=10;j++)
+                float a=90*i;V d=Dir(a),side=Dir(a+90);
+                for(int j=-27;j<=27;j++)
                 {
-                    V p=d*20+side*j*2;
-                    g.Box(p+V.up*.49f,new V(1.95f,1,.6f),"4a5a62",a);
-                    g.Box(p+V.up*.96f,new V(1.95f,.17f,.66f),j%2==0?"ffad26":"172b38",a);
-                    g.Box(p+V.up*1.3f,new V(1.99f,.06f,.06f),"273946",a);
-                    if(j%2==0)g.Box(p+V.up*1.22f,new V(.06f,.60f,.08f),"263641",a);
+                    V p=d*26+side*j*1.9f;
+                    floor.Box(p+V.up*.01f,new V(1.9f,.014f,.18f),"e09342",a);
+                    floor.Box(d*5.6f+side*j*1.9f+V.up*.019f,new V(1.25f,.015f,.124f),"e8ddc4",a);
+                    if(j%5==0)floor.Box(p-d*.64f+V.up*.02f,new V(.122f,.02f,1.29f),"d5cdac",a);
                 }
-                for(int j=0;j<4;j++)
+                for(int j=-20;j<=20;j++)
                 {
-                    V p=d*(18-j%2*2.7f)+side*(j<2?-9:12);
-                    for(int h=0;h<(j==0?2:1);h++)
+                    V p=d*46+side*j*2.4f;
+                    g.Box(p+V.up*.8f,new V(2.37f,1.62f,.87f),"62625c",a);
+                    g.Box(p+V.up*1.56f,new V(2.38f,.16f,.97f),"252525",a);
+                    for(int l=-1;l<=1;l+=2)g.Box(p-d*.44f+side*l*.36f+V.up*.89f,new V(.22f,.5f,.06f),"b67430",a,-28);
+                    if(j%2==0)g.Box(p+V.up*1.97f,new V(.084f,.88f,.11f),"222821",a);
+                    g.Box(p+V.up*2.35f,new V(2.4f,.08f,.08f),"2b302e",a);
+                    if(j%4==0){
+                        lamps.Box(p-d*.5f+V.up*1.57f,new V(1.24f,.08f,.14f),"ff8837",a);
+                        Light(p-d*.6f+V.up*1.57f,2.2f);
+                    }
+                }
+                for(int j=-2;j<=2;j++){
+                    V p=d*N(52,63)+side*(j*19+N(-3,3));
+                    float h=N(3.8f,9);
+                    g.Box(p+V.up*(h*.5f),new V(18,h,13),"383c3a",a);
+                    g.Box(p+V.up*h,new V(18.7f,.52f,14),"242929",a);
+                    for(int k=-7;k<=7;k++){
+                        g.Box(p+side*k*1.125f+V.up*h*.52f-d*6.55f,new V(.17f,h,.2f),"484943",a);
+                        if(rng.Next(4)>0)lamps.Box(p+side*(k+.5f)*1.125f+V.up*(h-1.26f)-d*6.54f,new V(.76f,.4f,.08f),"be7843",a);
+                    }
+                    if(j%2==0)
                     {
-                        V b=p+V.up*(1.34f+h*2.71f);
-                        string c=new[]{"cd512a","186277","926f38","4f6654"}[(i+j+h)%4];
-                        g.Box(b,new V(5.98f,2.64f,2.36f),c,a);
-                        for(int f=-8;f<=8;f++)g.Box(b+side*f*.33f,new V(.133f,2.47f,2.46f),c,a);
-                        for(int k=-1;k<=1;k+=2)
+                        V stack=p+side*5.3f;
+                        float top=N(18,31);
+                        g.Stack(stack,1.62f,top,"41423e");
+                        for(int b=0;b<3;b++)g.Stack(stack+V.up*(top-1.6f-3*b),1.67f,1.42f,"703a29");
+                        g.Stack(stack+V.up*top,1.88f,.55f,"1c2122");
+                        vents.Add(stack+V.up*top);
+                        Light(stack+V.up*(top+.51f)-d*1.84f,3);
+                    }
+                }
+                for(int j=-1;j<=1;j+=2)
+                {
+                    V t=d*37+side*j*(j==1?19:24);
+                    float h=j==1?14.6f:10.3f;
+                    for(int k=0;k<5;k++)
+                    {
+                        V p=t+V.up*h*k/5;
+                        for(int l=-1;l<=1;l+=2)
                         {
-                            g.Box(b+V.up*1.27f*k,new V(6,.11f,2.51f),"344755",a);
-                            g.Box(b+side*2.911f*k,new V(.14f,2.69f,2.51f),"26394a",a);
+                            g.Beam(p+side*l*1.13f,p+side*l*1.13f+V.up*h/5,.16f,"323333");
+                            g.Beam(p-side*l*1.13f,p+side*l*1.13f+V.up*h/5,.103f,"3e4342");
                         }
-                        g.Box(b+side*1.87f-d*1.245f+V.up*.35f,new V(1.17f,.45f,.025f),"ebead1",a);
-                        for(int k=0;k<4;k++)g.Box(b+side*(1.48f+k*.16f)-d*1.268f+V.up*.35f,new V(.08f,.31f,.03f),"33404a",a);
+                        g.Box(p,new V(2.57f,.12f,1.4f),"272c2a",a);
                     }
-                }
-                V tower=d*22+side*8;
-                for(int k=0;k<5;k++)
-                {
-                    V b=tower+V.up*(k*2+1);
-                    for(int h=-1;h<=1;h+=2)
+                    t+=V.up*h;
+                    g.Box(t,new V(5.6f,.26f,3.44f),"242927",a);
+                    g.Box(t+V.up*1.32f,new V(4.53f,2.55f,1.1f),"222723",a);
+                    for(int b=-2;b<=2;b++)for(int k=0;k<2;k++)
                     {
-                        g.Box(b+side*.87f*h,new V(.17f,2,.2f),"253c4c",a);
-                        g.Box(b,new V(.083f,2.69f,.12f),"475565",a,h*42);
+                        V p=t+V.up*(.84f+k*1.02f)+side*b*.82f-d*.62f;
+                        lamps.Box(p,new V(.65f,.78f,.15f),"fff4ca",a);
                     }
-                    g.Box(b+V.up*.94f,new V(2,.11f,.35f),"2a3745",a);
+                    Light(t+V.up*1.28f-d,10,"fff2c2");
+                    V prev=t;for(int k=1;k<=24;k++){
+                        float f=k/24f;V next=V.Lerp(t,d*51+side*j*40+V.up*11,f)-V.up*3.8f*Mathf.Sin(f*Mathf.PI);
+                        g.Beam(prev,next,.058f,"181c1a");prev=next;
+                    }
                 }
-                g.Box(tower+V.up*10,new V(3.84f,.28f,2.12f),"182b37",a);
-                for(int j=-2;j<=2;j++)for(int k=0;k<2;k++)
+                // Gantry, hanging control room, winches and suspended lines.
+                V crane=d*57-side*21;
+                for(int k=0;k<=7;k++)
                 {
-                    V b=tower+side*j*.74f+V.up*(10.62f+k*.71f);
-                    g.Box(b,new V(.73f,.7f,.45f),"35434b",a);
-                    g.Box(b-d*.244f,new V(.55f,.52f,.07f),"fff4b6",a);
+                    V p=crane+V.up*3.15f*k;
+                    for(int s=-1;s<=1;s+=2)
+                    {
+                        g.Beam(p+side*1.54f*s,p+side*1.54f*s+V.up*3.15f,.33f,"5b4b38");
+                        g.Beam(p+side*1.54f*s,p-side*1.54f*s+V.up*3.15f,.17f,"4e4439");
+                    }
                 }
+                crane+=V.up*25;
+                for(int k=-5;k<12;k++)
+                {
+                    V p=crane+side*k*2;
+                    g.Beam(p,p+side*2,.23f,"53412e");
+                    g.Beam(p+V.up*2,p+side*2+V.up*2,.21f,"625331");
+                    g.Beam(p+V.up*(k%2==0?0:2),p+side*2+V.up*(k%2==0?2:0),.18f,"554735");
+                }
+                g.Box(crane-side*8.2f,new V(4.22f,3.66f,4.4f),"353630",a);
+                for(int k=0;k<2;k++)g.Beam(crane+side*(16+k),crane+side*(16+k)-V.up*10,.075f,"222425");
+                g.Box(crane+side*16.5f-V.up*10,new V(2,.84f,1),"353536",a);
+                Light(crane+side*24+V.up*2,4);
             }
-            for(int i=0;i<3;i++)g.Box(new V(0,.088f+i*.135f,0),new V(6.52f-i*.41f,.15f,6.52f-i*.41f),new[]{"243845","f09c1a","2e404e"}[i]);
-            Art.Show(g.Build("Firing deck"),null,Art.Paint());
+            for(int i=0;i<1600;i++){
+                V p=Dir(N(0,360))*N(5,44);float size=N(.038f,.23f);
+                g.Box(p,new V(size,.44f*size,size*N(.44f,2)),"30302b",N(0,360),N(-24,22));
+            }
+            Art.Show(g.Build("Foundry"),null,Art.Paint());
+            Art.Show(lamps.Build("Industrial lighting"),null,Art.Paint("ffffff",true));
+            Art.Show(floor.Build("Fractured concrete"),null,Art.Paint("ffffff",false,3));
+            for(int i=0;i<vents.Count*5;i++)
+                smoke.Add(Art.Sprite(null,Art.Haze("222624",.52f)));
+        }
+        void Light(V point,float size,string color="ff6225")
+        {
+            var t=Art.Sprite(null,Art.Haze(color,.85f,true));t.position=point;t.localScale=V.one*size;
+            bulbs.Add(t);
+        }
+        public void Animate(Transform cam,float time)
+        {
+            foreach(var b in bulbs)b.rotation=cam.rotation;
+            for(int j=0;j<smoke.Count;j++)
+            {
+                float f=Mathf.Repeat(time*.061f+j*.2f+j/5*.37f,1);
+                var p=smoke[j];
+                p.position=vents[j/5]+V.up*(1+f*17)+V.right*(f*f*26);
+                p.localScale=V.one*(6+f*24);
+                p.rotation=cam.rotation*Quaternion.Euler(0,0,f*35+j*9);
+            }
         }
         public void Set(int zone)
         {
@@ -199,19 +303,20 @@ namespace Brassfall
             Shader.SetGlobalColor("_Cloud",Art.Hex(light[zone]));
             if(landscape){UnityEngine.Object.Destroy(landscape.GetComponent<MeshFilter>().sharedMesh);UnityEngine.Object.Destroy(landscape.gameObject);}
             var g=new Geometry();
-            for(int i=0;i<95;i++)
+            for(int i=0;i<110;i++)
             {
-                V d=Quaternion.Euler(0,i*137.52f,0)*V.forward;
-                float h=N(14,46); V b=d*N(43,89)-V.up*8;
-                g.Peak(b,N(12,31),h,hills[zone],6);
-                if(zone==0 || zone==2)g.Peak(b+V.up*h*.74f,h*.165f,h*.272f,"eff8ff",6);
+                V d=Dir(i*137.52f);
+                float h=N(14,53); V b=d*N(69,106)-V.up*8;
+                if(zone==1||zone==5)g.Box(b,new V(N(5,25),h*1.43f,N(8,21)),hills[zone],N(-55,23),N(-9,9));
+                else g.Peak(b,N(16,38),h,hills[zone],6);
+                if(zone==2)g.Peak(b+V.up*h*.65f,h*.22f,h*.362f,"b6bdbb",6);
             }
-            for(int i=0;i<300;i++)
+            for(int i=0;i<150;i++)
             {
-                V p=Quaternion.Euler(0,i*137.52f,0)*V.forward*N(28,51)-V.up*3;
-                float h=N(4,15);
-                if(zone==1 || zone==5)g.Box(p+V.up*.4f*h,new V(N(1,6),h,N(1,5)),hills[zone],N(0,360),N(-8,8));
-                else for(int j=0;j<3;j++)g.Peak(p+V.up*h*j*.22f,h*(.21f-j*.031f),h*.62f,zone==2?"9caeba":j<1?"193c43":"29594f");
+                V p=Dir(i*137.52f)*N(56,87)-V.up*3;
+                float h=N(8,20);
+                if(zone%2==1)g.Stack(p,N(2,5),h,hills[zone]);
+                else for(int j=0;j<5;j++)g.Peak(p+V.up*h*j*.154f,h*(.163f-j*.022f),h*.51f,zone==2?"535c57":"1a2220");
             }
             landscape=Art.Show(g.Build("Skyline"),null,Art.Paint());
         }

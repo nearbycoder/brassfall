@@ -6,7 +6,7 @@ root=os.path.dirname(os.path.abspath(__file__))
 out=os.path.join(root,'../Game/Assets/Resources/Meshes')
 os.makedirs(out,exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
-ink='172130'; black='0d1621'; steel='475768'; metal='8797a0'; ivory='f3efda'; rubber='243140'; gold='ffb720'; fire='ff581e'; ice='4effec'
+ink='272827'; black='131716'; steel='545958'; metal='85877e'; ivory='d9d2bd'; rubber='242724'; gold='ca8927'; fire='fa4916'; ice='f4bb53'
 r=random.Random(192)
 mats={}
 def mat(c):
@@ -27,7 +27,7 @@ def piece(p,d,c,b=0,rot=(0,0,0),sides=None):
  o.rotation_euler=Euler(tuple(math.radians(v) for v in (rot[0],rot[2],rot[1])))
  o.data.materials.append(mat(c))
  if b:
-  m=o.modifiers.new('Chamfer','BEVEL');m.width=b;m.segments=1;m.affect='EDGES'
+  m=o.modifiers.new('Chamfer','BEVEL');m.width=b;m.segments=2;m.affect='EDGES'
  objs.append((o,c))
 def tube(z,y,diam,length,c,x=0,n=12,b=.004):
  piece((x,y,z),(diam,length,diam),c,b,(90,0,0),n)
@@ -42,9 +42,11 @@ def export(name):
   trans=obj.matrix_world
   for tri in mesh.loop_triangles:
    norm=trans.to_3x3()@tri.normal
+   # Store bevel wear in vertex alpha. Large surfaces keep the base coat.
+   edge=max(abs(q) for q in tri.normal)<.995 and len(mesh.polygons[tri.polygon_index].vertices)<=4
    for idx in reversed(tri.vertices):
     p=trans@mesh.vertices[idx].co
-    verts.extend(struct.pack('<6f',p.x,p.z,p.y,norm.x,norm.z,norm.y)+bytes.fromhex(c)+b'\xff')
+    verts.extend(struct.pack('<6f',p.x,p.z,p.y,norm.x,norm.z,norm.y)+bytes.fromhex(c)+bytes([65 if edge else 255]))
   obj.to_mesh_clear()
  with open(os.path.join(out,name+'.bytes'),'wb') as f:f.write(verts)
  print(name,len(verts)//84,'triangles',flush=True)
@@ -55,10 +57,10 @@ def export(name):
  o.select_set(False)
  objs=[]
 def shell(k):
- base=['677459','b38c57','657452','a08452','8e9c9e','486458'][k]
- light=['9aa475','d7b77b','909a68','ceae75','c6d4d6','769484'][k]
- dark=['454f3d','785939','364838','685637','506571','2e453f'][k]
- accent=[gold,fire,gold,'ff892a','47e6ff','ff5534'][k]
+ base=['50554c','7d6348','565b41','695a45','666866','4c524d'][k]
+ light=['777969','927e60','7a7957','8d7b58','929389','727869'][k]
+ dark=['353832','544733','33382a','40382c','3b413f','29342f'][k]
+ accent=['916249','a34521','ae692d','794937','9e9380','bf391c'][k]
  length=[.33,.53,.70,.77,.93,.76][k]
  w=[.105,.135,.132,.18,.128,.205][k]
  # Layered silhouette and inset panels. All dimensions are arbitrary art units.
@@ -130,7 +132,7 @@ def shell(k):
    for z in ([-.083,-.057,.164,.236] if k==4 else [-.012,.019,.134,.168]):
     tube(z,.144,.124,.028,steel)
    z=-.10 if k==4 else -.03
-   tube(z,.144,.127,.026,black);tube(z-.016,.144,.094,.009,'205461');tube(z-.022,.144,.062,.007,'298795')
+   tube(z,.144,.127,.026,black);tube(z-.016,.144,.094,.009,'121f21');tube(z-.022,.144,.062,.007,'2c4444')
    tube(z-.027,.161,.018,.006,ice,-.016)
    tube(.11,.144,.113,.017,accent)
    piece((0,.21,.047),(.049,.036,.049),black,.005,(0,0,0),10)
@@ -142,42 +144,95 @@ def shell(k):
   for x in [-.03,.03]:
    piece((x,.065,-.039),(.025,.033,.038),black,.004)
    piece((x,.065,-.059),(.012,.009,.004),ice)
+ # Individual weathered ID plates, inventory pips, chipped enamel and fabric wraps.
+ for h in [-1,1]:
+  side=(w*.5+.005)*h
+  piece((side,-.07,.055),(.007,.048,.129),black,.002)
+  for i in range(13):
+   piece((side+.004*h,-.070,.005+i*.008),(.002,.024 if i%4 else .033,.002+i%3*.0015),ivory)
+  for i in range(k+1):
+   piece((h*(w*.5+.009),-.059,-.066+i*.012),(.005,.022,.005),light,.001,(14,0,0))
+  for i in range(31):
+   z=r.uniform(-.058,.21)
+   piece((side,.044,z),(.003,r.uniform(.001,.008),r.uniform(.003,.013)),r.choice([metal,steel,dark]),0,(r.randrange(-32,32),0,0))
+ if k in (1,2,3,4):
+  for j in range(5):
+   piece((0,-.014,-.318+j*.018),(w*.88,.153,.019),['433e30','645c46','534d3b'][j%3],.006,(j-3,2,0))
+ if k in [2,4]:
+  for j in range(8):tube((-.081 if k==4 else -.015)+j*.004,.144,.127,.0017,ink)
+ if k==0:
+  for j in range(6):piece((0,.057,.028+j*.022),(.055,.007,.009),steel,.001)
+ if k==5:
+  for j in range(3):
+   piece((0,.084,.285+j*.056),(.11,.017,.039),dark,.004)
+   piece((0,.094,.285+j*.056),(.06,.004,.012),accent)
  export('gun'+str(k))
 for k in range(6):shell(k)
 # Sleeves, cuffs, gloves and knuckle pads
 for left in [False,True]:
  side=-1 if left else 1
- piece((side*.114,-.243,-.21),(.162,.177,.49),'545d41',.044,(23,side*23,0))
+ piece((side*.114,-.243,-.21),(.162,.177,.49),'494b39',.044,(23,side*23,0))
  for i in range(3):piece((side*(.082+i*.026),-.209-i*.025,-.129-i*.06),(.184,.18,.07),['374535','707249','404d36'][i],.019,(23,side*23,0))
  piece((side*.057,-.18,-.073),(.159,.157,.106),rubber,.021,(23,side*23,0))
  piece((side*.048,-.119,-.004),(.143,.15,.146),'322e2a',.023)
  for i in range(4):
   piece((0,-.178+i*.032,.055),(.152,.04,.066),'493f32',.011)
-  piece((side*.073,-.174+i*.032,.044),(.032,.033,.058),'766145',.008)
+  piece((side*.073,-.174+i*.032,.044),(.032,.033,.058),'665743',.008)
  piece((side*.078,-.068,-.001),(.053,.062,.132),'524432',.017,(17,0,0))
+ # Stitched canvas cuff and reinforced knuckle ridges
+ for row in range(4):
+  for st in range(5):
+   piece((side*.092,-.187+row*.032,.025+st*.007),(.003,.004,.004),'998870')
+ for a in range(6):
+  piece((side*.123,-.218+a*.013,-.11+a*.008),(.018,.006,.05),'24261d',.002,(23,side*23,0))
  export('support' if left else 'grip')
-# A single impact tile, duplicated into independently animated armour.
-piece((0,0,.035),(.99,.99,.29),ink,.065)
-piece((0,0,-.108),(.965,.965,.16),'627480',.053)
-piece((0,0,-.187),(.845,.861,.042),'a8b5bc',.033)
-piece((0,0,-.208),(.76,.75,.009),'8596a4',.003)
+# Laminated, recessed steel slabs. The shader assigns a continuous stencil across all slabs.
+piece((0,0,.048),(.997,.997,.25),'202525',.029)
+piece((0,0,-.094),(.982,.982,.128),'535652',.024)
+piece((0,0,-.146),(.956,.956,.070),'656964',.015)
 for i in [-1,1]:
  for j in [-1,1]:
-  tube(-.21,i*.366,.061,.018,ink,j*.366,8)
-  tube(-.221,i*.366,.026,.007,metal,j*.366,6)
-piece((0,.433,-.195),(.287,.026,.011),gold)
-for j in range(3):piece((-.24+j*.063,-.279,-.217),(.038,.10,.008),ivory,0,(0,0,22))
+  tube(-.183,i*.402,.057,.009,'212421',j*.402,10,.001)
+  tube(-.19,i*.402,.031,.009,'7e8077',j*.402,6,.001)
+for i in [-1,1]:piece((i*.32,.005,-.181),(.007,.067,.002),'343932')
 export('tile')
-# Front of an active bullseye.
-for i,(d,c) in enumerate([(1.98,ink),(1.83,ivory),(1.67,fire),(1.25,ivory),(.93,'f94319'),(.51,'ff9922'),(.29,'fff9cd')]):tube(-.012*i,0,d,.021,c,0,48,.005)
+# Reinforced corners with a pair of warning lamps.
+for s in range(2):
+ p=(.24,.072,-.03) if s==0 else (.072,.24,-.03)
+ d=(.52,.17,.176) if s==0 else (.17,.52,.176)
+ piece(p,d,ink,.018)
+ piece((p[0],p[1],-.122),(d[0]-.025,d[1]-.025,.034),'6c695c',.009)
+for x,y in [(.068,.068),(.436,.073),(.073,.436)]:
+ tube(-.14,y,.061,.027,black,x,10)
+ tube(-.156,y,.038,.018,steel,x,6)
+piece((.239,.074,-.143),(.222,.064,.02),black,.003)
+for i in range(3):piece((.174+i*.064,.074,-.157),(.055,.026,.01),fire)
+export('brace')
+# Recessed illuminated tracking ring.
+for i,(d,c) in enumerate([(1.98,ink),(1.87,'ddd4b5'),(1.73,'6c1c0c'),(1.63,'fe4714'),(1.24,'2d1d19'),(.98,'f63e0c'),(.71,'ff9919'),(.31,'fffbcf')]):
+ tube(-.009*i,0,d,.016,c,0,48,.002)
+for j in range(12):
+ a=j*pi/6;piece((.72*sin(a),.72*cos(a),-.055),(.028,.17,.017),black,0,(0,0,math.degrees(a)))
+for j in range(4):
+ a=j*pi*.5;piece((.94*sin(a),.94*cos(a),-.05),(.078,.30,.026),ivory,.007,(0,0,math.degrees(a)))
 export('mark')
-piece((0,0,0),(1.33,.89,.91),gold,.08)
+piece((0,0,0),(1.29,.805,.83),'705134',.07)
 for i in [-1,1]:
- piece((i*.49,0,0),(.137,.99,.97),ink,.028)
- piece((i*.67,0,0),(.4,.126,.41),steel,.02)
- piece((i*.82,.11,0),(.32,.22,.34),ink,.02,(0,0,0),12)
- piece((i*.82,.24,0),(.74,.042,.11),ivory,.009)
-piece((0,0,-.47),(.55,.55,.03),ink,.015)
-for a in [0,90]:piece((0,0,-.496),(.13,.37,.02),ice,0,(0,0,a))
+ piece((i*.454,0,0),(.139,.94,.941),ink,.025)
+ for j in range(5):
+  piece((i*.456,-.26+j*.131,-.48),(.10,.055,.022),'fabc4e',.006,(0,0,-21))
+ piece((i*.705,0,0),(.51,.165,.30),steel,.02)
+ piece((i*.929,.092,0),(.581,.163,.581),black,.019,(0,0,0),18)
+ piece((i*.929,.17,0),(.463,.04,.463),metal,.004,(0,0,0),18)
+ piece((i*.929,.19,0),(.357,.042,.357),ink,.003,(0,0,0),18)
+ piece((i*.929,.212,0),(.175,.051,.175),gold,.012,(0,0,0),12)
+ for z in [-.24,.24]:piece((i*.929,-.02,z),(.185,.074,.059),fire,.012)
+for y in [-.34,.34]:
+ piece((0,y,-.425),(.821,.116,.084),gold,.012)
+ for i in range(7):piece((-.29+i*.096,y,-.47),(.045,.092,.02),black,.002,(0,0,-25))
+piece((0,0,-.45),(.57,.55,.044),ink,.015)
+for a in [0,90]:piece((0,0,-.49),(.134,.39,.046),'fff4c2',.005,(0,0,a))
 export('cache')
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(root,'Brassfall.blend'),compress=True)
+import runpy
+runpy.run_path(os.path.join(root,'surface.py'))['bake'](os.path.join(root,'../Game/Assets/Resources'))

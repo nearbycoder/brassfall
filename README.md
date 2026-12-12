@@ -4,12 +4,18 @@
 
 A single-player incremental FPS built in Unity and Blender. Start at Pine Ridge with a Rook and a 3,900 HP cube. Work through 30 stages in six sectors, earn six guns, and take down the last Citadel at Dead Signal.
 
-![Harrier in action at Dust Basin](site/media/stage06.webp)
+## Foundry update
+
+Each core grows taller. The first stands 2.1 meters high. The last rises 38.8 meters above the concrete. Track the rings across scorched armor as bright fractures reveal the damage. Mouse look keeps you close to the steel. Touch and cursor aim give you more space as the targets spread out.
+
+| Core 01 · Pine Ridge | Core 10 · Dust Basin | Core 30 · Dead Signal |
+| --- | --- | --- |
+| ![First core](site/media/stage01.webp) | ![Second Citadel](site/media/stage10.webp) | ![Final Citadel](site/media/stage30.webp) |
 
 ## How to play
 
 - Hold fire on a moving bullseye. It jumps after a few hits. Keep following it to build a streak and charge overdrive.
-- Shoot yellow drones for credits and a refill. Orange drones also add an airstrike to your next bullseye.
+- Shoot supply drones for credits and a refill. Orange drones also add an airstrike to your next bullseye.
 - Spend credits in Upgrades, even in the middle of a fight. Your eight upgrade tracks carry across the armory. Impact is a good first purchase.
 - Each armor layer requires damage and a minimum number of marked hits. When the locks appear, shoot them in order. Lock shots use no ammo.
 - Every fifth core has five layers. Pick one of three permanent perks after each of the first five Citadels.
@@ -18,7 +24,7 @@ A single-player incremental FPS built in Unity and Blender. Start at Pine Ridge 
 | --- | --- | --- |
 | Aim and fire | Move mouse and hold left button | Hold and drag on the target |
 | Circle the core | A / D | Left-side arrows |
-| Change distance | W / S | Fixed distance |
+| Change distance | W / S | Automatic framing |
 | Zoom or recenter in mouse-look mode | Right button or F | Use direct aim |
 | Reload | R | Tap ammo counter |
 | Upgrades | Tab or U | Upgrades |
@@ -26,7 +32,7 @@ A single-player incremental FPS built in Unity and Blender. Start at Pine Ridge 
 | Manual overdrive | Space | Tap meter |
 | Settings | Esc | Pause |
 
-The browser starts with cursor aim. Desktop builds start with mouse look. Switch modes from Pause. The game saves locally during play, on purchases, on stage changes and when paused. Pause before closing a browser tab. Each device or browser keeps its own campaign.
+The browser starts with cursor aim. Desktop builds start with mouse look. Switch modes from Pause. The game saves locally every 15 seconds of active play, on purchases, on stage changes and when paused. Pause before closing the app or browser tab to keep your latest hits. Each device or browser keeps its own campaign.
 
 ## Get a build
 
@@ -67,7 +73,9 @@ For your own Android releases, set BRASS_KEYSTORE and BRASS_KEY_PASS for a signi
 | [Art](Art) | Editable Blender scene and generator |
 | [site](site) | Website and browser player template |
 
-The ready-to-use meshes are included. Run `blender -b --factory-startup -P Art/forge.py` with Blender 5.3 to regenerate the scene and mesh data. This overwrites the generated scene, so preserve any hand edits separately.
+The ready-to-use meshes are included. Run `blender -b --factory-startup -P Art/forge.py` with Blender 5.3 to regenerate the scene, mesh data and packed wear texture. This overwrites the generated scene, so preserve any hand edits separately.
+
+Run `node Art/lettering.cjs` with `@resvg/resvg-js` installed to regenerate the distressed wordmark and app icon. The generator uses the copy of Anton in site/fonts.
 
 The audio system generates short placeholder cues. To replace one, add an audio clip under Game/Assets/Resources/Sound with the matching Cue name. No external audio service is required.
 

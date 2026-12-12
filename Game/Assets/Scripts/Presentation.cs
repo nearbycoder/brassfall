@@ -8,7 +8,20 @@ namespace Brassfall
 {
     public partial class Session : MonoBehaviour
     {
-        const float Unit=.0148f;
+        // Height and distance in world meters. Only the reactor grows with rank.
+        float edge,unit,rise,heading,front,range,markSize;
+        V face,eye,anchor;
+        Q neutral;
+        Transform haze,glare,flare,smoulder;
+        readonly Transform[] impacts=new Transform[56];
+        int scorch;
+        V flashUV;
+        bool bareWeapon;
+        static float HeightFor(int level)
+        {
+            float n=level-1;
+            return 2.1f+n*.54f+n*n*.025f;
+        }
         Camera lens,hands;
         Scenery world;
         Transform fins,deck,core,arm,weapon,mark,other,cache,flash,tracer,droneRay;
@@ -16,10 +29,10 @@ namespace Brassfall
         V[] origins=new V[25];
         Material plates;
         int currentGun=-1,zone=-1;
-        float kick,glint,shake,bob,aim,spin,distance=11.8f,yaw,pitch;
+        float kick,glint,shake,bob,aim,spin,distance=1f,yaw,pitch;
         float impactTimer, intro;
         bool critical;
-        string[] palette={"ffffff","ffcf94","c3edff","bdb6ff","ffa076","87ffdc"};
+        string[] palette={"f6f4e7","e5c090","dfe8ee","cae0e5","d29f82","bdd2bd"};
         class Particle
         {
             public Transform item; public V vel; public float age,life; public V size;
@@ -34,46 +47,65 @@ namespace Brassfall
             QualitySettings.vSyncCount=0; QualitySettings.antiAliasing=Application.isMobilePlatform?2:4;
             Application.targetFrameRate=Application.isMobilePlatform?60:120;
             lens=Art.Group("Range camera").gameObject.AddComponent<Camera>();
-            lens.nearClipPlane=.05f;lens.farClipPlane=155;lens.cullingMask=~(1<<8);
+            lens.nearClipPlane=.05f;lens.farClipPlane=245;lens.cullingMask=~(1<<8);
             lens.gameObject.AddComponent<AudioListener>();
             hands=Art.Group("First person",lens.transform).gameObject.AddComponent<Camera>();
             hands.depth=2;hands.nearClipPlane=.025f;hands.farClipPlane=4;
             hands.fieldOfView=54;hands.clearFlags=CameraClearFlags.Depth;hands.cullingMask=1<<8;
             world=new Scenery();
             arm=Art.Group("Equipment",hands.transform);
-            deck=Art.Group("Tracking table"); deck.position=new V(0,2.97f,0);
+            deck=Art.Group("Tracking table");
             core=Art.Group("Reactor",deck);
-            Art.Block(core,V.zero,new V(4.33f,4.33f,4.32f),"ee5619",true);
-            plates=new Material(Art.Paint());
+            Art.Block(core,V.zero,new V(4.37f,4.37f,4.35f),"ac3111",true);
+            plates=new Material(Art.Paint("ffffff",false,2));
+            var props=new MaterialPropertyBlock();
             for(int i=0;i<25;i++)
             {
                 var p=new V((i%5-2)*.911f,(i/5-2)*.911f,-2.19f);
                 var t=Art.Show(Art.Load("tile"),core,plates);
                 origins[i]=t.localPosition=p;t.localScale=V.one*.911f;
                 tiles[i]=t;
+                props.SetVector("_Panel",new Vector4(i%5-2,i/5-2,((i*31)%11)*.1f,0));
+                t.GetComponent<Renderer>().SetPropertyBlock(props);
                 for(int s=-1;s<=1;s+=2)
                 {
                     var side=Art.Show(Art.Load("tile"),core,plates);
                     side.localRotation=Q.Euler(0,90*s,0);side.localPosition=side.localRotation*p;
                     side.localScale=t.localScale;
+                    side.GetComponent<Renderer>().SetPropertyBlock(props);
                 }
+            }
+            for(int i=0;i<4;i++)
+            {
+                var t=Art.Model("brace",core);
+                t.localRotation=Q.Euler(0,0,i*90);
+                t.localPosition=t.localRotation*new V(-2.262f,-2.262f,-2.35f);
             }
             for(int i=-1;i<=1;i+=2)
             {
-                Art.Block(core,new V(0,2.23f*i,0),new V(4.55f,.11f,4.6f),"1a2a36");
-                Art.Block(core,new V(0,2.302f*i,0),new V(4.28f,.044f,4.25f),"ffad18",true);
+                Art.Block(core,new V(0,2.23f*i,0),new V(4.55f,.11f,4.6f),"20211f");
+                Art.Block(core,new V(0,2.302f*i,0),new V(4.28f,.044f,4.25f),"ac3814",true);
             }
             fins=Art.Group("Citadel",core);
             for(int i=0;i<4;i++)
             {
                 var wing=Art.Group("Shield",fins);wing.localRotation=Q.Euler(0,0,90*i);
-                Art.Block(wing,new V(0,2.56f,0),new V(3.64f,.52f,3.55f),"1d3140");
+                if(i==2)continue;
+                Art.Block(wing,new V(0,2.56f,0),new V(3.64f,.52f,3.55f),"292b2a");
                 Art.Block(wing,new V(0,2.56f,-1.81f),new V(3.46f,.26f,.11f),"ed4515",true);
                 for(int j=-5;j<=5;j++)
-                    Art.Block(wing,new V(.289f*j,2.56f,-1.92f),new V(.128f,.44f,.16f),"344b59").localRotation=Q.Euler(0,0,23);
+                    Art.Block(wing,new V(.289f*j,2.56f,-1.92f),new V(.128f,.44f,.16f),"6d5e4b").localRotation=Q.Euler(0,0,23);
             }
             mark=Art.Model("mark",deck,0,true);other=Art.Model("mark",deck,0,true);
-            cache=Art.Model("cache",deck);cache.localScale=V.one*.80f;
+            cache=Art.Model("cache",deck);
+            for(int i=0;i<impacts.Length;i++)
+            {
+                var spot=Art.Sprite(core,Art.Haze("050504",.97f,true));spot.gameObject.SetActive(false);impacts[i]=spot;
+            }
+            haze=Art.Sprite(null,Art.Haze("918471",.66f));
+            glare=Art.Sprite(null,Art.Haze("fe4719",.95f,true));
+            smoulder=Art.Sprite(null,Art.Haze("ff5510",.82f,true));
+            flare=Art.Sprite(arm,Art.Haze("ff983f",.86f,true),8);
             for(int i=0;i<6;i++){locks[i]=Art.Model("mark",deck,0,true);locks[i].localScale=V.one*.62f;}
             flash=Art.Group("Flash",arm);
             for(int i=0;i<6;i++)
@@ -83,7 +115,7 @@ namespace Brassfall
             }
             Art.Block(flash,V.zero,V.one*.129f,"fff9b1",true,8);
             tracer=Art.Block(null,V.zero,V.one,"ffcd36",true);
-            droneRay=Art.Block(null,V.zero,V.one,"39f4fc",true);
+            droneRay=Art.Block(null,V.zero,V.one,"ffa441",true);
             for(int i=0;i<particles.Length;i++)
             {
                 var t=Art.Block(null,V.zero,V.one,"ffcb28",true);t.gameObject.SetActive(false);
@@ -93,6 +125,7 @@ namespace Brassfall
         }
         void SetGun(int n,bool bare=false)
         {
+            bareWeapon=bare;
             if(weapon) Destroy(weapon.gameObject);
             currentGun=n;
             weapon=Art.Model("gun"+n,arm,8);
@@ -107,15 +140,84 @@ namespace Brassfall
             }
             flash.localPosition=new V(0,.008f,new[]{.42f,.66f,.83f,.9f,1.06f,.88f}[n]);
         }
-        static V PlanePoint(Point p)=>new V(p.X*Unit,p.Y*Unit,-2.55f);
-        V At(Point p)=>deck.TransformPoint(PlanePoint(p));
+        // The deck rotates about the arena. The camera stays near eye level as the face grows.
+        // Targets use world-space positions, with a separate, camera-facing plane for flying props.
+        V At(Point p) => deck.TransformPoint(face+new V(p.X-G.Center.X,p.Y-G.Center.Y,0)*unit);
+        float PropScale=>Mathf.Min(.00139f,Screen.width/(float)Screen.height*.00089f)*Mathf.Tan(lens.fieldOfView*.5f*Mathf.Deg2Rad);
+        V Prop(Point p)
+        {
+            float z=Mathf.Min(range*.52f,5.1f);
+            return eye+neutral*new V(p.X*PropScale*z*1.48f,p.Y*PropScale*z*1.45f,z);
+        }
+        static bool Intersects(Ray r,Transform t,float radius)
+        {
+            Plane plane=new Plane(t.forward,t.position);
+            return plane.Raycast(r,out float d) && (r.GetPoint(d)-t.position).sqrMagnitude<=radius*radius;
+        }
         Point Sight(V pixel)
         {
             Ray r=lens.ScreenPointToRay(pixel);
-            Plane pl=new Plane(deck.forward,At(new Point(0,0)));
-            if(!pl.Raycast(r,out float d))return new Point(999,999);
-            V local=deck.InverseTransformPoint(r.GetPoint(d))/Unit;
-            return new Point(Mathf.RoundToInt(local.x),Mathf.RoundToInt(local.y));
+            if(G.State==Phase.Interlock)
+            {
+                int i=G.Links;
+                return Intersects(r,locks[i],locks[i].localScale.x*1.29f)?G.Lock(i):new Point(999,999);
+            }
+            if(G.HasCache && Intersects(r,cache,cache.localScale.x*.97f))return G.Cache;
+            if(Intersects(r,mark,markSize*1.08f))return G.Mark;
+            if(G.Twin && Intersects(r,other,markSize*1.08f))return G.Other;
+            Plane pl=new Plane(deck.forward,At(G.Center));
+            if(!pl.Raycast(r,out float along))return new Point(999,999);
+            V local=(deck.InverseTransformPoint(r.GetPoint(along))-face)/unit;
+            if(Mathf.Max(Mathf.Abs(local.x),Mathf.Abs(local.y))>153)return new Point(999,999);
+            int x=Mathf.RoundToInt(local.x)+G.Center.X,y=Mathf.RoundToInt(local.y)+G.Center.Y;
+            // Avoid counting the old simulation radius after the visible marker has been capped.
+            if(G.Mark.Near(x,y,G.AimRadius+9) || (G.Twin && G.Other.Near(x,y,G.AimRadius+9))
+              || (G.HasCache && G.Cache.Near(x,y,78)))return G.Center;
+            return new Point(x,y);
+        }
+        void Frame(bool title,bool linking,float t)
+        {
+            edge=title?10.7f:HeightFor(G.Level);
+            float scale=edge/4.56f;
+            unit=edge/306f;
+            float drift=title?Mathf.Sin(t*.23f)*4:spin;
+            deck.rotation=Q.Euler(0,drift,0);
+            float move=title?0:G.Center.X*Mathf.Min(unit,.029f);
+            // Leave room for the full target path on touch screens, even when strafing.
+            if(Direct)move*=.3f;
+            float hover=title?0:.12f+G.Center.Y*.0013f;
+            anchor=new V(move,.512f*edge+hover,0);
+            core.localScale=V.one*scale;
+            core.localPosition=anchor;
+            core.localRotation=title?Q.Euler(0,16,0):Q.identity;
+            front=-2.43f*scale;
+            // Grow into the yard, keeping the orbit clear of perimeter structures.
+            deck.position=deck.forward*(title?0:Mathf.Max(0,-front-3));
+            face=anchor+V.forward*front;
+            float stand=(8.05f+edge*.105f)*distance;
+            float margin=Direct?Mathf.Max(.8f,1.17f/lens.aspect):.25f;
+            range=title?15:Mathf.Max(stand,margin*edge);
+            float strafe=title?0:Mathf.Sin((drift*1.85f+37f)*Mathf.Deg2Rad);
+            float lateral=title?0:strafe*Mathf.Min(3.6f,range*(Direct?.28f:.41f));
+            eye=deck.TransformPoint(new V(lateral,1.68f+Mathf.Sin(bob)*.042f,front-range));
+            float dy=anchor.y-1.68f;
+            float radius=Mathf.Sqrt(range*range+lateral*lateral);
+            float hi=Mathf.Atan2(dy+.35f*edge,radius),lo=Mathf.Atan2(dy-.35f*edge,radius);
+            rise=(hi+lo)*.5f*Mathf.Rad2Deg;
+            heading=Mathf.Atan2(-lateral,range)*Mathf.Rad2Deg;
+            neutral=deck.rotation*Q.Euler(-rise,heading,0);
+            var cam=lens.transform;
+            float jitter=motion?shake*.22f:0;
+            cam.position=eye;
+            cam.rotation=deck.rotation*Q.Euler(-rise+(title?0:pitch)-jitter,heading+(title?-13:yaw),Mathf.Sin(33*t)*jitter);
+            lens.fieldOfView=title?57:Mathf.Lerp(61,43,aim);
+            world.Animate(cam,t);
+            Shader.SetGlobalMatrix("_ShadowFrame",core.worldToLocalMatrix);
+            Shader.SetGlobalFloat("_Radius",core.gameObject.activeSelf?2.28f:0);
+            Shader.SetGlobalFloat("_Flash",kick);
+            Shader.SetGlobalVector("_FlashPos",flashUV);
+            Shader.SetGlobalVector("_Target",title||linking?new V(-1,-1):new V(.5f+(G.Mark.X-G.Center.X)/306f,.5f+(G.Mark.Y-G.Center.Y)/306f));
+            plates.SetFloat("_Serial",title?30:G.Level);
         }
         void DrawView(float dt)
         {
@@ -124,75 +226,88 @@ namespace Brassfall
             int z=title?0:G.Zone;
             if(zone!=z){zone=z;world.Set(zone);}
             int gun=title?2:G.Gun;
-            if(currentGun!=gun)SetGun(gun,title);
+            if(currentGun!=gun || bareWeapon!=title)SetGun(gun,title);
             if(!title && page!=Page.Play)dt=0;
             kick=Mathf.MoveTowards(kick,0,dt*9);shake=Mathf.MoveTowards(shake,0,dt*6);
             glint=Mathf.MoveTowards(glint,0,dt*7);
             impactTimer=Mathf.Max(0,impactTimer-dt);
             intro=Mathf.Max(0,intro-dt);
             bool linking=G.State==Phase.Interlock && !title;
-            float drift=title?Mathf.Sin(t*.3f)*5:spin;
-            deck.rotation=Q.Euler(0,drift,0);
-            var cam=lens.transform;
-            cam.position=deck.TransformPoint(new V(0,-.95f+Mathf.Sin(bob)*.047f,title?-12.6f:-distance));
-            float rise=Mathf.Atan2(.95f,distance-2.55f)*Mathf.Rad2Deg;
-            float jitter=motion?shake*.37f:0;
-            cam.rotation=deck.rotation*Q.Euler(-rise+(title?0:pitch)-jitter,title?-13:yaw,Mathf.Sin(33*t)*jitter);
-            lens.fieldOfView=title?58:Mathf.Lerp(60,43,aim);
+            Frame(title,linking,t);
             if(title)
             {
-                arm.localPosition=new V(.29f,-.16f+Mathf.Sin(t*1.46f)*.009f,.77f);
+                arm.localPosition=new V(.374f,-.144f+Mathf.Sin(t*1.46f)*.009f,.77f);
                 arm.localRotation=Q.Euler(-19,-52,-6);
             }
             else
             {
                 float r=G.Reload>0?Mathf.Sin(Mathf.PI*G.Reload/G.ReloadTime):0;
                 float k=kick*(motion?1:.17f);
-                float a=gun==0?.545f:.645f;
-                float lower=gun==0?0:.085f;
+                float a=gun==0?.604f:.73f;
+                float lower=gun==0?.027f:.113f;
                 arm.localPosition=V.Lerp(new V(.304f+.01f*Mathf.Sin(bob*.5f),-.233f-lower+.006f*Mathf.Cos(bob),a),new V(.205f,-.215f-lower,.59f),aim)
                     +new V(-.052f*r,-.16f*r+.014f*k,-.051f*k);
                 arm.localRotation=Q.Euler(-6-2*k+19*r,-12+5*aim-14*r,-4-32*r+k*1.4f);
-                if(linking || (Direct && pointer.x>Screen.width*.57f && pointer.y<Screen.height*.53f))
-                    arm.localPosition+=new V(.10f,-.135f,0);
+                // Ease the foreground model away before it covers a low touch target.
+                if(Direct)
+                {
+                    V focus=lens.WorldToViewportPoint(linking?Prop(G.Lock(G.Links)):At(G.Mark));
+                    float clear=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.42f,.55f,focus.x))
+                              * Mathf.SmoothStep(0,1,Mathf.InverseLerp(.58f,.32f,focus.y));
+                    arm.localPosition+=new V(.29f,-.42f,0)*clear;
+                }
+                else if(linking)arm.localPosition+=new V(.10f,-.135f,0);
             }
             flash.gameObject.SetActive(kick>.69f && !title);
-            flash.localScale=V.one*(.23f+kick*.13f);
+            flash.localScale=V.one*(.19f+kick*.14f);
+            flare.localPosition=flash.localPosition;
+            flare.localScale=V.one*(kick*.46f);
+            flare.rotation=lens.transform.rotation;
+            flare.gameObject.SetActive(!title && kick>.1f);
+            haze.gameObject.SetActive(!title && glint>.04f);
+            haze.rotation=lens.transform.rotation;haze.localScale=V.one*Mathf.Min(4,edge*.28f)*(1-glint);
+            glare.gameObject.SetActive(!title && glint>.1f);
+            glare.rotation=haze.rotation;glare.localScale=V.one*glint*Mathf.Min(4,edge*.32f);
+            smoulder.position=deck.TransformPoint(new V(anchor.x,.22f,front-.09f));
+            smoulder.rotation=haze.rotation;smoulder.localScale=new V(edge*1.26f,.86f,1);
+            smoulder.gameObject.SetActive(core.gameObject.activeSelf);
             flash.localRotation=Q.Euler(0,0,t*990);
             tracer.gameObject.SetActive(kick>.61f && !title);
             droneRay.gameObject.SetActive(kick>.44f && G.Drone>0 && G.Hits%5==0 && !title);
-            core.localPosition=title?V.zero:new V(G.Center.X*Unit,G.Center.Y*Unit,.11f*glint);
-            core.localRotation=title?Q.Euler(-8,19,-8):Q.identity;
             bool gone=G.State==Phase.Clear || G.State==Phase.Complete || G.State==Phase.Draft;
             core.gameObject.SetActive(title||!gone);
             fins.gameObject.SetActive(!title && G.Boss);
             fins.localScale=V.one*(1+.036f*Mathf.Sin(t*2));
-            fins.localRotation=Q.Euler(0,0,linking?t*34:0);
-            plates.SetColor("_Tint",Color.Lerp(Art.Hex(palette[zone]),new Color(1.58f,1.36f,1.1f),glint*.62f));
+            fins.localRotation=Q.identity;
+            plates.SetColor("_Tint",Color.Lerp(Art.Hex(palette[zone]),new Color(1.58f,1.36f,1.1f),glint*.107f));
             double damage=title?0:Math.Max(0,(1-G.Hp/G.MaxHp)*G.Layers-G.Layer);
+            plates.SetFloat("_Breach",title?.67f:(float)damage);
             for(int i=0;i<25;i++)
             {
                 float loose=(i*13+5)%25/25f;
-                V p=origins[i]; float shift=loose<damage*.9f?.103f:0;
+                V p=origins[i]; float shift=loose<damage*.9f?.055f:0;
                 tiles[i].localPosition=p+new V(p.x*.028f,p.y*.028f,-1)*shift;
                 tiles[i].localRotation=Q.Euler(shift*48,shift*37,shift*18);
                 tiles[i].localScale=V.one*(.911f-shift*.92f);
             }
             mark.gameObject.SetActive(!linking && !gone && !title);
             other.gameObject.SetActive(!linking && !gone && G.Twin && !title);
-            mark.localPosition=PlanePoint(G.Mark);other.localPosition=PlanePoint(G.Other);
-            mark.localScale=other.localScale=V.one*Unit*G.AimRadius*(1+.043f*Mathf.Sin(7*t));
+            mark.position=At(G.Mark);other.position=At(G.Other);
+            markSize=Mathf.Clamp(unit*G.AimRadius,.34f,Mathf.Max(.73f,range*.106f));
+            mark.localScale=other.localScale=V.one*markSize*(1+.036f*Mathf.Sin(7*t));
             cache.gameObject.SetActive(!title && !gone && !linking && G.HasCache);
-            cache.GetComponent<Renderer>().sharedMaterial=G.Jackpot?Art.Paint("ff9458",true):Art.Paint();
-            cache.localPosition=PlanePoint(G.Cache);cache.localRotation=Q.Euler(0,Mathf.Sin(t*3)*17,Mathf.Cos(t*2)*9);
+            cache.GetComponent<Renderer>().sharedMaterial=G.Jackpot?Art.Paint("ff702b",true):Art.Paint();
+            cache.position=Prop(G.Cache);cache.rotation=neutral*Q.Euler(0,Mathf.Sin(t*3)*17,Mathf.Cos(t*2)*9);
+            float factor=Mathf.Min(range*.52f,5.1f)*PropScale;
+            cache.localScale=V.one*factor*82;
             for(int i=0;i<6;i++)
             {
                 bool visible=linking && i>=G.Links && i<G.LinkCount;
                 locks[i].gameObject.SetActive(visible);
                 if(!visible)continue;
-                locks[i].localPosition=PlanePoint(G.Lock(i));
-                locks[i].localScale=V.one*(i==G.Links?.72f:.49f);
-                locks[i].GetComponent<MeshRenderer>().sharedMaterial=i==G.Links?Art.Paint("ffffff",true):Art.Paint("487591");
+                locks[i].position=Prop(G.Lock(i));locks[i].rotation=neutral;
+                locks[i].localScale=V.one*factor*(i==G.Links?72:52);
+                locks[i].GetComponent<MeshRenderer>().sharedMaterial=i==G.Links?Art.Paint("ffffff",true):Art.Paint("74655c");
             }
             for(int i=0;i<hits.Length;i++)hits[i].age-=dt;
             foreach(var f in particles)
@@ -218,31 +333,41 @@ namespace Brassfall
                 var f=particles[cursor++%particles.Length];
                 f.item.position=at;
                 f.item.gameObject.SetActive(true);
-                f.age=f.life=R.Range(.36f,1.28f)*(big?1.6f:1);
-                f.vel=R.insideUnitSphere*(big?8:4)+V.up*(big?4:1)-deck.forward*2.1f;
+                f.age=f.life=R.Range(.55f,1.55f)*(big?2.5f:1);
+                f.vel=R.insideUnitSphere*(big?Mathf.Min(15,edge+3):4)+V.up*(big?4:1)-deck.forward*2.1f;
+                if(big && count>35)f.item.position+=(deck.right*R.Range(-.44f,.44f)+V.up*R.Range(-.39f,.39f))*edge;
                 bool spark=i%3==0;
-                f.size=spark?new V(.029f,.028f,.19f):V.one*R.Range(.045f,big?.39f:.13f);
-                f.item.GetComponent<Renderer>().sharedMaterial=spark?Art.Paint("ffc128",true):Art.Paint(i%2==0?"26374a":"9fb3be");
+                f.size=spark?new V(.029f,.028f,.19f):new V(1,.46f,.76f)*R.Range(.045f,big?Mathf.Min(.94f,.125f*edge):.16f);
+                f.item.GetComponent<Renderer>().sharedMaterial=spark?Art.Paint("ffc128",true):Art.Paint(i%2==0?"2d2a26":"64605a");
             }
         }
         void Number(V p,string message,Color color,int size)
         {
-            hits[ticker++%hits.Length]=new FloatText{at=p+deck.right*R.Range(-.7f,.7f)+V.up*.23f,text=message,color=color,size=size,age=.79f};
+            hits[ticker++%hits.Length]=new FloatText{at=p+deck.right*R.Range(-.27f,.27f)+V.up*.23f,text=message,color=color,size=size,age=.67f};
         }
         void Effects(Cue c,Point pos,double amount)
         {
             Sound(c);
-            V p=At(pos);
+            V p=c==Cue.Cache || c==Cue.Link || amount<0?Prop(pos):At(pos);
+            if(c==Cue.Miss)p=eye+lens.ScreenPointToRay(pointer).direction*28;
+            if(c==Cue.Open || c==Cue.Clear)foreach(var spot in impacts)spot.gameObject.SetActive(false);
             if(c==Cue.Shot || c==Cue.Bull || c==Cue.Miss || c==Cue.Cache)
             {
                 kick=1;shake=.4f;
-                RayFX(tracer,flash.position,p,.017f);
+                RayFX(tracer,flash.position,p,.008f);
                 RayFX(droneRay,p+V.up*6+deck.right*4,p,.04f);
                 if(c==Cue.Miss)return;
+                if((c==Cue.Bull || c==Cue.Shot) && amount>=0){
+                    var spot=impacts[scorch++%impacts.Length];
+                    spot.localPosition=new V((pos.X-G.Center.X)*4.56f/306f+R.Range(-.13f,.13f),(pos.Y-G.Center.Y)*4.56f/306f+R.Range(-.13f,.13f),-2.395f);
+                    spot.localScale=V.one*R.Range(.32f,.79f);
+                    spot.gameObject.SetActive(true);flashUV=new V(.5f+spot.localPosition.x/4.56f,.5f+spot.localPosition.y/4.56f);
+                }
+                glare.position=haze.position=p-deck.forward*.18f;
                 glint=.8f;impactTimer=.12f;critical=c==Cue.Bull;
                 Shatter(p,c==Cue.Cache?18:critical?8:3,false);
                 if(c==Cue.Cache)Number(p,"+$"+Fmt(amount),Mint,26);
-                else if(amount>0 && (G.Tempo<9 || G.Hits%3==0))Number(p,Fmt(amount),critical?Gold:Color.white,critical?29:20);
+                else if(amount>0 && (G.Tempo<8 || G.Hits%4==0))Number(p,Fmt(amount),critical?Gold:Color.white,critical?29:20);
                 else if(amount==0 && G.Hits%5==0)Number(p,"HIT MARK",Gold,20);
             }
             if(c==Cue.Strike){shake=1;Shatter(p,55,true);Number(p,"AIRSTRIKE",Mint,31);}

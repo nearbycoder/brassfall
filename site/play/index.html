@@ -3,25 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#101b24">
+<meta name="theme-color" content="#151513">
 <title>Play Brassfall</title>
-<link rel="icon" href="../icon.svg">
+<link rel="icon" href="../icon.svg?v=1.1.0">
 <style>
 @font-face{font-family:Anton;src:url(../fonts/Anton-Regular.ttf)}
 @font-face{font-family:Barlow;src:url(../fonts/Barlow-SemiBold.ttf)}
-*{box-sizing:border-box}body{margin:0;background:#101b24;font:18px Barlow,sans-serif;color:#f3f3ec}
+*{box-sizing:border-box}body{margin:0;background:#151513;font:18px Barlow,sans-serif;color:#f3ecda}
 body,canvas{width:100%;height:100%;position:absolute;inset:0;overflow:hidden;touch-action:none}
-canvas{outline:none}main{display:grid;position:fixed;inset:0;background:radial-gradient(ellipse at top,#243847,#101b24 70%);place-items:center;text-align:center}
+canvas{outline:none}main{display:grid;position:fixed;inset:0;background:radial-gradient(ellipse at top,#403931,#151513 70%);place-items:center;text-align:center}
 main[hidden]{display:none}h1{margin:10px 0 22px;font:clamp(48px,10vw,112px)/1.1 Anton,sans-serif}
-progress{width:min(76vw,396px);height:8px;appearance:none;accent-color:#ffbd20}
-progress::-webkit-progress-bar{background:#354651}progress::-webkit-progress-value{background:#ffbd20}
-a{color:#ffbd20}section{width:90%;max-width:680px}p{padding:0 12px;color:#c4d3d9}
+progress{width:min(76vw,396px);height:8px;appearance:none;accent-color:#ff993b}
+progress::-webkit-progress-bar{background:#423d36}progress::-webkit-progress-value{background:#ff993b}
+a{color:#ff993b}section{width:90%;max-width:680px}p{padding:0 12px;color:#c4beb4}
 </style>
 </head>
 <body>
 <canvas id="game" tabindex="-1" aria-label="Brassfall game"></canvas>
-<main><section><img src="../icon.svg" width="64" height="64" alt=""><h1>BRASSFALL</h1>
-<progress value="0" max="1"></progress><p>Loading the range…</p><a href="../#downloads">Back to downloads</a></section></main>
+<main><section><img src="../icon.svg?v=1.1.0" width="64" height="64" alt=""><h1><img src="../media/wordmark.png" style="width:min(75vw,440px);vertical-align:middle" alt="Brassfall"></h1>
+<progress value="0" max="1"></progress><p>Loading the foundry…</p><a href="../#downloads">Back to downloads</a></section></main>
 <script>
 const canvas=document.querySelector('canvas'),overlay=document.querySelector('main'),bar=document.querySelector('progress');
 const script=document.createElement('script');
@@ -31,11 +31,11 @@ function offline(error){
   bar.hidden=true;
   document.querySelector('p').textContent='Could not load the range. Try a browser with WebGL 2 support or download a build.';
 }
-script.src='Build/Web.loader.js';
+script.src='Build/Web.loader.js?v=1.1.0';
 script.onerror=offline;
 script.onload=()=>createUnityInstance(canvas,{
-  dataUrl:'Build/Web.data',frameworkUrl:'Build/Web.framework.js',codeUrl:'Build/Web.wasm',
-  companyName:'Nearbycoder',productName:'Brassfall',productVersion:'1.0.0',
+  dataUrl:'Build/Web.data?v=1.1.0',frameworkUrl:'Build/Web.framework.js?v=1.1.0',codeUrl:'Build/Web.wasm?v=1.1.0',
+  companyName:'Nearbycoder',productName:'Brassfall',productVersion:'1.1.0',
   devicePixelRatio:Math.min(1.5,window.devicePixelRatio||1)
 },p=>{bar.value=p}).then(()=>{
   overlay.hidden=true;canvas.focus();

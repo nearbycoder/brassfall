@@ -15,7 +15,7 @@ function choose(i) {
   byId('weapon').textContent = name;
   byId('kind').textContent = kind;
   byId('description').textContent = description;
-  byId('model').src = 'media/item'+i+'.webp';
+  byId('model').src = 'media/item'+i+'.webp?v=1.1.0';
   byId('model').alt = name+' in-game model';
   Array.from(lineup.children).forEach((button,j) => button.setAttribute('aria-pressed',String(i===j)));
 }
@@ -29,17 +29,30 @@ guns.forEach(([name],i) => {
 });
 choose(2);
 const slides=[
-  [1,'Pine Ridge'],[6,'Dust Basin'],[14,'Cold Snap'],
+  [1,'Pine Ridge'],[6,'Dust Basin'],[10,'Dust Basin'],[14,'Cold Snap'],
   [17,'Night Watch'],[21,'Afterburn'],[30,'Dead Signal']
 ];
+const cores=document.querySelector('.cores');
+slides.forEach(([stage,place],i)=>{
+  const button=document.createElement('button');
+  button.textContent=pad(stage);
+  button.setAttribute('aria-label','Core '+stage+' at '+place);
+  button.onclick=()=>step(i-current);
+  cores.append(button);
+});
 let current=0;
 function step(by) {
   current=(current+by+slides.length)%slides.length;
   const [stage,place]=slides[current];
-  byId('scene').src='media/stage'+pad(stage)+'.webp';
+  byId('scene').src='media/stage'+pad(stage)+'.webp?v=1.1.0';
   byId('scene').alt='First-person gameplay at '+place+', stage '+stage;
   byId('position').textContent=pad(current+1)+' / '+pad(slides.length);
   byId('caption').textContent=place;
+  const n=stage-1;
+  const meters=(2.1+.54*n+.025*n*n).toFixed(1);
+  byId('height').textContent='Core '+pad(stage)+'  /  '+meters+' m';
+  Array.from(cores.children).forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)));
 }
+step(0);
 document.querySelector('.next').onclick=()=>step(1);
 document.querySelector('.prev').onclick=()=>step(-1);

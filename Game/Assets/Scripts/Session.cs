@@ -49,8 +49,9 @@ namespace Brassfall
         void SetRecord(Record r)
         {
             record=r;G.OnCue=Effects;
-            yaw=pitch=spin=kick=glint=aim=0;distance=11.8f;
+            yaw=pitch=spin=kick=glint=aim=0;distance=1f;
             Array.Clear(hits,0,hits.Length);
+            foreach(var spot in impacts)spot.gameObject.SetActive(false);
             foreach(var f in particles){f.age=0;f.item.gameObject.SetActive(false);}
         }
         void SaveRun()
@@ -163,14 +164,14 @@ namespace Brassfall
                     pointer=new V(Screen.width*.5f,Screen.height*.5f);
                     float s=sensitivity*(zoom?.66f:1);
                     yaw=Mathf.Clamp(yaw+Input.GetAxisRaw("Mouse X")*s,-54,54);
-                    pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*s,-37,37);
+                    pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*s,Mathf.Max(-64,rise-87),67);
                     if(Input.GetKeyDown(KeyCode.F))yaw=pitch=0;
                 }
                 if(Input.GetKeyDown(KeyCode.R))record.Command(11);
                 for(int i=0;i<6;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))record.Command(12+i);
                 if(Input.GetKeyDown(KeyCode.Space))drive=true;
                 spin-=horizontal*dt*37;
-                distance=Mathf.Clamp(distance-forward*dt*4,10.8f,15.9f);
+                distance=Mathf.Clamp(distance-forward*dt*.54f,.48f,2.25f);
                 bob+=dt*(Mathf.Abs(horizontal)+Mathf.Abs(forward))*11;
                 aim=Mathf.MoveTowards(aim,zoom && !Direct?1:0,dt*7);
                 DrawView(dt);

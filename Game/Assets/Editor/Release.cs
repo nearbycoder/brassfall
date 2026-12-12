@@ -15,7 +15,7 @@ public static class Release
     {
         PlayerSettings.companyName="Nearbycoder";
         PlayerSettings.productName="Brassfall";
-        PlayerSettings.bundleVersion="1.0.0";
+        PlayerSettings.bundleVersion="1.1.0";
         PlayerSettings.SplashScreen.show=false;
         PlayerSettings.SplashScreen.showUnityLogo=false;
         PlayerSettings.defaultScreenWidth=1440;
@@ -35,8 +35,8 @@ public static class Release
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
         PlayerSettings.Android.minSdkVersion=AndroidSdkVersions.AndroidApiLevel26;
-        PlayerSettings.Android.bundleVersionCode=1;
-        PlayerSettings.iOS.buildNumber="1";
+        PlayerSettings.Android.bundleVersionCode=2;
+        PlayerSettings.iOS.buildNumber="2";
         PlayerSettings.iOS.targetOSVersionString="15.0";
         PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Disabled;
         PlayerSettings.WebGL.dataCaching=true;

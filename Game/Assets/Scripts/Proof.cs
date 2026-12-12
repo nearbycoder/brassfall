@@ -9,13 +9,16 @@ namespace Brassfall
     // Included only in a local QA build. All level transitions use ordinary recorded inputs.
     public partial class Session
     {
-        bool proof,clean;
+        bool proof,clean,verifyDirect;
+        int projected,occluded,missed;
         string folder;
         void StartProof()
         {
             folder=Environment.GetEnvironmentVariable("BRASS_PROOF");
             if(string.IsNullOrEmpty(folder))return;
             proof=true;Application.runInBackground=true; audioOn=false;
+            verifyDirect=Environment.GetEnvironmentVariable("BRASS_DIRECT")=="1";
+            pointMode=verifyDirect;
             SetRecord(new Record());hasSave=false;
             StartCoroutine(Captures());
         }
@@ -27,12 +30,13 @@ namespace Brassfall
         }
         IEnumerator Captures()
         {
+            if(verifyDirect){Show(Page.Play);yield return VerifyTouch();yield break;}
             for(int i=0;i<14;i++)yield return null;
             yield return Shot("title");
             clean=true;SetGun(2,true);
             arm.localPosition=new V(.435f,-.16f,.73f);
             arm.localRotation=Quaternion.Euler(-17,-61,-10);
-            lens.transform.rotation=Quaternion.Euler(-5,-17,0);
+            lens.transform.rotation=Quaternion.Euler(-12,-16,0);
             yield return Shot("hero");
             arm.localPosition=new V(.52f,-.11f,.795f);
             arm.localRotation=Quaternion.Euler(-22,-60,-8);
@@ -41,7 +45,7 @@ namespace Brassfall
             for(int i=0;i<6;i++)
             {
                 SetGun(i,true);clean=true;
-                lens.clearFlags=CameraClearFlags.SolidColor;lens.backgroundColor=Art.Hex("14212b");lens.cullingMask=0;
+                lens.clearFlags=CameraClearFlags.SolidColor;lens.backgroundColor=Art.Hex("191a18");lens.cullingMask=0;
                 arm.localPosition=new V(0,-.006f,i==0?.65f:1.06f);
                 arm.localRotation=Quaternion.Euler(-8,-79,-6);
                 arm.localPosition+=new V(i==0?.14f:.18f,0,0);
@@ -70,22 +74,23 @@ namespace Brassfall
                         foreach(int j in new[]{0,1,3,5,4,2,6,7})while(record.Command(j)){}
                     var p=G.State==Phase.Interlock?G.Lock(G.Links):G.Mark;
                     bool show=G.RoundTicks>110 && G.Level!=lastLevel && G.State==Phase.Active && G.Rest==0 && G.Reload==0;
-                    bool look=show || G.Ticks%23==0;
-                    if(G.RoundTicks<155)DrawView(1f/30);
-                    if(look)
-                    {
-                        spin=G.Level==1?0:(G.Level*11)%90;
-                        DrawView(.05f);
-                        V dir=deck.InverseTransformDirection(At(p)-lens.transform.position);
-                        yaw=Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg;
-                        pitch=-Mathf.Atan2(dir.y,new Vector2(dir.x,dir.z).magnitude)*Mathf.Rad2Deg+Mathf.Atan2(.95f,distance-2.55f)*Mathf.Rad2Deg;
-                        DrawView(.06f);pointer=new V(Screen.width/2,Screen.height/2);
-                        p=Sight(pointer);
-                    }
+                    spin=G.Level==1?0:(G.Level*11)%90;
+                    DrawView(1f/30);
+                    V dir=deck.InverseTransformDirection((G.State==Phase.Interlock?Prop(p):At(p))-lens.transform.position);
+                    yaw=Mathf.Clamp(Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg-heading,-54,54);
+                    pitch=Mathf.Clamp(-Mathf.Atan2(dir.y,new Vector2(dir.x,dir.z).magnitude)*Mathf.Rad2Deg+rise,Mathf.Max(-64,rise-87),67);
+                    DrawView(0);pointer=new V(Screen.width/2,Screen.height/2);
+                    p=Sight(pointer);
+                    projected++;
                     record.Tick(p.X,p.Y,true,true);
                     if(show && kick==1 && Live)
                     {
                         lastLevel=G.Level;DrawView(.012f);
+                        if(G.Level==1||G.Level==10||G.Level==20||G.Level==30){
+                            float px=pitch,py=yaw;pitch=yaw=0;
+                            DrawView(0);yield return Shot("size"+G.Level);
+                            pitch=px;yaw=py;DrawView(0);
+                        }
                         yield return Shot("stage"+G.Level.ToString("00"));
                         if(!shopShot){page=Page.Workshop;yield return Shot("shop");page=Page.Play;shopShot=true;}
                     }
@@ -96,9 +101,49 @@ namespace Brassfall
                 }
                 DrawView(.22f);yield return null;
             }
-            Debug.Log("PROOF COMPLETE "+G.Ticks+" ticks "+G.Shots+" shots");
+            Debug.Log("PROOF COMPLETE "+G.Ticks+" ticks "+G.Shots+" shots "+projected+" projections");
             yield return Shot("complete");
             Application.Quit();
+        }
+        IEnumerator VerifyTouch()
+        {
+            // No direct injection of simulated aim. Project visible geometry and raycast back.
+            int last=0;
+            while(G.State!=Phase.Complete)
+            {
+                if(G.State==Phase.Clear)
+                {
+                    Advance(0);if(G.State==Phase.Draft)Advance(0);
+                }
+                for(int i=0;i<120 && Live;i++)
+                {
+                    if(G.Ticks>120000){Debug.LogError("Touch bot stalled");Application.Quit(6);yield break;}
+                    if(G.Ticks%180==0 || G.RoundTicks==0)
+                        foreach(int j in new[]{0,1,3,5,4,2,6,7})while(record.Command(j)){}
+                    bool link=G.State==Phase.Interlock;
+                    spin=G.Ticks*.55f;
+                    distance=G.Ticks%240<120?.48f:2.25f;
+                    DrawView(1f/30);
+                    pointer=lens.WorldToScreenPoint(link?locks[G.Links].position:mark.position);
+                    float x=pointer.x/Screen.width,y=pointer.y/Screen.height;
+                    bool blocked=pointer.z<0 || x<0 || x>1 || y<0 || y>1 ||
+                        (x>.79f && (y<.19f || y>.86f)) || x<.21f && y<.19f ||
+                        (x<.16f && y>.19f && y<.45f) ||
+                        (Mathf.Abs(x-.5f)<.24f && (y>.896f || y<.12f));
+                    if(blocked && ++occluded<12)Debug.LogWarning("Occluded "+G.Level+" @ "+x+" "+y);
+                    Point hit=Sight(pointer);projected++;
+                    var ideal=link?G.Lock(G.Links):G.Mark;
+                    if(!ideal.Near(hit.X,hit.Y,1) && !(G.HasCache && G.Cache.Near(hit.X,hit.Y,1)))missed++;
+                    record.Tick(hit.X,hit.Y,!blocked,true);
+                    if(last!=G.Level && G.RoundTicks>=60)
+                    {
+                        last=G.Level;if(G.Level%10==0 || G.Level==1)yield return Shot("touch"+G.Level);
+                    }
+                }
+                yield return null;
+            }
+            Debug.Log("DIRECT COMPLETE "+G.Ticks+" checks "+projected+" blocked "+occluded+" missed "+missed);
+            Application.Quit(occluded+missed==0?0:3);
         }
         void CaptureTick(){}
     }
