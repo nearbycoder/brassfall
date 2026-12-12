@@ -5,7 +5,7 @@ namespace Brassfall
 {
     public partial class Session
     {
-        enum GrainKind { Spark, Chip, Ember, Smoke }
+        enum GrainKind { Spark, Chip, Ember, Smoke, Pulse }
         struct Grain
         {
             public V pos,vel;
@@ -62,6 +62,7 @@ namespace Brassfall
                     grains[i]=grains[--grainCount];
                     continue;
                 }
+                if(g.kind==GrainKind.Pulse)continue;
                 if(g.kind==GrainKind.Smoke){
                     g.vel*=1/(1+dt*1.7f);
                     g.vel.y+=dt*1.46f;
@@ -106,6 +107,13 @@ namespace Brassfall
                 Emit(GrainKind.Smoke,at+normal*.12f,rise*size,Pick(.62f,1.14f)*size,Pick(.56f,1.5f),smoke);
             }
         }
+        int pulseTick=-99;
+        void CriticalWave(V at)
+        {
+            if(particleAmount<=0 || !flashes || !motion || G.Ticks-pulseTick<6)return;
+            pulseTick=G.Ticks;
+            Emit(GrainKind.Pulse,at-inward*.026f,-inward,Mathf.Max(.91f,ThrowScale*1.26f),.27f,HitInk);
+        }
         void DrawGrain(ref Grain g,V view)
         {
             float age=g.time/g.life;
@@ -114,6 +122,12 @@ namespace Brassfall
             var tint=g.tint;
             tint.a*=Mathf.Clamp01((1-age)*3)*Mathf.Clamp01((d2-.19f)*.43f);
 
+            if(g.kind==GrainKind.Pulse){
+                float radius=g.width*(.11f+Mathf.Sqrt(age));
+                tint.a*=(1-age);
+                batch.Quad(g.pos,V.Cross(g.vel,V.up)*radius,V.up*radius,tint,4);
+                return;
+            }
             if(g.kind==GrainKind.Smoke){
                 float a=g.spin+age*(g.spin-3)*.42f;
                 float size=Mathf.Min(g.width*(.42f+age),Mathf.Sqrt(d2)*.21f);

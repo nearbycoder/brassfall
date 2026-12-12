@@ -51,6 +51,12 @@ Shader "Brassfall/Spall" {
      opacity*=r*r*smoothstep(.19,.74,grit*.62+swirl*.59);
      color*=.61+swirl*.75;
     }
+    else if(shape<4.5){
+     half ring=abs(length(q)-.83);
+     half gap=saturate(9*abs(q.x*q.y)-.21);
+     half power=saturate(1-ring*42)+.31*saturate(1-ring*11);
+     return half4(color*opacity*gap*power,0);
+    }
     return half4(color*opacity,opacity);
    }
    ENDCG

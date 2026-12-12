@@ -57,7 +57,7 @@ namespace Brassfall
         }
         void SetRecord(Record r)
         {
-            grainCount=0;record=r;G.OnCue=Effects;
+            grainCount=0;pulseTick=-99;record=r;G.OnCue=Effects;
             spawnLevel=0;dropTick=-1;kick=glint=aim=0;notice=null;stampUntil=0;supportTime=0;
             Array.Clear(hits,0,hits.Length);ticker=0;strikeTick=faultTick=-1;
             foreach(var spot in impacts)spot.gameObject.SetActive(false);
