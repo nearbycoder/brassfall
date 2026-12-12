@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Brassfall — Break the core</title>
-<meta name="description" content="A free, open-source incremental FPS across six mountain ranges. Hunt bullseyes, earn upgrades and bring down 30 armored cores.">
-<meta name="theme-color" content="#0d171e">
-<meta property="og:image" content="https://nearbycoder.github.io/brassfall/media/stage06.webp">
-<link rel="icon" href="icon.svg">
+<meta name="description" content="A free, open-source incremental FPS across six industrial yards. Hunt bullseyes, earn upgrades and bring down 30 armored cores.">
+<meta name="theme-color" content="#11110f">
+<meta property="og:image" content="https://nearbycoder.github.io/brassfall/media/stage06.webp?v=1.1.0">
+<link rel="icon" href="icon.svg?v=1.1.0">
 <link rel="preload" as="font" type="font/ttf" href="fonts/Anton-Regular.ttf" crossorigin>
-<link rel="stylesheet" href="style.css">
-<script src="site.js" defer></script>
+<link rel="stylesheet" href="style.css?v=1.1.0">
+<script src="site.js?v=1.1.0" defer></script>
 </head>
 <body>
 <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -20,16 +20,16 @@
  <symbol id="out" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.3" d="M5 19 19 5M5 5h14v14"/></symbol>
 </svg>
 <header><nav class="wrap">
- <a class="brand" href="#top"><img src="icon.svg" width="43" height="43" alt="">Brassfall</a>
+ <a class="brand" href="#top"><img src="icon.svg?v=1.1.0" width="43" height="43" alt="">Brassfall</a>
  <div class="navlinks"><a href="#range">Gameplay</a><a href="#armory">Armory</a><a href="#downloads">Downloads</a></div>
  <a class="git" href="https://github.com/nearbycoder/brassfall">GitHub <svg><use href="#out"/></svg></a>
 </nav></header>
 <main id="top">
 <section class="hero">
  <div class="wrap intro">
-  <div class="eyebrow"><i></i> Incremental FPS</div>
-  <h1>Brassfall</h1>
-  <p>One cube. Six guns. Thirty stages.<br>Chase the bullseye and turn every hit into firepower.</p>
+  <div class="eyebrow"><i></i> Incremental FPS &nbsp; / &nbsp; Foundry update</div>
+  <h1><img src="media/wordmark.png" alt="Brassfall"></h1>
+  <p>Thirty cores stand between you and Dead Signal. Hit the moving rings, earn six guns and tear through the armor.</p>
   <div class="actions"><a class="cta primary" href="play/"><svg><use href="#play"/></svg> Play now</a>
   <a class="cta" href="#downloads"><svg><use href="#down"/></svg> Download</a></div>
   <div class="micro"><b></b> Free &amp; open source <span>/</span> No account required</div>
@@ -40,11 +40,11 @@
  <div class="copy">
   <div class="eyebrow"><i></i> Gameplay</div>
   <h2>Crack the <br>armor<span>.</span></h2>
-  <p>Track the moving rings to build a streak. Shoot down a supply drone for a refill or hold out for the orange one and call in an airstrike.</p>
-  <p>Each layer ends with a lock sequence. Clear it, spend your credits and find out what’s inside the next core.</p>
-  <div class="pager"><button class="prev" aria-label="Previous screenshot"><svg><use href="#arrow"/></svg></button><button class="next" aria-label="Next screenshot"><svg><use href="#arrow"/></svg></button><span id="position" aria-live="polite">01 / 06</span></div>
+  <p>The first cube stands 2.1 meters tall. By the last yard, you’re looking up at 38.8 meters of scorched steel.</p>
+  <p>Keep a streak alive as the target jumps. Blast supply drones for a refill, crack the locks and spend your credits before the next layer drops.</p>
+  <div class="pager"><button class="prev" aria-label="Previous screenshot"><svg><use href="#arrow"/></svg></button><button class="next" aria-label="Next screenshot"><svg><use href="#arrow"/></svg></button><span id="position" aria-live="polite">01 / 07</span></div>
  </div>
- <figure><img id="scene" src="media/stage01.webp" alt="The Rook firing at a bullseye on the first core" width="1600" height="900"><figcaption><b></b><span id="caption">Pine Ridge</span><em>In-game capture</em></figcaption></figure>
+ <figure><img id="scene" src="media/stage01.webp?v=1.1.0" alt="The Rook firing at a bullseye on the first core" width="1600" height="900"><figcaption><b></b><span id="caption">Pine Ridge</span><em id="height">Core 01 &nbsp; / &nbsp; 2.1 m</em></figcaption><div class="cores" role="group" aria-label="Compare core heights"></div></figure>
 </section>
 <section class="armory" id="armory"><div class="wrap section">
  <div class="eyebrow"><i></i> Armory</div>
@@ -52,22 +52,22 @@
  <div class="lineup" aria-label="Select a weapon"></div>
  <div class="display">
   <div aria-live="polite"><div class="eyebrow" id="unlock">Stage 06</div><h3 id="weapon">Harrier</h3><strong id="kind">Assault rifle</strong><p id="description">A steady all-rounder for tracking a moving target through a long streak.</p></div>
-  <img loading="lazy" id="model" src="media/item2.webp" width="1600" height="900" alt="Harrier in-game model">
+  <img loading="lazy" id="model" src="media/item2.webp?v=1.1.0" width="1600" height="900" alt="Harrier in-game model">
  </div>
 </div></section>
 <section class="wrap section downloads" id="downloads">
- <div class="eyebrow"><i></i> Free download &nbsp; / &nbsp; v1.0.0</div>
+ <div class="eyebrow"><i></i> Free download &nbsp; / &nbsp; v1.1.0</div>
  <div class="split"><h2>Take it offline<span>.</span></h2><a class="cta primary" href="play/"><svg><use href="#play"/></svg> Play in browser</a></div>
  <div class="builds">
-  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.0.0/Brassfall-Windows.zip">Windows<small>x64 &nbsp; / &nbsp; ZIP</small><svg><use href="#down"/></svg></a>
-  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.0.0/Brassfall-Mac.zip">macOS<small>Universal &nbsp; / &nbsp; ZIP</small><svg><use href="#down"/></svg></a>
-  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.0.0/Brassfall-Linux.tar.gz">Linux<small>x64 &nbsp; / &nbsp; TAR.GZ</small><svg><use href="#down"/></svg></a>
-  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.0.0/Brassfall-Android.apk">Android<small>ARM64 &nbsp; / &nbsp; APK</small><svg><use href="#down"/></svg></a>
-  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.0.0/Brassfall-iOS-Simulator.zip">iOS Simulator<small>Apple silicon &nbsp; / &nbsp; ZIP</small><svg><use href="#down"/></svg></a>
+  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.1.0/Brassfall-Windows.zip">Windows<small>x64 &nbsp; / &nbsp; ZIP</small><svg><use href="#down"/></svg></a>
+  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.1.0/Brassfall-Mac.zip">macOS<small>Universal &nbsp; / &nbsp; ZIP</small><svg><use href="#down"/></svg></a>
+  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.1.0/Brassfall-Linux.tar.gz">Linux<small>x64 &nbsp; / &nbsp; TAR.GZ</small><svg><use href="#down"/></svg></a>
+  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.1.0/Brassfall-Android.apk">Android<small>ARM64 &nbsp; / &nbsp; APK</small><svg><use href="#down"/></svg></a>
+  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.1.0/Brassfall-iOS-Simulator.zip">iOS Simulator<small>Apple silicon &nbsp; / &nbsp; ZIP</small><svg><use href="#down"/></svg></a>
  </div>
  <p class="note">On iPhone or iPad, <a href="play/">play in Safari</a> in landscape. The simulator download is for Xcode on a Mac. The Mac app is signed and has not been notarized.</p>
 </section>
 </main>
-<footer><div class="wrap"><a class="brand" href="#top"><img loading="lazy" src="icon.svg" alt="" width="39" height="39">Brassfall</a><span>Made by <a href="https://github.com/nearbycoder">nearbycoder</a></span><a href="https://github.com/nearbycoder/brassfall">Source code <svg><use href="#out"/></svg></a></div></footer>
+<footer><div class="wrap"><a class="brand" href="#top"><img loading="lazy" src="icon.svg?v=1.1.0" alt="" width="39" height="39">Brassfall</a><span>Made by <a href="https://github.com/nearbycoder">nearbycoder</a></span><a href="https://github.com/nearbycoder/brassfall">Source code <svg><use href="#out"/></svg></a></div></footer>
 </body>
 </html>
