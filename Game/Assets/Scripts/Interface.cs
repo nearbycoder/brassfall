@@ -748,6 +748,13 @@ namespace Brassfall
             Stamp(mid+205,145,144,40,done?"30 OF 30":"CORE   "+G.Level.ToString("00"),Teal);
             Txt(x,176,663,87,done?"YARD CLEARED":"CORE DOWN",66,Paper,titleFont);
             Route(x+2,276,G.Level);
+            if(G.InkTier>InkAt(G.Stamps-G.RoundStamps)){
+                if(!done){
+                    Print(ribbon,mid+42,191,303,51,Metal);
+                    Box(mid+49,200,5,31,Art.Hex(hues[G.InkTier]));
+                    Center(mid+197,191,276,50,"INK FILED    /    "+inks[G.InkTier+1].ToUpper(),18,Art.Hex(hues[G.InkTier]));
+                }
+            }
             int unlock=Array.IndexOf(Issue,G.Level+1);
             string next=G.Level==30?"DEAD SIGNAL SILENCED":unlock>0?"NEXT    /    "+Guns[unlock].ToUpper()+"   +   "+Modes[unlock]:"NEXT    /    "+Zones[G.Level/5].ToUpper()+"   "+(G.Level+1).ToString("00");
             Right(mid+349,259,397,47,next,18,Gold);
@@ -794,14 +801,21 @@ namespace Brassfall
             bool earned=G.Ticks<stampUntil;
             int slot=earned?stampSlot:!G.Stamped(0)?0:!G.Stamped(1)?1:2;
             if(!earned && G.Stamped(slot))return;
+            bool unlocked=earned && G.InkTier>InkAt(G.Stamps-1);
             int left=stampUntil-G.Ticks;
             float x=w-inset-180+(motion && earned?Mathf.Pow(Mathf.Max(0,left-74)/9f,2)*35:0);
             float y=Buttons?158:131;
-            Print(ribbon,x-6,y,191,52,earned?Teal:Shade);
+            Print(ribbon,x-6,y,191,52,unlocked?Art.Hex(hues[G.InkTier]):earned?Teal:Shade);
             Color text=earned?Ink:Ivory;
             Txt(x+6,y+1,171,24,earned?"STAMP  +1    /    "+G.Stamps+" OF 90":"ORDER  0"+(slot+1)+"   /   "+G.Progress(slot)+" OF "+G.OrderTarget(slot),15,earned?Ink:Teal);
-            Txt(x+6,y+20,171,27,G.OrderName(slot).ToUpper(),17,text);
+            Txt(x+6,y+20,171,27,unlocked?"INK  /  "+inks[G.InkTier+1].ToUpper():G.OrderName(slot).ToUpper(),17,text);
             if(earned)Box(x,y+46,176f*left/83f,2,Ink);
+            if(unlocked && motion && hitSparks && showNumbers && left>68){
+                var before=GUI.matrix;
+                GUI.matrix*=Matrix4x4.Translate(new V(x+13,y+28));
+                Splinters((83-left)/15f,1,2);
+                GUI.matrix=before;
+            }
         }
         void WorkOrders(float x)
         {
