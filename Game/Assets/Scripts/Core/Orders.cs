@@ -35,7 +35,7 @@ namespace Brassfall
         public int OrderTarget(int i)
         {
             if(i==0)return 10+Zone*8+(Boss?10:0);
-            if(i==2)return Boss?3:Zone>=2?2:1;
+            if(i==2)return Boss?4:Level==1?1:Zone<2?2:3;
             switch(Level%5){
                 case 2:return 3+Zone;
                 case 3:return 2+Zone/2;

@@ -9,3 +9,7 @@ if [[ "${1:-}" == --perks ]]; then
     "$M/bin/mono" "$M/lib/mono/4.5/csc.exe" -nologo -optimize+ -out:Local/Perks.exe Game/Assets/Scripts/Core/*.cs Tools/Perks.cs
     "$M/bin/mono" Local/Perks.exe
 fi
+if [[ "${1:-}" == --orders ]]; then
+    "$M/bin/mono" "$M/lib/mono/4.5/csc.exe" -nologo -optimize+ -out:Local/Orders.exe Game/Assets/Scripts/Core/*.cs Tools/Orders.cs
+    "$M/bin/mono" Local/Orders.exe
+fi
