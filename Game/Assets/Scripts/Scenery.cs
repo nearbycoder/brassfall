@@ -294,6 +294,26 @@ namespace Brassfall
                     g.Beam(p+V.up*2,p+side*2+V.up*2,.21f,"625331");
                     g.Beam(p+V.up*(k%2==0?0:2),p+side*2+V.up*(k%2==0?2:0),.18f,"554735");
                 }
+                // Glazed crane cab, railing, pulley block and striped traveling hook.
+                V cab=crane+side*2.85f-V.up*.8f;
+                g.Box(cab,new V(2.74f,2.44f,2.33f),"795839",a);
+                g.Box(cab+V.up*1.24f,new V(3.22f,.17f,2.57f),"252423",a);
+                for(int pane=-1;pane<=1;pane++){
+                    V window=cab+side*pane*.82f-d*1.18f+V.up*.29f;
+                    g.Box(window,new V(.7f,1.19f,.12f),"202426",a);
+                    lamps.Box(window+V.up*.39f-d*.071f,new V(.61f,.18f,.035f),"d69a48",a);
+                }
+                for(int k=-4;k<=9;k++){
+                    V railing=crane+side*2*k-d*.54f;
+                    g.Beam(railing,railing+V.up, .061f,"976638");
+                    g.Beam(railing+V.up,railing+side*2+V.up,.067f,"976638");
+                }
+                V trolley=crane+side*16.5f;
+                g.Box(trolley,new V(2.45f,1.04f,1.77f),"936343",a);
+                for(int k=0;k<5;k++)
+                    g.Box(trolley+side*(k-2)*.34f-V.up*10-d*.57f,new V(.16f,.65f,.09f),"dea345",a,-22);
+                g.Beam(trolley-V.up*10,trolley-V.up*11.4f,.22f,"584735");
+                g.Beam(trolley-V.up*11.4f,trolley-V.up*11.1f+side*.54f,.22f,"584735");
                 g.Box(crane-side*8.2f,new V(4.22f,3.66f,4.4f),"353630",a);
                 for(int k=0;k<2;k++)g.Beam(crane+side*(16+k),crane+side*(16+k)-V.up*10,.075f,"222425");
                 g.Box(crane+side*16.5f-V.up*10,new V(2,.84f,1),"353536",a);
@@ -346,6 +366,17 @@ namespace Brassfall
             }
             steel.Box(back-d*.82f+V.up*6.9f,new V(10,.54f,1.16f),"20211e",a);
             lamps.Box(back-d*1.04f+V.up*6.56f,new V(7.2f,.07f,.3f),"fcd490",a);
+            // A caged service ladder and lit projecting direction boards at every entrance.
+            for(int sign=-1;sign<=1;sign+=2){
+                V post=back+side*(4.05f*sign)-d*.89f;
+                steel.Box(post+V.up*8.08f,new V(1.51f,1.86f,.51f),"252825",a);
+                for(int row=0;row<3;row++){
+                    V arrow=post+V.up*(7.54f+.49f*row)-d*.3f;
+                    lamps.Box(arrow,new V(.82f,.208f,.07f),accent,a,-sign*32);
+                }
+                steel.Beam(back+side*(5.55f+.36f*sign)-d*.84f,back+side*(5.55f+.36f*sign)-d*.84f+V.up*8.7f,.118f,accent);
+            }
+            for(int i=0;i<20;i++)steel.Box(back+side*5.55f-d*.89f+V.up*(.42f*i+.46f),new V(.72f,.068f,.096f),"8f785a",a);
             // Numerals are built from seven strips so the paint takes the same grime as the door.
             int mask=new[]{6,91,79,102}[id];
             for(int j=0;j<7;j++)
