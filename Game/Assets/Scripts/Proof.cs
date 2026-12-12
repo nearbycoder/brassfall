@@ -460,7 +460,8 @@ namespace Brassfall
                     DrawView(0);yield return Shot("core"+G.Level+"-"+t);
                     if(G.Level==19 && t==305){
                         motion=false;hitStyle=1;yield return Shot("compact");
-                        hitStyle=0;motion=true;page=Page.Settings;tab=5;opened=0;
+                        hitStyle=2;hitScale=1.35f;yield return Shot("large");
+                        hitStyle=0;hitScale=1;motion=true;page=Page.Settings;tab=5;opened=0;
                         yield return Shot("damage");page=Page.Play;tab=0;
                     }
                 }

@@ -114,6 +114,7 @@ namespace Brassfall
             bool compact=hitStyle==1;
             size=hitScale*(compact?.74f:size);
             var tint=h.tint;tint.a=Mathf.Clamp01((1-u)*3);
+            if(compact && h.tag!=null && h.damage>0 && !h.special && h.count>1)h.tag="x"+h.count;
             var old=GUI.matrix;
             GUI.matrix*=Matrix4x4.TRS(new V(x,y),Quaternion.Euler(0,0,motion && !compact?sign*9*(1-u):0),V.one*size);
             if(h.marked && !compact && hitSparks && motion && particleAmount>0 && u<.45f){
@@ -122,7 +123,7 @@ namespace Brassfall
             }
             int pixels=h.damage>0?(h.special?48:h.marked?39:30):h.size;
             Color ink=new Color(.074f,.036f,.022f,tint.a);
-            Color fire=Art.Hex(shadows[InkIndex]);fire.a=tint.a;
+            Color fire=shadows[InkIndex];fire.a=tint.a;
             float height=pixels*1.5f;
             void Label(float dx,float dy,Color color)=>Center(dx,dy-height*.5f,275,height,h.text,pixels,color,titleFont);
             Label(-2,-2,ink);Label(2,-2,ink);Label(-2,3,ink);Label(2,3,ink);
@@ -133,6 +134,12 @@ namespace Brassfall
                 face.a=tint.a;tint=face;
             }
             if(hitTags && h.tag!=null){
+                // A crisp backing keeps small labels legible in snow, over a flare and against the sun.
+                if(!h.special){
+                    float span=Mathf.Max(49,10+h.tag.Length*9);
+                    Color paper=ink;paper.a*=.76f;
+                    Box(-span*.5f,-height*.5f-14,span,20,paper);
+                }
                 if(h.special){
                     var back=ink;back.a*=.91f;
                     Print(ribbon,-69,-height*.5f-16,140,25,back);
@@ -174,6 +181,7 @@ namespace Brassfall
                 if(Mathf.Abs(tx-cx)<radius+34 && !hit.finish)
                     tx=Mathf.Clamp(cx+sign*(radius+34),inset+radius,w-inset-radius);
                 var area=new Rect(tx-radius,ty-half,2*radius,2*half);
+                if(!hit.finish && (area.y<194 && area.xMax>w-inset-187 || area.y<233 && area.x<inset+162))continue;
                 bool clear=hit.finish || !area.Overlaps(new Rect(cx-30,cy-30,60,60));
                 for(int i=0;i<occupiedCount && clear;i++)if(area.Overlaps(occupied[i]))clear=false;
                 if(clear){occupied[occupiedCount++]=area;x=tx;y=ty;return true;}
@@ -195,6 +203,7 @@ namespace Brassfall
                 // Inherit the impact's screen position once. A quick turn cannot drag old hits across the sight.
                 float x=h.origin.x*w+sign*(motion && hitStyle!=1?107+70*u:120);
                 float y=(1-h.origin.y)*720-(motion && hitStyle!=1?53+u*(217-146*u):99);
+                if(hitStyle==1 && !h.finish && h.damage>0)y=(1-h.origin.y)*720-72;
                 if(h.finish && G.State==Phase.Clear){x=mid;y=407-(motion?u*36:0);}
                 if(Place(ref x,ref y,h,sign))DrawHit(h,x,y,u,sign);
             }

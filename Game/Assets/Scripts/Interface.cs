@@ -760,8 +760,8 @@ namespace Brassfall
             if(G.InkTier>InkAt(G.Stamps-G.RoundStamps)){
                 if(!done){
                     Print(ribbon,mid+42,191,303,51,Metal);
-                    Box(mid+49,200,5,31,Art.Hex(hues[G.InkTier]));
-                    Center(mid+197,191,276,50,"INK FILED    /    "+inks[G.InkTier+1].ToUpper(),18,Art.Hex(hues[G.InkTier]));
+                    Box(mid+49,200,5,31,hues[G.InkTier]);
+                    Center(mid+197,191,276,50,"INK FILED    /    "+inks[G.InkTier+1].ToUpper(),18,hues[G.InkTier]);
                 }
             }
             int unlock=Array.IndexOf(Issue,G.Level+1);
@@ -814,7 +814,7 @@ namespace Brassfall
             int left=stampUntil-G.Ticks;
             float x=w-inset-180+(motion && earned?Mathf.Pow(Mathf.Max(0,left-74)/9f,2)*35:0);
             float y=Buttons?158:131;
-            Print(ribbon,x-6,y,191,52,unlocked?Art.Hex(hues[G.InkTier]):earned?Teal:Shade);
+            Print(ribbon,x-6,y,191,52,unlocked?hues[G.InkTier]:earned?Teal:Shade);
             Color text=earned?Ink:Ivory;
             Txt(x+6,y+1,171,24,earned?"STAMP  +1    /    "+G.Stamps+" OF 90":"ORDER  0"+(slot+1)+"   /   "+G.Progress(slot)+" OF "+G.OrderTarget(slot),15,earned?Ink:Teal);
             Txt(x+6,y+20,171,27,unlocked?"INK  /  "+inks[G.InkTier+1].ToUpper():G.OrderName(slot).ToUpper(),17,text);

@@ -10,10 +10,10 @@ namespace Brassfall
         int sightTint,hitStyle,hitInk;
         // Index zero follows the most recent unlock. The other entries pin a specific ink.
         static readonly string[] inks={"Newest","Furnace","Verdigris","Glacier","Foxglove","Blood orange","Volt","Daybreak","Black star"};
-        static readonly string[] hues={"ffcf40","84ffd4","8feaff","efc1ff","ff926c","d8ff66","fff4b6","fff8fe"};
-        static readonly string[] shadows={"e03606","097562","1964be","8426ce","aa152f","40760f","fc752c","ed3786"};
+        static readonly Color[] hues={Art.Hex("ffcf40"),Art.Hex("84ffd4"),Art.Hex("8feaff"),Art.Hex("efc1ff"),Art.Hex("ff926c"),Art.Hex("d8ff66"),Art.Hex("fff4b6"),Art.Hex("fff8fe")};
+        static readonly Color[] shadows={Art.Hex("e03606"),Art.Hex("097562"),Art.Hex("1964be"),Art.Hex("8426ce"),Art.Hex("aa152f"),Art.Hex("40760f"),Art.Hex("fc752c"),Art.Hex("ed3786")};
         int InkIndex=>hitInk==0?G.InkTier:Mathf.Min(hitInk-1,G.InkTier);
-        Color HitInk=>Art.Hex(hues[InkIndex]);
+        Color HitInk=>hues[InkIndex];
         float hitScale;
         bool hitTags,hitSparks;
         static readonly string[] layouts={"Burst","Compact","Totals"};
