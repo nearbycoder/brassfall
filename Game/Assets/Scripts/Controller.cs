@@ -159,6 +159,10 @@ namespace Brassfall
             int shoulder=Down(KeyPad.RB)?1:Down(KeyPad.LB)?-1:0;
             if(keyboardMenu && page==Page.Settings)shoulder=Pressed(Key.PageDown)?1:Pressed(Key.PageUp)?-1:0;
             if(usingPad && page==Page.Locker)rollView+=pad.look.x*Time.unscaledDeltaTime*150;
+            if(page==Page.Locker && ((keyboardMenu && Pressed(Key.R)) || Down(KeyPad.RS)))rollView=0;
+            if(keyboardMenu && page==Page.Locker && Mathf.Abs(step)==2){
+                rollView+=dir*15;return;
+            }
             if(dir==0 && !accept && shoulder==0 && !alternate)return;
             Sample("Click",.43f,true);
             switch(page)
@@ -226,12 +230,12 @@ namespace Brassfall
             if(page==Page.Title || page==Page.Pause)return;
             if(keyboardMenu){
                 string actions=page==Page.Workshop?"ENTER    INSTALL        X    PIN":page==Page.Settings?"PGUP / PGDN    TAB        LEFT / RIGHT    EDIT":
-                    page==Page.Locker?"ENTER    EQUIP":"ENTER    SELECT";
+                    page==Page.Locker?"LEFT / RIGHT    TURN        R    RESET        ENTER    EQUIP":"ENTER    SELECT";
                 Shadow(mid,678,"ARROWS    MOVE        "+actions+(page==Page.Play?"":"        ESC    BACK"),16,SignalGreen);
                 return;
             }
             string help=page==Page.Workshop?"A    FIT        X    PIN        B    BACK":
-                page==Page.Locker?"A    EQUIP        R STICK    TURN        B    BACK":
+                page==Page.Locker?"A    EQUIP        R STICK    TURN        RS    RESET        B    BACK":
                 page==Page.Settings?"LB   RB    TAB       LEFT   RIGHT    EDIT       X    RESET TAB       B    SAVE & BACK":
                 page==Page.Guide?"B    BACK":page==Page.Play?"A    SELECT":"A    SELECT       B    BACK";
             Shadow(mid,678,help,16,SignalGreen);

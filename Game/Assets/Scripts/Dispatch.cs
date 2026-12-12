@@ -151,6 +151,14 @@ namespace Brassfall
             int s=Mathf.Max(0,(int)seconds);
             return (s/60)+":"+(s%60).ToString("00");
         }
+        Texture2D lineup;
+        void Silhouette(int id,float x,float y,float width,Color tint)
+        {
+            GUI.color=tint;
+            GUI.DrawTextureWithTexCoords(new Rect(x,y,width,width*.5f),lineup,
+                new Rect((id%2)*.5f,(2-id/2)/3f,.5f,1f/3));
+            GUI.color=Color.white;
+        }
         void Ticket(float x,float y)
         {
             var matrix=GUI.matrix;

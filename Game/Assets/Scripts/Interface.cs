@@ -27,6 +27,7 @@ namespace Brassfall
         }
         void SetupType()
         {
+            lineup=Resources.Load<Texture2D>("Type/Lineup");
             prints=Resources.Load<Texture2D>("Type/Yards");
             dial=Resources.Load<Texture2D>("Type/Dial");
             insignia=Resources.Load<Texture2D>("Type/Insignia");
@@ -685,10 +686,10 @@ namespace Brassfall
                 bool locked=i>G.MaxGun;
                 Color fg=selected?Brass:locked?Pale:Paper;
                 ListHighlight(row,selected);
-                Icon(i==G.Gun?Mark.Check:locked?Mark.Lock:Mark.Ammo,x+5,y+18,29,i==G.Gun?Teal:fg);
-                Txt(x+48,y+2,179,38,Guns[i].ToUpper(),24,fg);
-                Txt(x+48,y+35,188,26,i==G.Gun?"EQUIPPED":locked?"CORE "+Issue[i]:"AVAILABLE",15,locked?Pale:Teal);
-                if(selected)Icon(Mark.Next,x+221,y+20,24,Brass);
+                Silhouette(i,x+1,y+10,94,selected?Art.Hex(Glows[i]):locked?Pale:Ivory);
+                Txt(x+106,y+3,125,38,Guns[i].ToUpper(),23,fg);
+                Txt(x+106,y+34,124,26,i==G.Gun?"EQUIPPED":locked?"CORE "+Issue[i]:"AVAILABLE",15,locked?Pale:Teal);
+                Icon(i==G.Gun?Mark.Check:locked?Mark.Lock:Mark.Next,x+221,y+20,24,i==G.Gun?Teal:fg);
                 Box(x,y+68,247,1,Metal);
                 if(MenuFocus && selected)FocusFrame(row);
             }
@@ -699,17 +700,23 @@ namespace Brassfall
             Inspect();
             Color accent=Art.Hex(Glows[j]);
             Plot(r,182,500,230,new Color(.9f,.85f,.72f,.079f),accent);
+            for(int tick=0;tick<=40;tick++){
+                float tx=r+tick*12.5f;
+                Box(tx,182,1,tick%5==0?9:4,Rule);
+                Box(tx,412-(tick%5==0?9:4),1,tick%5==0?9:4,Rule);
+            }
             GUI.DrawTexture(view,modelView);
             Txt(r,128,328,48,RangeRun.Types[j].ToUpper(),20,Paper);
-            Icon(Mark.New,r+327,142,20,Pale);
-            Right(r+502,131,156,42,usingPad?"R STICK TO TURN":"DRAG TO TURN",16,Pale);
+            Icon(Mark.New,r+365,142,20,Pale);
+            Right(r+502,131,156,42,usingPad?"R STICK TO TURN":keyboardMenu?"ARROWS TO TURN":"DRAG TO TURN",16,Pale);
             Txt(r,418,265,52,Guns[j].ToUpper(),36,Paper,titleFont);
             Right(r+501,422,213,43,Modes[j],25,accent);
             Txt(r,465,494,38,Tactics[j]+".",20,Ivory,body);
             Compare(r,Mark.Damage,"POWER",G.BasePower(j,G.Rank[0]),G.PowerAt(G.Rank[0]));
             Compare(r+182,Mark.Ammo,"CAPACITY",G.CapacityFor(j),G.Capacity);
             Compare(r+362,Mark.Fault,"TEMPO",G.TempoFor(j),G.Tempo);
-            if(Button(x,590,168,54,"BACK"))Show(Page.Play);
+            if(Button(x,590,157,54,"BACK"))Show(Page.Play);
+            if(Button(x+165,590,93,54,"RESET",false,17))rollView=0;
             bool ready=G.Reload==0 && G.State==Phase.Active;
             string action=j>G.MaxGun?"UNLOCKS AT CORE "+Issue[j]:j==G.Gun?"EQUIPPED":!ready?"BUSY":"EQUIP "+Guns[j].ToUpper();
             if(Button(r,578,497,63,action,j<=G.MaxGun && j!=G.Gun,21,ready && j<=G.MaxGun && j!=G.Gun))EquipPreview();
