@@ -129,6 +129,11 @@ Shader "Brassfall/Weathered"
                 color+=float3(.24,.231,.20)*nick*.46;
                 color*=.76+fine.g*.36;
             }
+            if(_Finish==4){
+                float weave=sin(i.uv.x*680)*sin(i.uv.y*570);
+                float fiber=1-saturate(max(fwidth(i.uv.x),fwidth(i.uv.y))*240);
+                color=i.col.rgb*light*(.84+.25*fine.g+.095*weave*fiber)+.028*fres;
+            }
             if(_Finish==3){
                 float4 fissure=tex2D(_Wear,i.world.xz*.048);
                 float wet=smoothstep(.48,.67,m.r*.5+fissure.r*.52);

@@ -161,10 +161,12 @@ namespace Brassfall
             if(n==4)chargeLight=Art.Sprite(weapon,Art.Haze("77cfef",.89f,true),8);
             if(!bare)
             {
-                Art.Model("grip",weapon,8);
+                var cloth=Art.Paint("ffffff",false,4);
+                Art.Model("grip",weapon,8).GetComponent<Renderer>().sharedMaterial=cloth;
                 if(n>0)
                 {
                     var left=Art.Model("support",weapon,8);
+                    left.GetComponent<Renderer>().sharedMaterial=cloth;
                     left.localPosition=new V(-.013f,-.014f,n==1?.303f:.387f);
                 }
             }

@@ -311,6 +311,20 @@ for left in [False,True]:
    piece((side*.092,-.187+row*.032,.025+st*.007),(.003,.004,.004),'998870')
  for a in range(6):
   piece((side*.123,-.218+a*.013,-.11+a*.008),(.018,.006,.05),'24261d',.002,(23,side*23,0))
+ # Palm folds, padded knuckles and double-stitched cloth wrist patch.
+ for i in range(4):
+  y=-.177+i*.032
+  piece((side*.09,y,.041),(.019,.028,.045),'342d25',.007,(-6,0,0))
+  piece((side*.099,y,.043),(.006,.017,.031),'b28b54' if i==3 else '876e4e',.003)
+  for j in (-1,1):
+   piece((side*.073,y+.012,.044+j*.016),(.019,.004,.005),'c6ad81')
+ for i in [-1,1]:
+  piece((side*.115,-.182+i*.025,-.13+i*.019),(.123,.009,.056),'272e25',.004,(23,side*23,0))
+ piece((side*.112,-.124,-.15),(.112,.025,.092),'1d231e',.01,(23,side*23,0))
+ for i in range(3):
+  piece((side*.11+(i-1)*.022,-.109,-.16+(i-1)*.009),(.012,.006,.065),'68b8a8' if left else 'e3a148',.001,(23,side*23,0))
+ for i in range(9):
+  piece((side*.096,-.085-i*.011,-.047),(.014,.005,.009),'b8a377',.001)
  export('support' if left else 'grip')
 # Laminated, recessed steel slabs. The shader assigns a continuous stencil across all slabs.
 piece((0,0,.048),(.997,.997,.25),'202525',.029)
