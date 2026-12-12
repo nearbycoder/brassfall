@@ -404,7 +404,7 @@ namespace Brassfall
             Box(r+25,174,345,2,print);
             Center(r+198,178,350,54,Parts[i].ToUpper(),38,print,titleFont);
             Print(diagrams[i],r+116,237,165,165,print);
-            Stamp(r+257,341,108,31,purchaseGlow>Time.unscaledTime?"FITTED":!available?"LOCKED":maxed?"MAX RANK":"MK   "+(G.Rank[i]+1).ToString("00"),Art.Hex("ab3b1f"));
+            Stamp(r+264,298,105,31,purchaseGlow>Time.unscaledTime?"FITTED":!available?"LOCKED":maxed?"MAX RANK":"MK   "+(G.Rank[i]+1).ToString("00"),Art.Hex("ab3b1f"));
             Center(r+198,402,350,31,Descriptions[i],18,print,body);
             Box(r+28,442,342,1,print);
             Txt(r+28,448,163,49,metrics[i],16,print);
@@ -417,22 +417,87 @@ namespace Brassfall
             if(Button(x,605,127,46,"BACK",false,18))Show(Page.Play);
             Txt(x+146,606,253,43,"SELECT A PART TO INSPECT",15,Pale);
         }
+        Camera inspection;
+        Transform exhibit;
+        RenderTexture modelView;
+        float rollView;
+        int displayed=-1;
+        void Inspect()
+        {
+            if(!inspection){
+                inspection=Art.Group("Inspection").gameObject.AddComponent<Camera>();
+                inspection.transform.position=new V(0,-280,0);
+                inspection.nearClipPlane=.02f;inspection.farClipPlane=4;
+                inspection.cullingMask=1<<9;inspection.fieldOfView=36;
+                inspection.clearFlags=CameraClearFlags.SolidColor;
+                inspection.backgroundColor=new Color(0,0,0,0);
+                inspection.enabled=false;
+            }
+            int res=Screen.height>=1600?2048:1024;
+            if(!modelView || modelView.width!=res)
+            {
+                if(modelView){modelView.Release();Destroy(modelView);}
+                modelView=new RenderTexture(res,res/2,16,RenderTextureFormat.ARGB32);
+                modelView.antiAliasing=SystemInfo.supportsMultisampledTextures!=0?2:1;
+                inspection.targetTexture=modelView;
+            }
+            if(displayed!=previewGun)
+            {
+                if(exhibit){exhibit.gameObject.SetActive(false);Destroy(exhibit.gameObject);}
+                displayed=previewGun;
+                exhibit=Art.Model("gun"+displayed,inspection.transform,9);
+                exhibit.GetComponent<Renderer>().sharedMaterial=Art.Paint("ffffff",false,1);
+                rollView=0;
+            }
+            var mesh=exhibit.GetComponent<MeshFilter>().sharedMesh;
+            float sway=motion?Mathf.Sin(Time.unscaledTime*.83f)*8:0;
+            exhibit.localRotation=Quaternion.Euler(-8,-76+rollView+sway,-8);
+            exhibit.localPosition=V.forward*Mathf.Max(.53f,mesh.bounds.size.z*.94f)-
+                exhibit.localRotation*mesh.bounds.center;
+            if(UnityEngine.Event.current.type==EventType.Repaint)inspection.Render();
+        }
+        void OnDestroy()
+        {
+            if(modelView){modelView.Release();Destroy(modelView);}
+        }
         void Locker()
         {
-            Panel(863,632);Header("ARMORY","STAGE "+G.Level.ToString("00"));
+            Panel(900,638);
+            float x=mid-404,r=mid-96;
+            Txt(x,64,460,67,"ARMORY",48,Paper,titleFont);
+            Right(mid+392,82,400,35,(G.MaxGun+1)+" OF 6 ISSUED    /    CORE "+G.Level.ToString("00"),18,Brass);
             for(int i=0;i<6;i++)
             {
-                int j=i;float x=mid-401+(i%2)*411,y=145+(i/2)*121;
-                bool open=j<=G.MaxGun;
-                Box(x,y,392,109,j==previewGun?Art.Hex("584731"):Slate);
-                Txt(x+15,y+7,270,37,Guns[j].ToUpper()+"    /    "+Modes[j],22,open?Art.Hex(Glows[j]):Pale);
-                Txt(x+15,y+43,230,29,Tactics[j],16,open?Paper:Pale,body);
-                Txt(x+15,y+71,318,28,open?(G.Gun==j?"EQUIPPED":"AVAILABLE"):"UNLOCKS AT STAGE "+Issue[i],16,open?Mint:Pale);
-                if(open && G.Gun!=j && Button(x+266,y+28,111,52,"EQUIP",true,19,G.State==Phase.Active && G.Reload==0))
-                { if(record.Command(12+j)){SaveRun();Show(Page.Play);} }
+                float y=151+i*71;
+                Rect row=new Rect(x-8,y,269,68);
+                if(Press(row))previewGun=i;
+                bool selected=previewGun==i;
+                Color fg=selected?Ink:i<=G.MaxGun?Paper:Pale;
+                if(selected || Hot(row))Print(ribbon,x-8,y,269,66,selected?Brass:Metal);
+                Txt(x+5,y+8,43,48,(i+1).ToString("00"),17,selected?Ink:Pale);
+                Txt(x+42,y+7,175,48,Guns[i].ToUpper(),26,fg);
+                Right(x+234,y+7,93,48,i==G.Gun?"IN USE":i>G.MaxGun?"LV "+Issue[i]:"",15,selected?Ink:Teal);
+                Box(x,y+68,247,1,Metal);
             }
-            Txt(mid-395,522,780,40,G.Reload>0 || G.State!=Phase.Active?"Finish the reload or lock sequence to change guns.":"Switch from the range with keys 1 through 6.",19,Pale,body);
-            if(Button(mid+198,573,201,60,"BACK",true))Show(Page.Play);
+            int j=previewGun;
+            Rect view=new Rect(r,175,502,251);
+            if(UnityEngine.Event.current.type==EventType.MouseDrag && view.Contains(UnityEngine.Event.current.mousePosition))
+                rollView+=UnityEngine.Event.current.delta.x*.75f;
+            Inspect();
+            for(int a=0;a<19;a++)Box(r+27*a,177,1,242,Metal);
+            for(int a=0;a<10;a++)Box(r,177+27*a,499,1,Metal);
+            GUI.DrawTexture(view,modelView);
+            Txt(r,128,330,48,RangeRun.Types[j].ToUpper(),20,Pale);
+            Right(r+490,131,160,42,"DRAG TO TURN",15,Pale);
+            Txt(r,424,265,52,Guns[j].ToUpper(),36,Paper,titleFont);
+            Right(r+490,429,213,43,Modes[j],25,Art.Hex(Glows[j]));
+            Txt(r,475,494,38,Tactics[j]+".",22,Ivory,body);
+            Txt(r,518,494,34,"CAPACITY    "+G.CapacityFor(j)+"       /       TEMPO    "+G.TempoFor(j),17,Pale);
+            if(Button(x,590,168,54,"BACK"))Show(Page.Play);
+            bool ready=G.Reload==0 && G.State==Phase.Active;
+            string action=j>G.MaxGun?"UNLOCKS AT CORE "+Issue[j]:j==G.Gun?"EQUIPPED":!ready?"BUSY":"EQUIP "+Guns[j].ToUpper();
+            if(Button(r,578,497,63,action,j<=G.MaxGun && j!=G.Gun,21,ready && j<=G.MaxGun && j!=G.Gun) && record.Command(12+j))
+            {SaveRun();Show(Page.Play);}
         }
         void Draft()
         {

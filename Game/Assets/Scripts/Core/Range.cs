@@ -96,7 +96,8 @@ namespace Brassfall
         public bool Airstrike { get; private set; }
         public int Caught { get; private set; }
         public int Ammo { get; private set; }
-        public int Capacity => Mag[Gun] + Rank[2]*5;
+        public int CapacityFor(int gun)=>Mag[gun]+Rank[2]*5;
+        public int Capacity => CapacityFor(Gun);
         public int Meter { get; private set; }
         public int Fury { get; private set; }
         public int FuryDuration => 150 + 12*Rank[7] + (Perk(8)?120:0);
@@ -130,7 +131,8 @@ namespace Brassfall
         public RangeRun() { Begin(); }
         public bool Perk(int n) => PerksTaken[n/3] == n;
         public double Power => Math.Round(Strength[Gun]*5*Math.Pow(1.51,Rank[0]),2);
-        public int Tempo => Rate[Gun]+Rank[1];
+        public int TempoFor(int gun)=>Rate[gun]+Rank[1];
+        public int Tempo => TempoFor(Gun);
         public int Drone => Rank[5]+(Perk(3)?2:0);
         public double Focus => (2.6+(Gun==4?1:0)+Rank[3]*.28)*(Perk(5)?1.4:1);
         public int Limit(int i) => i==0 ? Level*2 : Math.Min(12,(Level+3)/3+1);

@@ -105,7 +105,7 @@ namespace Brassfall
                         if(!shopShot && G.Level>=3){page=Page.Workshop;yield return Shot("shop");page=Page.Pause;yield return Shot("pause");page=Page.Play;shopShot=true;}
                     }
                     if(G.Level==1 && G.RoundTicks==144)
-                    {page=Page.Locker;yield return Shot("armory");page=Page.Play;}
+                    {previewGun=2;page=Page.Locker;yield return Shot("armory");page=Page.Play;}
                     if(!lockShot && G.State==Phase.Interlock)
                     {
                         yaw=pitch=0;DrawView(.2f);yield return Shot("locks");lockShot=true;
