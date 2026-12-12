@@ -148,6 +148,11 @@ namespace Brassfall
             if(G.State==Phase.Complete)Sample("Victory",.9f);
         }
         static bool Pressed(Key key)=>Keyboard.current!=null && Keyboard.current[key].wasPressedThisFrame;
+        void LateUpdate()
+        {
+            DrawGrains();
+            UpdateAudio();
+        }
         void Update()
         {
 #if BRASS_CAPTURE

@@ -103,9 +103,8 @@ namespace Brassfall
                 }
             }
         }
-        void LateUpdate()
+        void UpdateAudio()
         {
-            DrawGrains();
             float level=audioOn?master:0;
             Music(level);
             ui.volume=level*uiVolume;

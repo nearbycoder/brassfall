@@ -453,8 +453,22 @@ namespace Brassfall
         {
             tr.position=(a+b)*.5f;tr.localScale=new V(width,width,(a-b).magnitude);tr.rotation=Q.LookRotation(b-a);
         }
+        // Locks and drones are close to the player. Keep those sparks short and off the next target.
+        void PropBurst(V at,Color tint,int count)
+        {
+            if(particleAmount<=0)return;
+            float size=Mathf.Max(.02f,propDepth*.07f);
+            int n=Mathf.RoundToInt(count*particleAmount);
+            for(int i=0;i<n;i++){
+                float a=i*2.4f;
+                V dir=neutral*new V(Mathf.Cos(a),Mathf.Sin(a),Pick(-.23f,.15f));
+                Emit(i%3==0?GrainKind.Ember:GrainKind.Spark,at+dir*size*.36f,
+                    dir*(size*Pick(2,9)),size*Pick(.027f,.09f),Pick(.11f,.35f),tint);
+            }
+        }
         void Shatter(V at,int count,bool big)
         {
+            if(particleAmount<=0)return;
             Spray(at,-inward,Mathf.RoundToInt(count*particleAmount*6),big?1.55f:1);
             count=Mathf.RoundToInt(count*particleAmount*1.24f);
             if(count>0 && (big || G.Hits%3==0))
@@ -512,7 +526,9 @@ namespace Brassfall
                 glint=.8f;impactTimer=.12f;critical=c==Cue.Bull;
                 if(amount>0 && c!=Cue.Cache)Signature(p);
                 if(critical && amount>0){CriticalWave(p);BurnCut(p);}
-                Shatter(p,c==Cue.Cache?18:critical?8:3,false);
+                if(c==Cue.Cache)PropBurst(p,SignalGreen,54);
+                else if(amount<0)PropBurst(p,HotSpark,15);
+                else Shatter(p,critical?8:3,false);
                 if(c==Cue.Cache)Pop(p,"+$"+Fmt(amount),Mint,26);
                 else if(amount>0)Pop(p,Amount(amount),critical?Gold:Color.white,critical?29:20,amount);
                 else if(amount==0 && G.Hits%5==0)Pop(p,"ARMORED",Gold,20);
@@ -528,7 +544,9 @@ namespace Brassfall
                     if(G.State==Phase.Interlock)OpenSeams();
                     else ReleaseSteam();
                 }
-                shake=1;Shatter(p,c==Cue.Clear?130:c==Cue.Open?50:23,true);
+                shake=1;
+                if(c==Cue.Link)PropBurst(p,SignalGreen,63);
+                else Shatter(p,c==Cue.Clear?130:50,true);
                 if(c==Cue.Clear)
                 {
                     intro=1.12f;bursts=0;debrisClock=0;FloorBlast();

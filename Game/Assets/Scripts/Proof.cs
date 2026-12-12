@@ -42,6 +42,9 @@ namespace Brassfall
         }
         IEnumerator Captures()
         {
+            if(Environment.GetEnvironmentVariable("BRASS_STRESS")=="1"){
+                yield return StressParticles();yield break;
+            }
             if(int.TryParse(Environment.GetEnvironmentVariable("BRASS_IMPACT"),out int pass) && pass>=1 && pass<=30)
             {yield return ImpactPass(pass);yield break;}
             string film=Environment.GetEnvironmentVariable("BRASS_FILM");
@@ -497,6 +500,41 @@ namespace Brassfall
                 Debug.LogError("Incomplete impact run");Application.Quit(23);yield break;
             }
             Debug.Log("IMPACT COMPLETE stage "+stage+" ticks "+G.Ticks+" hits "+impacts+" old "+oldShown+" peak "+peak+" ranks "+purchases+" last "+lastPurchase+" grains "+highWater);
+            Application.Quit();
+        }
+        // Deliberately overfill each budget. This is a renderer test, separate from the input-only runs.
+        IEnumerator StressParticles()
+        {
+            Show(Page.Play);DrawView(0);motion=flashes=smokeOn=metalOn=true;
+            particleAmount=1;
+            foreach(int cap in new[]{1,2,3,4}){
+                particleLimit=cap;UpdateLimit();grainCount=0;
+                int peak=0,visible=0;
+                var times=new double[100];
+                var timer=new System.Diagnostics.Stopwatch();
+                for(int i=0;i<120;i++){
+                    timer.Restart();
+                    V at=anchor+V.forward*front+new V(Mathf.Cos(i*.3f),Mathf.Sin(i*.3f))*.61f;
+                    StepGrains(1f/60,false);
+                    Shatter(at,22,false);Signature(at);
+                    if(i%15==0)Shatter(at,52,true);
+                    DrawGrains();
+                    timer.Stop();
+                    if(i>=20)times[i-20]=timer.Elapsed.TotalMilliseconds;
+                    peak=Math.Max(peak,grainCount);visible=Math.Max(visible,batch.Visible);
+                    if(grainCount>grainLimit || batch.Visible>grainCount){Debug.LogError("BAD BUDGET");Application.Quit(34);yield break;}
+                    if(i==84)yield return Shot("stress"+grainLimit);
+                    yield return null;
+                }
+                Array.Sort(times);
+                Debug.Log("SPALL LIMIT "+grainLimit+" peak "+peak+" quads "+visible+" CPU median "+times[49].ToString("F3")+" ms p95 "+times[94].ToString("F3")+" ms");
+                if(peak!=grainLimit || visible==0){Debug.LogError("BUDGET NOT REACHED");Application.Quit(35);yield break;}
+            }
+            particleAmount=0;StepGrains(1f/60,false);
+            Shatter(anchor,130,true);DrawGrains();
+            if(grainCount!=0 || batch.Visible!=0){Debug.LogError("OFF FAILED");Application.Quit(36);yield break;}
+            yield return Shot("disabled");
+            Debug.Log("SPALL VERIFIED empty mesh at zero and all budgets reached");
             Application.Quit();
         }
         bool testingPad;
