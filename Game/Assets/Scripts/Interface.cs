@@ -11,11 +11,19 @@ namespace Brassfall
             Ink=Art.Hex("141512"), Slate=Art.Hex("302f2b"), Pale=Art.Hex("bdb9ad"), Coral=Art.Hex("ff5922"),
             Shade=new Color(.047f,.048f,.043f,.87f);
         GUIStyle type;
+        Texture2D ribbon,plate,chit;
+        readonly Texture2D[] diagrams=new Texture2D[8];
+        static readonly Color Rust=Art.Hex("ea6028"),Brass=Art.Hex("ffad49"),Metal=Art.Hex("292925"),
+            Ivory=Art.Hex("eddfbb"),Rule=Art.Hex("585449"),Teal=Art.Hex("94d5bd");
         Texture2D gradient,wordmark,patina,falloff;
         Font titleFont,bold,body,ital;
         float w,mid,inset;
         void SetupType()
         {
+            ribbon=Resources.Load<Texture2D>("Type/Ribbon");
+            plate=Resources.Load<Texture2D>("Type/Plate");
+            chit=Resources.Load<Texture2D>("Type/Chit");
+            for(int i=0;i<8;i++)diagrams[i]=Resources.Load<Texture2D>("Type/Diagram"+i);
             gradient=new Texture2D(256,1,TextureFormat.RGBA32,false);
             gradient.wrapMode=TextureWrapMode.Clamp;
             for(int i=0;i<256;i++) gradient.SetPixel(i,0,new Color(.046f,.044f,.037f,.99f*(1-Mathf.SmoothStep(0,1,(i-28)/222f))));
@@ -75,17 +83,36 @@ namespace Brassfall
             for(int i=0;i<3;i++)Box(x+i*height*.32f,y-i*height*.12f,height*.194f,height,c);
             GUI.matrix=m;
         }
+        void Print(Texture texture,float x,float y,float width,float height,Color color)
+        {
+            GUI.color=color;GUI.DrawTexture(new Rect(x,y,width,height),texture);
+            GUI.color=Color.white;
+        }
+        bool Press(Rect area,bool enabled=true)
+        {
+            bool pressed=GUI.Button(area,GUIContent.none,GUIStyle.none);
+            return enabled && pressed;
+        }
+        bool Hot(Rect area)=>Cursor.visible && area.Contains(UnityEngine.Event.current.mousePosition);
         bool Button(float x,float y,float width,float height,string text,bool primary=false,int fs=21,bool enabled=true)
         {
             var rect=new Rect(x,y,width,height);
-            bool hot=enabled && rect.Contains(UnityEngine.Event.current.mousePosition) && Cursor.visible;
-            Box(x,y,width,height,enabled?(primary?(hot?Paper:Gold):(hot?Art.Hex("514437"):Slate)):Slate);
-            if(!primary)Box(x,y+height-2,width,2,hot?Gold:Art.Hex("514b40"));
-            if(primary) {
-                Box(x+3,y+3,9,2,Paper);Box(x+width-12,y+height-5,9,2,Ink);
-            }
-            Center(x+width/2,y-1,width,height,text,fs,enabled?(primary?Ink:Paper):Pale);
-            return enabled && GUI.Button(rect,GUIContent.none,GUIStyle.none);
+            bool hot=enabled && Hot(rect);
+            var face=enabled?(primary?(hot?Paper:Brass):(hot?Rule:Metal)):Metal;
+            Print(ribbon,x,y+3,width,height,new Color(0,0,0,.4f));
+            Print(ribbon,x,y,width,height,face);
+            if(primary || hot)Box(x+4,y+height*.31f,3,height*.38f,primary?Rust:Brass);
+            Center(x+width/2-2,y-1,width-8,height,text,fs,enabled?(primary?Ink:Paper):Pale);
+            return Press(rect,enabled);
+        }
+        void Stamp(float x,float y,float width,float height,string text,Color color)
+        {
+            var old=GUI.matrix;
+            GUIUtility.RotateAroundPivot(-6,new Vector2(x+width/2,y+height/2));
+            Box(x,y,width,2,color);Box(x,y+height-2,width,2,color);
+            Box(x,y,2,height,color);Box(x+width-2,y,2,height,color);
+            Center(x+width/2,y,width,height,text,16,color);
+            GUI.matrix=old;
         }
         void OnGUI()
         {
@@ -291,12 +318,14 @@ namespace Brassfall
         void Panel(float width,float height)
         {
             Box(0,0,w,720,new Color(.021f,.021f,.018f,.7f));
-            Box(mid-width/2,360-height/2,width,height,Ink);
-            Box(mid-width/2,360-height/2,width,3,Gold);
+            Print(plate,mid-width/2+4,370-height/2,width,height,new Color(0,0,0,.57f));
+            Print(plate,mid-width/2-2,358-height/2,width+4,height+4,Rule);
+            Print(plate,mid-width/2,360-height/2,width,height,Ink);
+            Box(mid-width/2+width*.057f,360-height/2,width*.19f,3,Gold);
             for(int i=0;i<4;i++)
             {
-                float x=mid+(width*.5f-13)*(i%2==0?-1:1);
-                float y=360+(height*.5f-13)*(i<2?-1:1);
+                float x=mid+(width*.5f-26)*(i%2==0?-1:1);
+                float y=360+(height*.5f-26)*(i<2?-1:1);
                 Box(x-3,y-3,6,6,Slate);Box(x-1,y-1,2,2,Pale);
             }
         }
