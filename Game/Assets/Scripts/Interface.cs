@@ -759,7 +759,8 @@ namespace Brassfall
                 Txt(column,342,168,30,labels[i],16,Pale);
                 Txt(column,372,168,58,results[i],32,Paper,titleFont);
             }
-            Box(x,448,695,2,Rule);
+            Box(x,436,695,2,Rule);
+            Right(mid+346,447,308,40,"BIGGEST HIT    /    "+Amount(done?G.BestHit:G.RoundPeak),19,Gold);
             if(done){
                 if(Button(mid-157,504,314,66,"MAIN MENU",true))Show(Page.Title);
             }

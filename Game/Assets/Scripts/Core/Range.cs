@@ -113,6 +113,8 @@ namespace Brassfall
         public int Recovered { get; private set; }
         public int RoundRecovered { get; private set; }
         public int RoundHits { get; private set; }
+        public double BestHit { get; private set; }
+        public double RoundPeak { get; private set; }
         public int RoundBest { get; private set; }
         public double RoundEarned { get; private set; }
         public double SalvageValue=>Math.Ceiling(MaxHp*.015);
@@ -223,7 +225,7 @@ namespace Brassfall
         void Begin()
         {
             heatedTicks=lastHitTick=0;
-            RoundHits=RoundRecovered=RoundBest=SalvageTicks=0;RoundEarned=0;
+            RoundHits=RoundRecovered=RoundBest=SalvageTicks=0;RoundEarned=RoundPeak=0;
             Bridges=Window=0;
             State=Phase.Active;
             Layer=Links=RoundTicks=Bulls=Hold=Rest=chainTime=Streak=Free=Fury=0;
@@ -439,6 +441,8 @@ namespace Brassfall
             double floor=Bulls>=Required?gate:gate+1;
             double dealt=Math.Max(0,Math.Min(Hp-floor,Math.Ceiling(amount)));
             Hp-=dealt;
+            RoundPeak=Math.Max(RoundPeak,dealt);
+            BestHit=Math.Max(BestHit,dealt);
             Credit(dealt*.76*(1+.11*Rank[4])*(Perk(11)?1.65:1)*(Event==0?2:1));
             Signal(star?Cue.Bull:Cue.Shot,pos,dealt);
             if(Hp<=gate+.01 && Bulls>=Required)
