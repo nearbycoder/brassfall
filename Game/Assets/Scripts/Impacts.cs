@@ -42,6 +42,21 @@ namespace Brassfall
                 if(hits[i].age>=hits[i].life)hits[i]=default;
             }
         }
+        void Splinters(float t,int sign,int letters)
+        {
+            var saved=GUI.matrix;
+            int n=Mathf.CeilToInt(11*particleAmount);
+            for(int i=0;i<n;i++){
+                float angle=i*137.51f+sign*19;
+                GUI.matrix=saved*Matrix4x4.Rotate(Quaternion.Euler(0,0,angle));
+                float length=(i%3==0?24:13)*(1-t*t);
+                float radius=20+Mathf.Min(letters,6)*3+(23+i%4*7)*Mathf.Sqrt(t);
+                var col=i%2==0?Brass:Paper;col.a=1-t*t;
+                Box(radius,0,length,i%3==0?4:2,col);
+                if(i%3==0)Box(radius+length+4,0,4,3,col);
+            }
+            GUI.matrix=saved;
+        }
         void DrawHit(Hit h,float x,float y,float u,int sign)
         {
             float enter=motion?Mathf.Clamp01(u*8):1;
@@ -49,6 +64,7 @@ namespace Brassfall
             var tint=h.tint;tint.a=Mathf.Clamp01((1-u)*3);
             var old=GUI.matrix;
             GUI.matrix*=Matrix4x4.TRS(new V(x,y),Quaternion.Euler(0,0,motion?sign*9*(1-u):0),V.one*size);
+            if(h.marked && motion && particleAmount>0 && u<.45f)Splinters(u/.45f,sign,h.text.Length);
             int pixels=h.damage>0?(h.marked?43:31):h.size;
             Color ink=new Color(.074f,.036f,.022f,tint.a);
             Color fire=new Color(.88f,.21f,.025f,tint.a);
