@@ -52,9 +52,7 @@ namespace Brassfall
         {
             public Transform item; public V vel; public float age,life; public V size;
         }
-        int puff;
         float trailing=1;
-        readonly Particle[] cinders=new Particle[18];
         void CreateView()
         {
             QualitySettings.vSyncCount=0; QualitySettings.antiAliasing=Application.isMobilePlatform?2:4;
@@ -137,11 +135,6 @@ namespace Brassfall
                 paths[i].gameObject.SetActive(false);
             }
             droneRay=Art.Block(null,V.zero,V.one,"ffa441",true);
-            for(int i=0;i<cinders.Length;i++)
-            {
-                var plume=Art.Sprite(null,Art.Haze(i%2==0?"342d28":"948471",.47f));
-                plume.gameObject.SetActive(false);cinders[i]=new Particle{item=plume};
-            }
             for(int i=0;i<line.Length;i++)
                 line[i]=Art.Block(null,V.zero,V.one,"ffac43",true);
             for(int i=0;i<conduit.Length;i++)
@@ -409,16 +402,6 @@ namespace Brassfall
             trailing=Mathf.Max(hp,Mathf.MoveTowards(trailing,hp,dt*.077f));
             AgeHits(dt);
             StepGrains(dt,title);
-            foreach(var cloud in cinders)
-            {
-                if(cloud.age<=0)continue;
-                cloud.age-=dt;
-                if(cloud.age<=0 || title){cloud.age=0;cloud.item.gameObject.SetActive(false);continue;}
-                float f=1-cloud.age/cloud.life;
-                cloud.item.position+=dt*cloud.vel;
-                cloud.item.rotation=lens.transform.rotation*Q.Euler(0,0,cloud.vel.x*36+f*80);
-                cloud.item.localScale=cloud.size*(.3f+f*1.4f)*Mathf.Clamp01(cloud.age*5f);
-            }
             foreach(var f in wreck)
             {
                 if(f.age<=0)continue;
@@ -466,13 +449,7 @@ namespace Brassfall
             Spray(at,-inward,Mathf.RoundToInt(count*particleAmount*6),big?1.55f:1);
             count=Mathf.RoundToInt(count*particleAmount*1.24f);
             if(count>0 && (big || G.Hits%3==0))
-            {
-                var cloud=cinders[puff++%cinders.Length];
-                cloud.item.gameObject.SetActive(true);cloud.item.position=at-inward*.28f;
-                cloud.size=V.one*(big?3f:1.6f)*Mathf.Clamp(edge*.14f,1,3);
-                cloud.life=cloud.age=big?1.16f:.74f;
-                cloud.vel=V.up*R.Range(1.4f,2.6f)+across*R.Range(-1.6f,1.6f)-inward*1.02f;
-            }
+                Vent(at,-inward,big?6:2,ThrowScale*(big?1.57f:.8f));
             Fragments(at,-inward,Mathf.CeilToInt(count*.7f),big && count>35);
         }
         void Effects(Cue c,Point pos,double amount)

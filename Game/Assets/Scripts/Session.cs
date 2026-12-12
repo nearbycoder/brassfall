@@ -61,7 +61,6 @@ namespace Brassfall
             spawnLevel=0;dropTick=-1;kick=glint=aim=0;notice=null;stampUntil=0;supportTime=0;
             Array.Clear(hits,0,hits.Length);ticker=0;strikeTick=faultTick=-1;
             foreach(var spot in impacts)spot.gameObject.SetActive(false);
-            foreach(var cloud in cinders){cloud.age=0;cloud.item.gameObject.SetActive(false);}
         }
         void SaveRun()
         {

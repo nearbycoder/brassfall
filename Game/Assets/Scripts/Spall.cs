@@ -5,7 +5,7 @@ namespace Brassfall
 {
     public partial class Session
     {
-        enum GrainKind { Spark, Chip, Ember }
+        enum GrainKind { Spark, Chip, Ember, Smoke }
         struct Grain
         {
             public V pos,vel;
@@ -62,6 +62,13 @@ namespace Brassfall
                     grains[i]=grains[--grainCount];
                     continue;
                 }
+                if(g.kind==GrainKind.Smoke){
+                    g.vel*=1/(1+dt*1.7f);
+                    g.vel.y+=dt*1.46f;
+                    g.vel.x+=dt*Mathf.Cos(g.spin+g.time*5);
+                    g.pos+=g.vel*dt;
+                    continue;
+                }
                 if(g.bounces>0 && g.vel.sqrMagnitude<.00001f)continue;
                 g.vel*=1/(1+dt*1.22f);
                 g.vel.y-=dt*(g.kind==GrainKind.Ember?5:13);
@@ -90,6 +97,15 @@ namespace Brassfall
                 Emit(GrainKind.Chip,start,dir*(scale*Pick(2,large?9:5)),size,Pick(.51f,1.34f),metal);
             }
         }
+        void Vent(V at,V normal,int count,float size)
+        {
+            V side=V.Cross(normal,V.up).normalized;
+            for(int i=0;i<count;i++){
+                V rise=V.up*Pick(.48f,1.9f)+side*Pick(-1.55f,1.55f)+normal*Pick(.35f,1.4f);
+                Color smoke=i%2==0?new Color(.23f,.19f,.15f,.38f):new Color(.66f,.56f,.47f,.27f);
+                Emit(GrainKind.Smoke,at+normal*.12f,rise*size,Pick(.62f,1.14f)*size,Pick(.56f,1.5f),smoke);
+            }
+        }
         void DrawGrain(ref Grain g,V view)
         {
             float age=g.time/g.life;
@@ -98,6 +114,15 @@ namespace Brassfall
             var tint=g.tint;
             tint.a*=Mathf.Clamp01((1-age)*3)*Mathf.Clamp01((d2-.19f)*.43f);
 
+            if(g.kind==GrainKind.Smoke){
+                float a=g.spin+age*(g.spin-3)*.42f;
+                float size=Mathf.Min(g.width*(.42f+age),Mathf.Sqrt(d2)*.21f);
+                V x=camRight*Mathf.Cos(a)+camUp*Mathf.Sin(a);
+                V y=camUp*Mathf.Cos(a)-camRight*Mathf.Sin(a);
+                tint.a*=Mathf.Clamp01(age*8)*(1-age);
+                batch.Quad(g.pos,x*size,y*size,tint,3);
+                return;
+            }
             if(g.kind==GrainKind.Ember){
                 tint.g*=1-age*.86f;tint.b*=1-age;
                 tint.a*=.87f+.13f*Mathf.Cos(g.spin*5+g.time*21);

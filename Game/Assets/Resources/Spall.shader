@@ -8,6 +8,7 @@ Shader "Brassfall/Spall" {
    #pragma vertex vert
    #pragma fragment frag
    #include "UnityCG.cginc"
+   sampler2D _Wear;
    struct Input {float4 pos:POSITION; half4 tint:COLOR; float3 uv:TEXCOORD0;};
    struct Pixel {float4 pos:SV_POSITION; half4 tint:COLOR; float3 uv:TEXCOORD0;};
    Pixel vert(Input v){
@@ -42,6 +43,13 @@ Shader "Brassfall/Spall" {
      half core=saturate(1-r2*13);
      half3 halo=color*saturate(1-r2)/(1+11*r2);
      return half4(opacity*(core*(color+.38)+halo),0);
+    }
+    else if(shape<3.5){
+     float grit=tex2D(_Wear,q*.41+.5).r;
+     float swirl=tex2D(_Wear,q*.21+grit*.09).g;
+     float r=saturate(1-dot(q,q));
+     opacity*=r*r*smoothstep(.19,.74,grit*.62+swirl*.59);
+     color*=.61+swirl*.75;
     }
     return half4(color*opacity,opacity);
    }
