@@ -1,15 +1,18 @@
-# Testing Brassfall 1.2
+# Testing Brassfall 1.3
 
 The bot plays the same 30 Hz simulation as the Unity player. It submits aim coordinates, firing state, overdrive requests and shop choices. It does not set damage, money or levels. The test clock counts simulated play and excludes shopping and menus.
 
-| Policy | Aim update | Aim error on each axis | Overdrive | Active minutes |
-| --- | --- | --- | --- | ---: |
-| Perfect tracking | 1 tick | 0 | Auto | 15.7 |
-| Fast | 8 ticks | ±20 units | Auto | 17.5 |
-| Deliberate | 14 ticks | ±35 units | Auto | 30.9 |
-| Slow, no overdrive | 19 ticks | ±43 units | Off | 60.1 |
+| Policy | Aim interval | Error per axis | First purchase | Last purchase | Completion |
+| --- | --- | --- | ---: | ---: | ---: |
+| Rush | 1 tick | 0 | 41 s | 60.8 min | 62.2 min |
+| Perfect tracking | 1 tick | 0 | 42 s | 72.1 min | 73.2 min |
+| Fast | 8 ticks | ±20 units | 50 s | 89.7 min | 93.3 min |
+| Deliberate | 14 ticks | ±35 units | 60 s | 100.5 min | 102.0 min |
+| Slow, no overdrive | 19 ticks | ±43 units | 80 s | 150.5 min | 153.5 min |
 
-A unit is 1/306 of a core face in simulation space. The camera projects the face into the viewport at its current size and angle. Policies also vary their perk choices and purchasing intervals. These four deterministic runs demonstrate possible pacing. They cannot predict an average human completion time or tell us whether people enjoyed playing. The long fourth run is why automatic overdrive is enabled by default.
+A unit is 1/306 of a core face in simulation space. All five policies bought 144 ranks. Rush takes every available supply, taps the Rook, buys every half second when possible, uses the newest unlock and stacks damage perks. The other policies vary purchasing intervals, perk choices and aim. These are reproducible pacing checks. They cannot predict human completion times or measure enjoyment.
+
+The Rook begins at 1 base power, 2 shots per second and 8 rounds. The first Impact upgrade costs $796. Longer fights reward sustained hits. Each hit adds the elapsed ticks since the previous hit to the heat counter, capped per hit for the equipped gun. After 99 seconds of accumulated contact, damage starts rising by one percentage point per nine additional ticks, up to +600%. The next core starts cold. Time spent idle or in a menu never fills the meter on its own.
 
 For the full stage breakdown run `bash Tools/test.sh` from the repository root. The script uses Unity's bundled Mono and C# compiler. MONO_HOME can point to another equivalent Mono installation.
 
@@ -17,24 +20,26 @@ For the full stage breakdown run `bash Tools/test.sh` from the repository root. 
 
 - A fresh profile cannot advance, buy ranks on credit or equip the last gun.
 - Repeated taps cannot reset the shot cooldown. Tests cover the Rook timing bonus, Jackal follow-up, Harrier volley, Mammoth mark cap, Osprey charge, Atlas spin and fault rewards.
-- A version 1 replay uses its original damage rules before the switch to the new controls. The mixed save must replay identically.
+- Versions 1 and 2 replay their historical inputs under the original rules. Version 3 records both changeover points. The tests verify an earlier purchase, credits and damage through migration and subsequent saves. A malformed changeover point fails to load.
 - Holding the center for 9,000 ticks cannot clear the first armor layer. Shooting an inactive lock cannot open a gate.
-- All four policies complete every stage, meet the mark minimum, keep a nonnegative balance and stay within magazine capacity. A campaign finishing in under 12 simulated minutes fails this regression test.
-- Replaying every completed log must produce the same time, credits and shot count. A flipped byte and a checksum-valid premature advance are rejected.
+- All five policies complete every stage. The tests fail if the first purchase comes before 30 seconds or the last of 144 purchases comes before an hour of active play. Four tracking policies also check marks, magazine capacity, credits and replay integrity.
+- Replaying each tracking log must produce the same time, credits and shot count. A flipped byte and a checksum-valid premature advance are rejected.
 
 The local save records inputs and accepted transactions. A SHA-256 checksum detects accidental changes. On load, the simulation reconstructs progression and rejects illegal commands. The game keeps a previous save for recovery. An offline, open-source client cannot prevent a modified executable, a tool-assisted legal input stream, or replacement with someone else's valid replay. The minimum time is a regression threshold. Players can finish faster.
 
 ## Rendered run
 
-Run `bash Tools/proof.sh` on macOS with Unity installed. The QA player builds with BRASS_CAPTURE, saves images and logs to Local/Captures, and disables campaign saves. The mouse bot turns the camera within the player’s look limits and casts a ray from the crosshair every tick. The release check recorded 25,655 projections and 11,664 shots in 14 minutes and 15 seconds of simulated play. Each of the [30 earlier passes](BlackIron.md) also ran the four policies in the table.
+Run `bash Tools/proof.sh` on macOS with Unity installed. The QA player builds with BRASS_CAPTURE, saves images and logs to Local/Captures, and disables campaign saves. The movement check walks forward, strafes, sprints backward, checks diagonal speed, jumps, lands and turns through 540°. It pauses facing away, resumes, runs into the perimeter, reorients without moving, checks core collision and aims at all four faces. It also checks the optional cursor mode.
 
-For direct aim the bot circles the core, alternates between the closest and farthest camera settings and projects the current bullseye or active lock onto the screen. It checks the target center against the viewport and control regions, then raycasts from the projected location. If a supply drone overlaps the target, hitting the drone counts as a valid projection. These tests cover sampled trajectories. They cannot tell how comfortable a target feels to hit with a finger.
+The camera bot walks a square route around each core. It aims at the visible mark or active lock and casts a ray through the crosshair. The 2560 × 1440 player cleared the campaign in 126,400 ticks (70.2 active minutes) with 62,759 shots and 258 full laps. Its first purchase came after 72 seconds and its last purchase came at 68.9 minutes. The [30 earlier passes](BlackIron.md) used the four original tracking policies.
 
-| Requested player size | Checks | Blocked centers | Missed projections |
-| --- | ---: | ---: | ---: |
-| 1024 × 768 | 24,909 | 0 | 0 |
-| 1366 × 768 | 25,241 | 0 | 0 |
-| 1860 × 768 | 25,052 | 0 | 0 |
+The touch bot feeds simultaneous movement and Fire gestures through the finger handlers and aims by supplying drag deltas. For each frame it checks the target projection, the active fire finger and the result of the crosshair ray. An intervening supply drone also counts as a valid hit. This tests the handlers with ideal tracking. It cannot judge how aiming feels on a physical screen.
+
+| Requested player size | Checks | Full laps | Blocked centers | Missed projections |
+| --- | ---: | ---: | ---: | ---: |
+| 1024 × 768 | 126,829 | 361 | 0 | 0 |
+| 1366 × 768 | 126,091 | 358 | 0 | 0 |
+| 1860 × 768 | 126,168 | 360 | 0 | 0 |
 
 ![Numbered interlock after a layer breaks](../site/media/locks.webp)
 
@@ -44,4 +49,4 @@ The macOS QA build can also be run with BRASS_PROOF set to an absolute output di
 
 ## Platform coverage
 
-The macOS QA player completed the campaign. Chrome WebGL and an Android 16 ARM64 emulator handled aiming, firing and opening upgrades. The Android test also changed the music slider to 36%, closed the process, and verified that it came back at 36%. The Apple silicon Simulator app reached the title on an iPhone 17 simulator. Xcode compiled the device build. Windows and Linux were cross-built on macOS and checked for executable format, compiled shader programs and archive integrity. Physical iOS, physical Android, Windows and Linux play remain unverified.
+The macOS QA player completed the campaign. Chrome WebGL and an Android 16 ARM64 emulator handled aiming, firing and opening upgrades. An earlier Android test also changed the music slider to 36%, closed the process, and verified that it came back at 36%. The Apple silicon Simulator app reached the title on an iPhone 17 simulator. Xcode compiled the device build. Windows and Linux were cross-built on macOS and checked for executable format, compiled shader programs and archive integrity. Physical iOS, physical Android, Windows and Linux play remain unverified.

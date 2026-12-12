@@ -6,7 +6,7 @@ namespace Brassfall
     {
         float master,musicVolume,effectsVolume,uiVolume;
         bool invert,showNumbers,showHints,flashes,showSight,showStreak;
-        float crossScale,particleAmount,aimSpeed;
+        float crossScale,particleAmount,aimSpeed,fov;
         int sightTint;
         static readonly string[] colors={"Chalk","Amber","Mint","Cyan"};
         Color SightTint=>sightTint==0?Paper:sightTint==1?Gold:sightTint==2?Teal:Art.Hex("87d7ff");
@@ -83,6 +83,7 @@ namespace Brassfall
             showSight=PlayerPrefs.GetInt("sight",1)==1;
             crossScale=PlayerPrefs.GetFloat("crossScale",1);
             particleAmount=PlayerPrefs.GetFloat("debris",.78f);
+            fov=Mathf.Clamp(PlayerPrefs.GetFloat("fieldOfView",66),52,90);
             aimSpeed=PlayerPrefs.GetFloat("aimSpeed",.66f);
             sightTint=PlayerPrefs.GetInt("tint",0);
             quality=Mathf.Clamp(PlayerPrefs.GetInt("quality",mobile?1:2),0,3);
@@ -124,7 +125,8 @@ namespace Brassfall
             PlayerPrefs.SetInt("sound",audioOn?1:0);
             PlayerPrefs.SetInt("motion",motion?1:0);
             PlayerPrefs.SetInt("automatic",auto?1:0);
-            PlayerPrefs.SetInt("point",pointMode?1:0);
+            PlayerPrefs.SetFloat("fieldOfView",fov);
+            PlayerPrefs.SetInt("cursorAim",pointMode?1:0);
             PlayerPrefs.SetFloat("sensitivity",sensitivity);
             PlayerPrefs.Save();
         }
@@ -163,7 +165,7 @@ namespace Brassfall
             Bar(x,y+25,span,5,f,Brass);
             Box(x+f*span-6,y+16,13,23,Hot(area)?Brass:Paper);
             Box(x+f*span,y+21,1,13,Ink);
-            string number=suffix=="%"?Mathf.RoundToInt(value*100)+"%":value.ToString("0.00")+suffix;
+            string number=suffix=="%"?Mathf.RoundToInt(value*100)+"%":value.ToString(suffix=="°"?"0":"0.00")+suffix;
             Right(left+516,y,78,54,number,18,Brass);
         }
         bool Choose(int i,string name,ref int index,string[] options)
@@ -206,20 +208,15 @@ namespace Brassfall
             else if(tab==1)VideoPage();
             else if(tab==2)
             {
-                if(!mobile)
-                {
-                    Switch(0,"Cursor aim",ref pointMode);
-                    Slide(1,"Mouse look speed",ref sensitivity,.3f,3f,"x");
-                    Slide(2,"Zoom sensitivity",ref aimSpeed,.1f,1);
-                    Switch(3,"Invert vertical look",ref invert);
-                }
-                else
-                {
-                    Txt(left,147,513,70,"Drag over the core to track marks. Hold to fire.",19,Ivory,body);
-                    Txt(left,203,513,70,"Use the arrows on the left to circle the core.",19,Ivory,body);
-                }
+                if(!mobile)Switch(0,"Cursor aim",ref pointMode);
+                else Txt(left,144,520,54,"Left thumb moves. Drag on the right to turn.",18,Ivory,body);
+                Slide(1,mobile?"Swipe speed":"Mouse look speed",ref sensitivity,.3f,3f,"x");
+                Slide(2,"Zoom sensitivity",ref aimSpeed,.1f,1);
+                Switch(3,"Invert vertical look",ref invert);
                 Switch(4,"Auto overdrive",ref auto);
-                Txt(left,450,515,70,mobile?"Tap the bottom meter for manual overdrive.":"Look settings apply when cursor aim is off.",18,Pale,body);
+                Slide(5,"Vertical field of view",ref fov,52,90,"°");
+                Txt(left,493,520,50,mobile?"Drag FIRE to turn while shooting. Push past the ring to run.":
+                    Direct?"Drag with the right button to turn. F faces the core.":"Shift runs. Space jumps. F faces the core. E triggers overdrive.",17,Pale,body);
             }
             else if(tab==3)
             {
@@ -245,7 +242,7 @@ namespace Brassfall
                 switch(tab){
                     case 0:master=.8f;musicVolume=.52f;effectsVolume=.8f;uiVolume=.68f;audioOn=true;break;
                     case 1:quality=edges=mobile?1:2;resolution=0;limit=mobile?1:3;vsync=fullscreen=false;precipitation=videoDirty=true;break;
-                    case 2:pointMode=Application.platform==RuntimePlatform.WebGLPlayer;invert=false;auto=true;sensitivity=1.2f;aimSpeed=.66f;break;
+                    case 2:fov=66;pointMode=false;invert=false;auto=true;sensitivity=1.2f;aimSpeed=.66f;break;
                     case 3:showSight=showNumbers=showHints=showStreak=true;crossScale=1;sightTint=0;break;
                     default:particleAmount=.78f;motion=flashes=precipitation=true;world.Weather=true;break;
                 }

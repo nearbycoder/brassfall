@@ -22,7 +22,7 @@ nav{height:80px}
 .git:hover,.navlinks a:hover,footer a:hover{color:var(--orange);border-color:var(--orange)}
 .hero{isolation:isolate;position:relative;display:flex;align-items:center;min-height:clamp(625px,52vw,895px);background:#100f0d;overflow:hidden;border-bottom:1px solid var(--line)}
 .hero:before,.hero:after{content:"";position:absolute;inset:0;z-index:-1}
-.hero:before{background:url(media/banner.webp?v=1.2.0) no-repeat 50% 50%/cover;left:6%}
+.hero:before{background:url(media/banner.webp?v=1.3.0) no-repeat 50% 50%/cover;left:6%}
 .hero:after{background:linear-gradient(90deg,#100f0d 4%,rgba(16,15,13,.95) 15%,rgba(16,15,13,.78) 30%,rgba(16,15,13,.08) 63%,transparent 80%),linear-gradient(0deg,#11110f99,transparent 28%)}
 .intro{padding:76px 0 95px}
 .eyebrow{color:var(--orange);gap:17px;font-size:19px;letter-spacing:.12em}

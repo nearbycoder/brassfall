@@ -21,7 +21,7 @@ namespace Brassfall
         public static readonly string[] EventNames = { "Gold rush", "Split signal", "Rapid fire" };
         public static readonly string[] Parts = { "Impact", "Overclock", "Capacity", "Deadeye", "Bounty", "Air support", "Tracker", "Adrenaline" };
         public static readonly string[] Descriptions = {
-            "+51% base damage", "+1 base tempo", "+5 rounds per reload", "+0.28x bullseye damage",
+            "+50% base damage", "+1 base tempo", "+5 rounds per reload", "+0.28x bullseye damage",
             "+11% cash per hit", "+1 drone hit every 5 hits", "Wider marks, longer streak", "+0.4s of overdrive"
         };
         public static readonly int[] Unlock = {1,1,1,2,2,4,6,8};
@@ -35,7 +35,7 @@ namespace Brassfall
             "Two extra drone hits","Half reload time","+40% bullseye damage",
             "2x power below 25% HP","Larger marks","+4s overdrive",
             "Double streak bonus","3s free fire per cache","+65% cash per hit",
-            "+33% damage","Double overdrive damage","Two permanent marks"
+            "+33% damage","3x damage in overdrive","Two permanent marks"
         };
         public static readonly string[] Guns = { "Rook", "Jackal", "Harrier", "Mammoth", "Osprey", "Atlas" };
         public static readonly string[] Types = { "Sidearm", "Submachine gun", "Assault rifle", "Light machine gun", "Marksman rifle", "Rotary gun" };
@@ -45,6 +45,13 @@ namespace Brassfall
         static readonly double[] Strength = {1,.72,1.06,.94,2.2,1.36};
         public int Gun { get; private set; }
         internal bool Classic;
+        // Older input prefixes replay with their original numbers before migrating in place.
+        bool oldEconomy;
+        internal void Migrate()
+        {
+            oldEconomy=Classic=false;
+            Ammo=Math.Min(Ammo,Capacity);
+        }
         bool trigger;
         int follow, spacing;
         public int Spin { get; private set; }
@@ -86,6 +93,9 @@ namespace Brassfall
         public int RoundTicks { get; private set; }
         public int Streak { get; private set; }
         public int Best { get; private set; }
+        // Each hit can bank at most the preceding fraction of a second. Waiting earns nothing.
+        int heatedTicks,lastHitTick;
+        public int HeatBonus=>Math.Min(600,Math.Max(0,heatedTicks-99*Hz)/9);
         public int Bridges { get; private set; }
         public int Faults { get; private set; }
         public int Window { get; private set; }
@@ -96,7 +106,7 @@ namespace Brassfall
         public bool Airstrike { get; private set; }
         public int Caught { get; private set; }
         public int Ammo { get; private set; }
-        public int CapacityFor(int gun)=>Mag[gun]+Rank[2]*5;
+        public int CapacityFor(int gun)=>(!oldEconomy && gun==0?8:Mag[gun])+Rank[2]*5;
         public int Capacity => CapacityFor(Gun);
         public int Meter { get; private set; }
         public int Fury { get; private set; }
@@ -128,11 +138,13 @@ namespace Brassfall
             return a;
         }
         static int Wave(int i) => Sine[(i%360+360)%360];
-        public RangeRun() { Begin(); }
+        public RangeRun():this(false) {}
+        internal RangeRun(bool old) { oldEconomy=old;Begin(); }
         public bool Perk(int n) => PerksTaken[n/3] == n;
-        public double PowerAt(int rank)=>Math.Round(Strength[Gun]*5*Math.Pow(1.51,rank),2);
+        public double PowerAt(int rank)=>BasePower(Gun,rank);
+        public double BasePower(int gun,int rank)=>Math.Round(Strength[gun]*(oldEconomy?5:1)*Math.Pow(oldEconomy?1.51:1.50,rank),2);
         public double Power=>PowerAt(Rank[0]);
-        public int TempoFor(int gun)=>Rate[gun]+Rank[1];
+        public int TempoFor(int gun)=>(!oldEconomy && gun==0?2:Rate[gun])+Rank[1];
         public int Tempo => TempoFor(Gun);
         public int Drone => Rank[5]+(Perk(3)?2:0);
         public double Focus => (2.6+(Gun==4?1:0)+Rank[3]*.28)*(Perk(5)?1.4:1);
@@ -142,6 +154,7 @@ namespace Brassfall
             // Prices are fixed per rank, including when the player changes stage.
             int at=i==0?Rank[i]/2+1:Math.Max(Unlock[i],Math.Max(1,Rank[i]*3-3));
             double budget=Health(at);
+            if(!oldEconomy && at==1)return Math.Ceiling(budget*(.204+.01*i+.018*Rank[i]));
             return Math.Ceiling(budget*(i==0?(Rank[i]%2==0?.132:.22):(.125+.009*i)));
         }
         static double Health(int level)=>Math.Round(3900*Math.Pow(2.29,level-1)*Math.Pow(1+.65*(level-1),1.94)*(level%5==0?1.42:1));
@@ -168,6 +181,7 @@ namespace Brassfall
         }
         void Begin()
         {
+            heatedTicks=lastHitTick=0;
             Bridges=Window=0;
             State=Phase.Active;
             Layer=Links=RoundTicks=Bulls=Hold=Rest=chainTime=Streak=Free=Fury=0;
@@ -257,14 +271,15 @@ namespace Brassfall
             if(++cacheAge>200)cacheAge=-36;
             if(held && HasCache && Cache.Near(x,y,49+Rank[6]))
             {
-                double reward=MaxHp*(Event==0?.016:.004)*(Perk(2)?2:1);
+                double reward=MaxHp*(Event==0?.016:.004)*(oldEconomy?1:.25)*(Perk(2)?2:1);
                 if(Jackpot){reward*=3;Airstrike=true;}
                 Credit(reward); Caught++; Ammo=Capacity; Reload=0;
                 if(Perk(10))Free=90;
-                Meter=Math.Min(100,Meter+12);
+                Meter=Math.Min(100,Meter+(oldEconomy?12:5));
                 Signal(Cue.Cache,Cache,reward); cacheAge=Event==0?-28:-110; return;
             }
-            int speed=Tempo+(Event==2?5:0)+(Fury>0?7:0);
+            int boost=oldEconomy?7:Gun==0?1:3;
+            int speed=Tempo+(Event==2?(oldEconomy?5:boost):0)+(Fury>0?boost:0);
             if(!Classic && Gun==5)
             {
                 Spin=Math.Min(45,Math.Max(0,Spin+(held && Reload==0?1:-2)));
@@ -330,6 +345,11 @@ namespace Brassfall
             if(!star && Fragments==0){Signal(Cue.Miss,pos);return;}
             if((Classic || Gun!=3) && !star && (Math.Abs(x-Center.X)>153 || Math.Abs(y-Center.Y)>153)) { Signal(Cue.Miss,pos);return; }
             Hits++;
+            if(!oldEconomy)
+            {
+                heatedTicks+=Math.Min(Gun==0?15:Gun==4?24:9,RoundTicks-lastHitTick);
+                lastHitTick=RoundTicks;
+            }
             bool fault=false;
             if(star)
             {
@@ -350,7 +370,8 @@ namespace Brassfall
                 }
             }
             if(Fury<=0) Meter=Math.Min(100,Meter+(star?(Perk(1)?4:3):1));
-            double amount=Power*(star?Focus:1)*(1+Math.Min(Streak,40)*(Perk(9)?.026:.013));
+            double chain=(oldEconomy?.013:.008)*(Perk(9)?2:1);
+            double amount=Power*(star?Focus:1)*(1+Math.Min(Streak,40)*chain);
             if(!Classic && Gun==5 && Spin==45)amount*=1.19;
             if(!Classic && Gun==4)amount*=LastCharge/30.0*(LastCharge==120?1.24:.79);
             if(!Classic && Gun==3)amount*=Math.Max(1,Fragments)*.68;
@@ -359,12 +380,13 @@ namespace Brassfall
             if(Perk(0))amount*=1.25;
             if(Perk(12))amount*=1.33;
             if(Perk(6) && Hp<=MaxHp*.25)amount*=2;
-            if(Fury>0)amount*=Perk(13)?4:2;
+            if(Fury>0)amount*=Perk(13)?(oldEconomy?4:3):2;
             if(Hits%5==0)amount*=1+Drone;
-            if(star && Airstrike){amount+=MaxHp*.047;Airstrike=false;Signal(Cue.Strike,pos);}
+            if(HeatBonus>0)amount*=1+HeatBonus*.01;
+            if(star && Airstrike){amount+=MaxHp*(oldEconomy?.047:.003);Airstrike=false;Signal(Cue.Strike,pos);}
             if(fault)
             {
-                amount+=MaxHp*.018/Layers;
+                amount+=MaxHp*(oldEconomy?.018:.003)/Layers;
                 Meter=Math.Min(100,Meter+12);
                 Signal(Cue.Fault,pos);
             }

@@ -211,7 +211,7 @@ namespace Brassfall
             if(MenuItem(x+5,457,"FIELD MANUAL",2)){back=Page.Title;Show(Page.Guide);}
             if(MenuItem(x+5,509,"SETTINGS",3)){back=Page.Title;Show(Page.Settings);}
             if(hasSave && MenuItem(x+5,561,"NEW CAMPAIGN",4)){back=page;Show(Page.Reset);}
-            Txt(x+10,659,580,36,"V 1.2.0      /      NEARBYCODER",15,Pale);
+            Txt(x+10,659,580,36,"V 1.3.0      /      NEARBYCODER",15,Pale);
             if(hasSave){
                 float right=w-inset-341;
                 Box(right-14,607,355,88,Shade);
@@ -244,7 +244,7 @@ namespace Brassfall
             for(int i=1;i<G.Layers;i++)Box(mid-hw+i*hw*2/G.Layers-1,42,3,8,Ink);
             Txt(mid-hw,50,246,22,Fmt(G.Hp)+" / "+Fmt(G.MaxHp),15,Paper,body);
             Right(mid+hw,50,154,22,"MARKS   "+Math.Min(G.Bulls,G.Required)+" / "+G.Required,16,G.Bulls>=G.Required?Gold:Paper);
-            if(Direct)
+            if(Buttons)
             {
                 if(Button(w-x-139,22,83,44,"ARMORY",false,17))Show(Page.Locker);
                 if(Button(w-x-48,22,48,44,"II"))Pause();
@@ -252,7 +252,7 @@ namespace Brassfall
             else Right(w-x,18,180,34,"[ ESC ]   PAUSE",17,Paper);
             if(showStreak && G.Streak>1)
             {
-                float sy=(Direct?79:53)-(motion?kick*4:0);
+                float sy=(Buttons?79:53)-(motion?kick*4:0);
                 Right(w-x+1,sy+2,204,38,G.Streak+"  STREAK",29,Ink,ital);
                 Right(w-x,sy,204,38,G.Streak+"  STREAK",29,Gold,ital);
             }
@@ -279,17 +279,19 @@ namespace Brassfall
             }
             else if(G.State==Phase.Clear)Shadow(mid,230,"CORE DOWN",66,Gold,titleFont);
             else if(G.Event>=0)Shadow(mid,602,EventNames[G.Event].ToUpper()+"   "+(G.Forecast/30+1)+"s",22,Gold,ital);
-            if(!Direct && Live)
+            if(Live)
             {
                 V hint=Ui(link?locks[G.Links].position:mark.position);
                 if(hint.z<=0 || hint.x<20 || hint.x>w-20 || hint.y<73 || hint.y>670)
                 {
-                    Vector2 direction=(new Vector2(hint.x-mid,hint.y-360)).normalized*(hint.z<0?-1:1);
+                    Vector2 direction=new Vector2(hint.x-mid,hint.y-360).normalized;
+                    if(hint.z<=0)direction=hint.x>=mid?Vector2.left:Vector2.right;
                     Vector2 at=new Vector2(mid,360)+direction*Mathf.Min((mid-86)/(Mathf.Abs(direction.x)+.01f),223/(Mathf.Abs(direction.y)+.01f));
                     var old=GUI.matrix;
                     Pivot(Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg,at);
                     Shadow(at.x,at.y-24,">",38,Gold);
                     GUI.matrix=old;
+                    if(showHints && hint.z<=0)Shadow(at.x-direction.x*55,at.y-12,mobile?"FIND":"F   CORE",18,Paper);
                 }
             }
             if(!link && Live && G.HasCache)
@@ -309,8 +311,12 @@ namespace Brassfall
                 if(G.Window>0)Bar(x,138,142,3,(float)G.Window/(G.Level<6?54:36),Coral);
                 for(int i=0;i<3;i++)Box(x+9+i*42,125,39,5,G.Bridges>i?Gold:Slate);
             }
+            if(G.HeatBonus>0 && Live){
+                Print(ribbon,x,150,158,36,Shade);
+                Txt(x+9,150,149,36,"HEAT   /   +"+G.HeatBonus+"% DMG",17,Gold);
+            }
             if(G.Airstrike && Live)Shadow(mid,500,"AIRSTRIKE READY   /   HIT A MARK",20,Gold);
-            if(showSight && !mobile && Live)
+            if(showSight && Live)
             {
                 V p=Direct?pointer*(720f/Screen.height):new V(mid,360);
                 Cross(p.x,720-p.y,impactTimer>0?critical?Gold:Mint:SightTint);
@@ -324,23 +330,79 @@ namespace Brassfall
             Txt(ax+12,634,193,46,link?"FREE FIRE":G.Reload>0?"RELOADING":G.Unlimited?"UNLIMITED":G.Ammo.ToString("00")+"  /  "+G.Capacity,link||G.Reload>0||G.Unlimited?28:36,Paper);
             Bar(ax+13,680,185,6,G.Reload>0?1-(float)G.Reload/G.ReloadTime:(float)G.Ammo/G.Capacity,Gold);
             for(int i=1;i<16;i++)Box(ax+13+185f*i/16,679,2,8,Ink);
-            if(Direct && GUI.Button(new Rect(ax,610,211,85),GUIContent.none,GUIStyle.none))record.Command(11);
-            bool affordable=false;
-            for(int i=0;i<8;i++)affordable|=G.CanBuy(i);
-            if(Button(x,630,195,65,(Direct?"":"[ TAB ]   ")+"UPGRADES"+(affordable?"  +":""),affordable,21))Show(Page.Workshop);
+            if(Buttons && GUI.Button(new Rect(ax,610,211,85),GUIContent.none,GUIStyle.none))record.Command(11);
+            double nextCost=double.PositiveInfinity;
+            for(int i=0;i<8;i++)
+                if(G.Level>=Unlock[i] && G.Rank[i]<G.Limit(i))nextCost=Math.Min(nextCost,G.Cost(i));
+            bool affordable=G.Cash>=nextCost;
+            if(!affordable && !double.IsInfinity(nextCost) && Live)
+            {
+                Txt(x+7,588,190,30,"NEXT    /    $"+Fmt(nextCost),16,Ivory);
+                Bar(x+6,616,176,4,(float)(G.Cash/nextCost),Gold);
+            }
+            if(Button(x,630,195,65,(Buttons?"":"[ TAB ]   ")+"UPGRADES"+(affordable?"  +":""),affordable,21))Show(Page.Workshop);
             Print(ribbon,mid-152,637,310,58,G.Fury>0?Art.Hex("482316"):Shade);
             for(int i=0;i<2;i++)Stripes(mid+(i==0?-125:111),653,14,G.Fury>0?Gold:Pale);
-            Center(mid,639,280,33,G.Fury>0?"OVERDRIVE   /   "+(G.Fury/30+1)+"s":(auto?"AUTO":"[ SPACE ]")+"   /   OVERDRIVE  "+G.Meter+"%",19,G.Fury>0?Gold:Paper);
+            Center(mid,639,280,33,G.Fury>0?"OVERDRIVE   /   "+(G.Fury/30+1)+"s":(auto?"AUTO":Buttons?"TAP":"[ E ]")+"   /   OVERDRIVE  "+G.Meter+"%",19,G.Fury>0?Gold:Paper);
             Bar(mid-131,676,262,6,G.Fury>0?(float)G.Fury/G.FuryDuration:G.Meter/100f,G.Fury>0?Coral:Gold);
-            if(Direct && GUI.Button(new Rect(mid-147,637,294,58),GUIContent.none,GUIStyle.none))drive=true;
-            if(mobile){Box(x,434,128,65,Shade);Center(x+64,434,126,65,"<       >",32,Paper);}
+            if(Buttons && GUI.Button(new Rect(mid-147,637,294,58),GUIContent.none,GUIStyle.none))drive=true;
+            if(mobile && Live)ThumbPads();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if(freeLook && Live && !webCaptured && Time.unscaledTime-opened>.35f) {
+                Shadow(mid,559,BrassPointer()<0?"DRAG RIGHT BUTTON TO LOOK   /   ESC   PAUSE":"CLICK TO CAPTURE MOUSE",20,Gold);
+                return;
+            }
+#endif
             if(!showHints)return;
             if(!link && Live && G.Window>0 && G.Faults==0)
                 Shadow(mid,566,"CHASE THE LINE   /   LINK THREE MARKS TO BREAK ARMOR",20,Gold);
-            else if(!link && Live && G.Level==1 && G.Layer==0)
-                Shadow(mid,566,Direct?"HOLD ON THE MARK   /   TAP FOR EXTRA DAMAGE":"HOLD LMB ON THE MARK   /   TAP FOR EXTRA DAMAGE",21,Paper);
+            else if(!link && Live && G.Level==1 && G.Rank[0]==0 && G.CanBuy(0))
+                Shadow(mid,559,Buttons?"OPEN UPGRADES   /   INSTALL IMPACT":"[ TAB ]   UPGRADES   /   INSTALL IMPACT",20,Gold);
+            else if(!link && Live && G.Level==1 && G.Layer==0 && G.RoundTicks<535)
+                Shadow(mid,559,G.RoundTicks<210?(mobile?"LEFT STICK   /   DRAG RIGHT TO LOOK":
+                    Direct?"WASD   MOVE     /     DRAG RMB   LOOK     /     F   CENTER":"WASD   MOVE     /     SHIFT   RUN     /     SPACE   JUMP     /     F   CENTER"):
+                    mobile?"HOLD FIRE   /   DRAG TO AIM":"HOLD LMB ON THE MARK   /   TAP FOR EXTRA DAMAGE",mobile?18:20,Paper);
             else if(!link && Live && G.Hp<=G.MaxHp*(G.Layers-G.Layer-1)/G.Layers+1 && G.Bulls<G.Required)Shadow(mid,566,"ARMOR LOCKED   /   HIT THE BULLSEYE",21,Gold);
             else if(!link && Live && G.Level==1 && G.Layer==1)Shadow(mid,566,"SHOOT SUPPLY DRONES FOR CASH AND A REFILL",21,Paper);
+        }
+        Texture2D disc;
+        void Pad(Vector2 center,float radius,Color shade)
+        {
+            if(!disc)
+            {
+                disc=new Texture2D(256,256,TextureFormat.RGBA32,true);
+                for(int i=0;i<256;i++)for(int j=0;j<256;j++){
+                    float distance=new Vector2(i-127.5f,j-127.5f).magnitude;
+                    disc.SetPixel(i,j,new Color(1,1,1,Mathf.Clamp01(127.5f-distance)));
+                }
+                disc.Apply(true,true);
+            }
+            Print(disc,center.x-radius,center.y-radius,radius*2,radius*2,shade);
+        }
+        void ThumbButton(Vector2 center,float radius,string label,bool down)
+        {
+            Pad(center,radius,down?Gold:new Color(.94f,.88f,.71f,.48f));
+            Pad(center,radius-2,down?Rust:new Color(.04f,.04f,.03f,.82f));
+            Center(center.x,center.y-radius,2*radius,2*radius,label,radius>50?26:17,Paper);
+        }
+        void ThumbPads()
+        {
+            Vector2 center=moveFinger<0?new Vector2(inset+106,484):stickHome;
+            Pad(center,83,new Color(.82f,.79f,.67f,.54f));
+            Pad(center,81,new Color(.054f,.055f,.048f,.66f));
+            for(int i=0;i<4;i++){
+                var saved=GUI.matrix;
+                Pivot(90*i,center);
+                Box(center.x-8,center.y-73,16,3,Paper);
+                GUI.matrix=saved;
+            }
+            Pad(center+stick*56,34,moveFinger<0?Pale:Gold);
+            Pad(center+stick*56,29,Metal);
+            if(stick.sqrMagnitude>1.12f)Shadow(center.x,center.y-121,"SPRINT",18,Gold);
+            ThumbButton(FirePad,63,"FIRE",fireFinger>=0);
+            ThumbButton(JumpPad,43,"JUMP",feet.y>0);
+            ThumbButton(ZoomPad,39,"ZOOM",zoomTouch);
+            ThumbButton(FindPad,39,"FIND",findCore);
         }
         V Ui(V p){V v=lens.WorldToScreenPoint(p);return new V(v.x*720/Screen.height,720-v.y*720/Screen.height,v.z);}
         void Cross(float x,float y,Color c)
@@ -541,7 +603,8 @@ namespace Brassfall
             Txt(r,424,265,52,Guns[j].ToUpper(),36,Paper,titleFont);
             Right(r+490,429,213,43,Modes[j],25,Art.Hex(Glows[j]));
             Txt(r,475,494,38,Tactics[j]+".",22,Ivory,body);
-            Txt(r,518,494,34,"CAPACITY    "+G.CapacityFor(j)+"       /       TEMPO    "+G.TempoFor(j),17,Pale);
+            double power=G.BasePower(j,G.Rank[0]);
+            Txt(r,518,494,34,"POWER  "+(power<100?power.ToString("0.##"):Fmt(power))+"    /    CAPACITY  "+G.CapacityFor(j)+"    /    TEMPO  "+G.TempoFor(j),17,Pale);
             if(Button(x,590,168,54,"BACK"))Show(Page.Play);
             bool ready=G.Reload==0 && G.State==Phase.Active;
             string action=j>G.MaxGun?"UNLOCKS AT CORE "+Issue[j]:j==G.Gun?"EQUIPPED":!ready?"BUSY":"EQUIP "+Guns[j].ToUpper();
@@ -626,12 +689,15 @@ namespace Brassfall
                 "Follow the mark when it jumps. Link three jumps in time to trigger a fault.",
                 "When armor closes, shoot the numbered locks in order. Lock shots are free.",
                 "Shoot drones for ammo and cash. Orange drones add an airstrike to your next mark.",
-                "Open upgrades during combat. Buy Impact first, then boost fire rate and capacity.",
+                "Save $796 for Impact. Sustained hits build heat and boost damage in long fights.",
                 "Overdrive doubles damage and gives free shots. It triggers automatically by default.",
                 "Every fifth core is a Citadel. The first five grant a permanent field perk.",
-                "Mouse   Aim   /   LMB   Fire   /   RMB   Zoom   /   WASD   Move   /   F   Center",
-                "Tab   Upgrades   /   Q   Armory   /   R   Reload   /   Space   Overdrive   /   Esc   Pause",
-                "Touch   Hold to fire, tap the magazine to reload, use the left arrows to circle."
+                mobile?"Move with the left stick. Push past the ring to sprint. Tap Jump to leap.":
+                    "WASD   Move   /   Shift   Sprint   /   Space   Jump   /   F   Face core   /   Esc   Pause",
+                mobile?"Drag on the right to look around. Hold and drag Fire to shoot while aiming.":
+                    "Mouse   Look   /   LMB   Fire   /   RMB   Zoom   /   R   Reload   /   E   Overdrive",
+                mobile?"Find faces the nearest panel. Tap ammo to reload or the meter for overdrive.":
+                    "Tab   Upgrades   /   Q   Armory   /   1–6   Equip   /   All four sides take damage."
             };
             for(int i=0;i<tips.Length;i++)Txt(mid-395,146+i*43,799,40,tips[i],18,i<6?Paper:Mint,body);
             if(Button(mid+185,561,213,61,"BACK",true))Show(back);

@@ -15,7 +15,10 @@ public static class Release
     {
         PlayerSettings.companyName="Nearbycoder";
         PlayerSettings.productName="Brassfall";
-        PlayerSettings.bundleVersion="1.2.0";
+        PlayerSettings.bundleVersion="1.3.0";
+        // The scene is built at runtime. Keep the engine types needed by the default IMGUI skin
+        // even though there is no serialized skin reference in the empty scene.
+        PlayerSettings.stripEngineCode=false;
         PlayerSettings.SplashScreen.show=false;
         PlayerSettings.SplashScreen.showUnityLogo=false;
         PlayerSettings.defaultScreenWidth=1440;
@@ -35,8 +38,8 @@ public static class Release
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
         PlayerSettings.Android.minSdkVersion=AndroidSdkVersions.AndroidApiLevel26;
-        PlayerSettings.Android.bundleVersionCode=3;
-        PlayerSettings.iOS.buildNumber="3";
+        PlayerSettings.Android.bundleVersionCode=4;
+        PlayerSettings.iOS.buildNumber="4";
         PlayerSettings.iOS.targetOSVersionString="15.0";
         PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Disabled;
         PlayerSettings.WebGL.dataCaching=true;

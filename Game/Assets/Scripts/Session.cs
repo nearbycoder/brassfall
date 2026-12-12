@@ -26,7 +26,7 @@ namespace Brassfall
             audioOn=PlayerPrefs.GetInt("sound",1)==1;
             motion=PlayerPrefs.GetInt("motion",1)==1;
             auto=PlayerPrefs.GetInt("automatic",1)==1;
-            pointMode=PlayerPrefs.GetInt("point",Application.platform==RuntimePlatform.WebGLPlayer?1:0)==1;
+            pointMode=PlayerPrefs.GetInt("cursorAim",0)==1;
             sensitivity=PlayerPrefs.GetFloat("sensitivity",1.2f);
             LoadOptions();
             SetupType(); CreateView();
@@ -55,7 +55,7 @@ namespace Brassfall
         void SetRecord(Record r)
         {
             record=r;G.OnCue=Effects;
-            yaw=pitch=spin=kick=glint=aim=0;distance=1f;
+            spawnLevel=0;kick=glint=aim=0;
             Array.Clear(hits,0,hits.Length);
             foreach(var spot in impacts)spot.gameObject.SetActive(false);
             foreach(var f in particles){f.age=0;f.item.gameObject.SetActive(false);}
@@ -85,6 +85,11 @@ namespace Brassfall
 #if UNITY_WEBGL && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern void SyncBrassfall();
 #endif
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void BrassCapture();
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern int BrassPointer();
+        bool webCaptured;
+#endif
         void OnApplicationQuit()=>SaveRun();
         void OnApplicationPause(bool paused)
         {
@@ -105,7 +110,6 @@ namespace Brassfall
         }
         void Pause(){if(page==Page.Play && Live){Show(Page.Pause);SaveRun();}}
         bool Live=>G.State==Phase.Active || G.State==Phase.Interlock;
-        bool Direct=>mobile || pointMode;
         void Show(Page next)
         {
             if(page==Page.Settings && next!=page)StoreOptions();
@@ -113,9 +117,13 @@ namespace Brassfall
             opened=Time.unscaledTime;
             page=next;
             bool playing=page==Page.Play && Live;
-            Cursor.lockState=playing && !Direct?CursorLockMode.Locked:CursorLockMode.None;
+            Cursor.lockState=playing && freeLook?CursorLockMode.Locked:CursorLockMode.None;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            webCaptured=false;
+            if(playing && freeLook)BrassCapture();
+#endif
             Cursor.visible=!playing;
-            if(!playing || Direct)yaw=pitch=0;
+            ClearHands();
             drive=pendingFire=false;
             if(next==Page.Workshop && !G.CanBuy(selectedPart))
                 for(int i=0;i<8;i++)if(G.CanBuy(i)){selectedPart=i;break;}
@@ -124,7 +132,7 @@ namespace Brassfall
         void Advance(int id)
         {
             if(!record.Command(8+id))return;
-            yaw=pitch=aim=0;intro=0;SaveRun();Show(Page.Play);
+            intro=0;SaveRun();Show(Page.Play);
             if(G.State==Phase.Complete)Sample("Victory",.9f);
         }
         void Update()
@@ -132,8 +140,18 @@ namespace Brassfall
 #if BRASS_CAPTURE
             if(proof){CaptureTick();return;}
 #endif
-            if(Input.touchCount>0)touchSeen=true;
+            if(Input.touchCount>0 && !touchSeen){
+                touchSeen=true;Cursor.lockState=CursorLockMode.None;
+            }
             bool esc=Input.GetKeyDown(KeyCode.Escape);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if(page==Page.Play && Live && freeLook)
+            {
+                bool captured=BrassPointer()==1;
+                if(webCaptured && !captured)esc=true;
+                webCaptured=captured;
+            }
+#endif
             bool shop=Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.U);
             bool enter=Input.GetKeyDown(KeyCode.Return);
             if(page==Page.Title && enter)Show(Page.Play);
@@ -160,44 +178,12 @@ namespace Brassfall
             float dt=Mathf.Min(.067f,Time.unscaledDeltaTime);
             if(page==Page.Play && Live)
             {
-                bool fire=Input.GetMouseButton(0), zoom=Input.GetMouseButton(1);
-                pointer=Input.mousePosition;
-                float horizontal=Input.GetAxisRaw("Horizontal"),forward=Input.GetAxisRaw("Vertical");
-                if(Direct)
-                {
-                    float x=pointer.x/Screen.width,y=pointer.y/Screen.height;
-                    if(x>.79f && (y<.187f || y>.86f) || x<.21f && y<.19f)fire=false;
-                    if(mobile)
-                    {
-                        fire=false;
-                        for(int i=0;i<Input.touchCount;i++)
-                        {
-                            var f=Input.GetTouch(i);
-                            float fx=f.position.x/Screen.width,fy=f.position.y/Screen.height;
-                            if(fx<.16f && fy<.45f && fy>.19f){horizontal=fx<.08f?-1:1;continue;}
-                            if(fx>.79f && (fy<.19f || fy>.86f) || fx<.21f && fy<.19f)continue;
-                            pointer=f.position;fire=true;
-                        }
-                    }
-                }
-                else
-                {
-                    pointer=new V(Screen.width*.5f,Screen.height*.5f);
-                    float s=sensitivity*(zoom?aimSpeed:1);
-                    yaw=Mathf.Clamp(yaw+Input.GetAxisRaw("Mouse X")*s,-54,54);
-                    pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*s*(invert?-1:1),Mathf.Max(-64,rise-87),67);
-                    if(Input.GetKeyDown(KeyCode.F))yaw=pitch=0;
-                }
+                if(spawnLevel!=G.Level)DrawView(0);
+                PlayInput(dt,out bool fire);
                 if(Input.GetKeyDown(KeyCode.R))record.Command(11);
                 for(int i=0;i<6;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))record.Command(12+i);
-                if(Input.GetKeyDown(KeyCode.Space))drive=true;
-                spin-=horizontal*dt*37;
-                distance=Mathf.Clamp(distance-forward*dt*.54f,.48f,2.25f);
-                bob+=dt*(Mathf.Abs(horizontal)+Mathf.Abs(forward))*11;
-                aim=Mathf.MoveTowards(aim,zoom && !Direct?1:0,dt*7);
                 DrawView(dt);
                 Point p=Sight(pointer);
-                if(fire && Input.GetMouseButtonDown(0))pendingFire=true;
                 accum+=dt;
                 while(accum>=1f/30 && Live)
                 {

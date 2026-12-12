@@ -7,10 +7,12 @@ namespace Brassfall
     // Save only legal inputs, never serialized levels, money, or inventory.
     public sealed class Record
     {
-        public readonly RangeRun Game = new RangeRun();
+        public readonly RangeRun Game;
+        public Record():this(false) {}
+        internal Record(bool old){Game=new RangeRun(old);}
         readonly MemoryStream log = new MemoryStream();
         // Records up to this boundary use the original auto-fire rules.
-        int legacyWords;
+        int legacyWords,previousWords;
         uint last;
         int run;
         const uint Menu = 1u << 24;
@@ -40,28 +42,36 @@ namespace Brassfall
         public byte[] Save()
         {
             Flush();
-            byte[] bytes=new byte[log.Length+36];
-            bytes[32]=2;
+            byte[] bytes=new byte[log.Length+40];
+            bytes[32]=3;
             for(int i=0;i<3;i++)bytes[33+i]=(byte)(legacyWords>>(8*i));
-            log.Position=0;log.Read(bytes,36,(int)log.Length);
+            BitConverter.GetBytes(previousWords).CopyTo(bytes,36);
+            log.Position=0;log.Read(bytes,40,(int)log.Length);
             using(var sha=SHA256.Create())sha.ComputeHash(bytes,32,bytes.Length-32).CopyTo(bytes,0);
             return bytes;
         }
         public static Record Read(byte[] bytes)
         {
-            if(bytes==null || bytes.Length<36 || bytes.Length%4!=0 || bytes.Length>32000036 || (bytes[32]!=1 && bytes[32]!=2))return null;
+            if(bytes==null || bytes.Length<36 || bytes.Length%4!=0 || bytes.Length>32000040 || bytes[32]<1 || bytes[32]>3)return null;
             using(var sha=SHA256.Create())
             {
                 var hash=sha.ComputeHash(bytes,32,bytes.Length-32);
                 for(int i=0;i<32;i++)if(hash[i]!=bytes[i])return null;
             }
-            var r=new Record();
-            int words=(bytes.Length-36)/4;
-            r.legacyWords=bytes[32]==1 ? words : bytes[33]+256*bytes[34]+65536*bytes[35];
-            if(r.legacyWords>words)return null;
-            for(int p=36;p<bytes.Length;p+=4)
+            int header=bytes[32]==3?40:36;
+            if(bytes.Length<header)return null;
+            int words=(bytes.Length-header)/4;
+            int previous=bytes[32]==3?BitConverter.ToInt32(bytes,36):words;
+            int classic=bytes[32]==1?words:bytes[33]+256*bytes[34]+65536*bytes[35];
+            if(classic>previous || previous>words)return null;
+            var r=new Record(previous>0);
+            for(int p=header;p<bytes.Length;p+=4)
             {
-                r.Game.Classic=(p-36)/4<r.legacyWords;
+                int word=(p-header)/4;
+                // Flush at each boundary even if the adjacent inputs happen to be identical.
+                if(word==classic){r.Flush();r.legacyWords=(int)r.log.Length/4;}
+                if(word==previous){r.Flush();r.previousWords=(int)r.log.Length/4;r.Game.Migrate();}
+                r.Game.Classic=word<classic;
                 uint v=BitConverter.ToUInt32(bytes,p);
                 int count=(int)(v>>25)+1;
                 if((v&Menu)!=0)
@@ -75,7 +85,9 @@ namespace Brassfall
                 }
             }
             r.Flush();
-            r.Game.Classic=false;
+            if(classic==words)r.legacyWords=(int)r.log.Length/4;
+            if(previous==words)r.previousWords=(int)r.log.Length/4;
+            r.Game.Migrate();
             return r;
         }
     }

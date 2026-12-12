@@ -205,6 +205,7 @@ namespace Brassfall
             for(int i=0;i<4;i++)
             {
                 float a=90*i;V d=Dir(a),side=Dir(a+90);
+                Gate(floor,g,lamps,i,d,side,a);
                 for(int j=-27;j<=27;j++)
                 {
                     V p=d*26+side*j*1.9f;
@@ -226,7 +227,7 @@ namespace Brassfall
                     }
                 }
                 for(int j=-2;j<=2;j++){
-                    V p=d*N(52,63)+side*(j*19+N(-3,3));
+                    V p=d*N(55,64)+side*(j*19+N(-3,3));
                     float h=N(3.8f,9);
                     g.Box(p+V.up*(h*.5f),new V(18,h,13),"383c3a",a);
                     g.Box(p+V.up*h,new V(18.7f,.52f,14),"242929",a);
@@ -326,6 +327,37 @@ namespace Brassfall
                 p.rotation=cam.rotation*Quaternion.Euler(0,0,f*35+j*9);
             }
         }
+        // Numbered loading bays and matching approach stripes give each direction a landmark.
+        static void Gate(Geometry floor,Geometry steel,Geometry lamps,int id,V d,V side,float a)
+        {
+            string accent=new[]{"e48b33","859f94","b8452d","d8cba5"}[id];
+            V back=d*47.5f;
+            steel.Box(back+V.up*3.65f,new V(9.4f,7.3f,1),"242628",a);
+            for(int j=0;j<15;j++)
+                steel.Box(back-d*.51f+V.up*(1.78f+j*.32f),new V(7.75f,.302f,.12f),j%3==0?"403f39":"353735",a);
+            for(int sign=-1;sign<=1;sign+=2)
+            {
+                V pillar=back+side*(4.16f*sign)-d*.55f;
+                steel.Box(pillar+V.up*3.6f,new V(.65f,7.3f,.82f),accent,a);
+                lamps.Box(pillar-d*.425f+V.up*5.1f,new V(.17f,2.92f,.06f),accent,a);
+                for(int j=0;j<10;j++)
+                    floor.Box(d*(9+j*3.5f)+side*sign*2.6f+V.up*.031f,new V(.11f,.012f,2.15f),accent,a);
+            }
+            steel.Box(back-d*.82f+V.up*6.9f,new V(10,.54f,1.16f),"20211e",a);
+            lamps.Box(back-d*1.04f+V.up*6.56f,new V(7.2f,.07f,.3f),"fcd490",a);
+            // Numerals are built from seven strips so the paint takes the same grime as the door.
+            int mask=new[]{6,91,79,102}[id];
+            for(int j=0;j<7;j++)
+            {
+                if((mask & (1<<j))==0)continue;
+                bool bar=j==0 || j==3 || j==6;
+                float x=bar?0:(j==1 || j==2?1:-1);
+                float y=bar?(j==0?1.65f:j==3?-1.65f:0):(j==1 || j==5?.82f:-.82f);
+                steel.Box(back-d*.61f+V.up*(4.16f+y)+side*x,bar?new V(1.91f,.36f,.06f):new V(.38f,1.55f,.06f),accent,a);
+            }
+        }
+        // Keep distant meshes outside the entire walkable square, including its corners.
+        static float Beyond(V d,float radius)=>46.8f*(Mathf.Abs(d.x)+Mathf.Abs(d.z))+radius;
         // The remaining machinery tells the story of each abandoned shift.
         void Works(Geometry g,int zone)
         {
@@ -333,7 +365,7 @@ namespace Brassfall
             for(int q=0;q<8;q++)
             {
                 float a=q*45+16;
-                V d=Dir(a),side=Dir(a+90),p=d*59;
+                V d=Dir(a),side=Dir(a+90),p=d*73;
                 V up=V.up;
                 switch(zone){
                 case 0:
@@ -403,14 +435,17 @@ namespace Brassfall
             for(int i=0;i<110;i++)
             {
                 V d=Dir(i*137.52f);
-                float h=N(14,53); V b=d*N(69,106)-V.up*8;
-                if(zone==1||zone==5)g.Box(b,new V(N(5,25),h*1.43f,N(8,21)),hills[zone],N(-55,23),N(-9,9));
-                else g.Peak(b,N(26,55),h*.7f,hills[zone],9);
+                float h=N(14,53),distance=N(69,106);
+                bool block=zone==1 || zone==5;
+                float extent=block?26:N(26,55);
+                V b=d*Mathf.Max(distance,Beyond(d,extent))-V.up*8;
+                if(block)g.Box(b,new V(N(5,25),h*1.43f,N(8,21)),hills[zone],N(-55,23),N(-9,9));
+                else g.Peak(b,extent,h*.81f,hills[zone],9);
                 if(zone==2)g.Peak(b+V.up*h*.47f,h*.32f,h*.24f,"b6bdbb",6);
             }
             for(int i=0;i<150;i++)
             {
-                V p=Dir(i*137.52f)*N(56,87)-V.up*3;
+                V d=Dir(i*137.52f);V p=d*Mathf.Max(N(56,87),Beyond(d,5))-V.up*3;
                 float h=N(8,20);
                 if(zone%2==1)g.Stack(p,N(2,5),h,hills[zone]);
                 else for(int j=0;j<5;j++)g.Peak(p+V.up*h*j*.154f,h*(.163f-j*.022f),h*.51f,zone==2?"535c57":"1a2220");

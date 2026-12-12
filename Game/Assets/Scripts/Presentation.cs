@@ -9,9 +9,15 @@ namespace Brassfall
     public partial class Session : MonoBehaviour
     {
         // Height and distance in world meters. Only the reactor grows with rank.
-        float edge,unit,rise,heading,front,range,markSize;
-        V face,eye,anchor;
+        float edge,unit,front,propDepth;
+        V eye,anchor;
         Q neutral;
+        static readonly Q[] sideTurn={Q.identity,Q.Euler(0,90,0),Q.Euler(0,180,0),Q.Euler(0,270,0)};
+        readonly Transform[] marks=new Transform[4],twins=new Transform[4];
+        int nearSide,hitSide;
+        Transform mark=>marks[nearSide];
+        V inward=>sideTurn[hitSide]*V.forward;
+        V across=>sideTurn[hitSide]*V.right;
         Transform haze,glare,flare,smoulder;
         readonly Transform[] impacts=new Transform[56];
         int scorch;
@@ -33,12 +39,12 @@ namespace Brassfall
         readonly Transform[] line=new Transform[13];
         readonly Transform[] conduit=new Transform[5];
         readonly Particle[] wreck=new Particle[25];
-        Transform fins,deck,core,arm,weapon,mark,other,cache,flash,droneRay;
-        Transform[] tiles=new Transform[25], locks=new Transform[6];
+        Transform fins,deck,core,arm,weapon,cache,flash,droneRay;
+        Transform[] tiles=new Transform[100], locks=new Transform[6];
         V[] origins=new V[25];
         Material plates;
         int currentGun=-1,zone=-1;
-        float kick,glint,shake,bob,aim,spin,distance=1f,yaw,pitch;
+        float kick,glint,shake,bob,aim;
         float impactTimer, intro;
         bool critical;
         string[] palette={"f6f4e7","e5c090","dfe8ee","cae0e5","d29f82","bdd2bd"};
@@ -65,7 +71,7 @@ namespace Brassfall
             hands.fieldOfView=54;hands.clearFlags=CameraClearFlags.Depth;hands.cullingMask=1<<8;
             world=new Scenery();
             arm=Art.Group("Equipment",hands.transform);
-            deck=Art.Group("Tracking table");
+            deck=Art.Group("Yard origin");
             core=Art.Group("Reactor",deck);
             Art.Block(core,V.zero,new V(4.37f,4.37f,4.35f),"ac3111",true);
             plates=new Material(Art.Paint("ffffff",false,2));
@@ -81,18 +87,19 @@ namespace Brassfall
                 wreck[i]=new Particle{item=chunk};
                 props.SetVector("_Panel",new Vector4(i%5-2,i/5-2,((i*31)%11)*.1f,0));
                 t.GetComponent<Renderer>().SetPropertyBlock(props);
-                for(int s=-1;s<=1;s+=2)
+                for(int s=1;s<4;s++)
                 {
                     var side=Art.Show(Art.Load("tile"),core,plates);
-                    side.localRotation=Q.Euler(0,90*s,0);side.localPosition=side.localRotation*p;
+                    tiles[i+25*s]=side;side.localRotation=sideTurn[s];side.localPosition=side.localRotation*p;
                     side.localScale=t.localScale;
                     side.GetComponent<Renderer>().SetPropertyBlock(props);
                 }
             }
+            for(int j=0;j<4;j++)
             for(int i=0;i<4;i++)
             {
                 var t=Art.Model("brace",core);
-                t.localRotation=Q.Euler(0,0,i*90);
+                t.localRotation=sideTurn[j]*Q.Euler(0,0,i*90);
                 t.localPosition=t.localRotation*new V(-2.262f,-2.262f,-2.35f);
             }
             for(int i=-1;i<=1;i+=2)
@@ -103,14 +110,15 @@ namespace Brassfall
             fins=Art.Group("Citadel",core);
             for(int i=0;i<4;i++)
             {
-                var wing=Art.Group("Shield",fins);wing.localRotation=Q.Euler(0,0,90*i);
-                if(i==2)continue;
-                Art.Block(wing,new V(0,2.56f,0),new V(3.64f,.52f,3.55f),"292b2a");
+                // Crown the Citadel above all four lanes. Keep every vertical face exposed.
+                var wing=Art.Group("Shield",fins);wing.localRotation=sideTurn[i];
+                Art.Block(wing,new V(0,2.56f,-1.34f),new V(3.64f,.52f,.93f),"292b2a");
                 Art.Block(wing,new V(0,2.56f,-1.81f),new V(3.46f,.26f,.11f),"ed4515",true);
                 for(int j=-5;j<=5;j++)
                     Art.Block(wing,new V(.289f*j,2.56f,-1.92f),new V(.128f,.44f,.16f),"6d5e4b").localRotation=Q.Euler(0,0,23);
+                marks[i]=Art.Model("mark",deck,0,true);
+                twins[i]=Art.Model("mark",deck,0,true);
             }
-            mark=Art.Model("mark",deck,0,true);other=Art.Model("mark",deck,0,true);
             cache=Art.Model("cache",deck);
             for(int i=0;i<impacts.Length;i++)
             {
@@ -177,15 +185,11 @@ namespace Brassfall
             flare.GetComponent<Renderer>().sharedMaterial=Art.Haze(Glows[n],.88f,true);
             flash.localPosition=new V(0,.008f,new[]{.42f,.66f,.83f,.9f,1.06f,.88f}[n]);
         }
-        // The deck rotates about the arena. The camera stays near eye level as the face grows.
-        // Targets use world-space positions, with a separate, camera-facing plane for flying props.
-        V At(Point p) => deck.TransformPoint(face+new V(p.X-G.Center.X,p.Y-G.Center.Y,0)*unit);
-        float PropScale=>Mathf.Min(.00139f,Screen.width/(float)Screen.height*.00089f)*Mathf.Tan(lens.fieldOfView*.5f*Mathf.Deg2Rad);
-        V Prop(Point p)
-        {
-            float z=Mathf.Min(range*.52f,5.1f);
-            return eye+neutral*new V(p.X*PropScale*z*1.48f,p.Y*PropScale*z*1.45f,z);
-        }
+        // All four vertical faces share one logical damage map. The yard never turns in play.
+        V At(Point p,int side)=>anchor+sideTurn[side]*new V((p.X-G.Center.X)*unit,(p.Y-G.Center.Y)*unit,front);
+        bool Facing(int side)=>V.Dot(eye-anchor,sideTurn[side]*V.forward)<front;
+        float PropScale=>Mathf.Min(.00139f,Screen.width/(float)Screen.height*.00089f)*.59f;
+        V Prop(Point p)=>eye+neutral*new V(p.X*PropScale*propDepth*1.48f,p.Y*PropScale*propDepth*1.45f,propDepth);
         static bool Intersects(Ray r,Transform t,float radius)
         {
             Plane plane=new Plane(t.forward,t.position);
@@ -194,18 +198,33 @@ namespace Brassfall
         Point Sight(V pixel)
         {
             Ray r=lens.ScreenPointToRay(pixel);
+            hitSide=nearSide;
             if(G.State==Phase.Interlock)
             {
                 int i=G.Links;
                 return Intersects(r,locks[i],locks[i].localScale.x*1.29f)?G.Lock(i):new Point(999,999);
             }
             if(G.HasCache && Intersects(r,cache,cache.localScale.x*.97f))return G.Cache;
-            if(Intersects(r,mark,markSize*1.08f))return G.Mark;
-            if(G.Twin && Intersects(r,other,markSize*1.08f))return G.Other;
-            Plane pl=new Plane(deck.forward,At(G.Center));
-            if(!pl.Raycast(r,out float along))return new Point(999,999);
-            V local=(deck.InverseTransformPoint(r.GetPoint(along))-face)/unit;
-            if(Mathf.Max(Mathf.Abs(local.x),Mathf.Abs(local.y))>153)return new Point(999,999);
+            // Only accept a front-facing panel. Never score a ray through the backside.
+            V local=V.zero;
+            float nearest=float.PositiveInfinity;
+            for(int i=0;i<4;i++)
+            {
+                if(!Facing(i))continue;
+                float radius=marks[i].localScale.x*1.08f;
+                if(Intersects(r,marks[i],radius)){hitSide=i;return G.Mark;}
+                if(G.Twin && Intersects(r,twins[i],radius)){hitSide=i;return G.Other;}
+                Q inverse=Q.Inverse(sideTurn[i]);
+                V direction=inverse*r.direction;
+                if(direction.z<=0)continue;
+                V start=inverse*(r.origin-anchor);
+                float depth=(front-start.z)/direction.z;
+                if(depth<0 || depth>=nearest)continue;
+                V uv=(start+depth*direction)/unit;
+                if(Mathf.Max(Mathf.Abs(uv.x),Mathf.Abs(uv.y))>153)continue;
+                local=uv;nearest=depth;hitSide=i;
+            }
+            if(float.IsInfinity(nearest))return new Point(999,999);
             int x=Mathf.RoundToInt(local.x)+G.Center.X,y=Mathf.RoundToInt(local.y)+G.Center.Y;
             // Avoid counting the old simulation radius after the visible marker has been capped.
             if(G.Mark.Near(x,y,G.AimRadius+9) || (G.Twin && G.Other.Near(x,y,G.AimRadius+9))
@@ -217,37 +236,42 @@ namespace Brassfall
             edge=title?10.7f:HeightFor(G.Level);
             float scale=edge/4.56f;
             unit=edge/306f;
-            float drift=title?(motion?Mathf.Sin(t*.23f)*4:0):spin;
-            deck.rotation=Q.Euler(0,drift,0);
+            deck.rotation=title && motion?Q.Euler(0,Mathf.Sin(t*.23f)*4,0):Q.identity;
             float move=title?0:G.Center.X*Mathf.Min(unit,.029f);
-            // Leave room for the full target path on touch screens, even when strafing.
-            if(Direct)move*=.3f;
             float hover=title?0:.12f+G.Center.Y*.0013f;
             anchor=new V(move,.512f*edge+hover,0);
             core.localScale=V.one*scale;
             core.localPosition=anchor;
             core.localRotation=title?Q.Euler(0,16,0):Q.identity;
             front=-2.43f*scale;
-            // Grow into the yard, keeping the orbit clear of perimeter structures.
-            deck.position=deck.forward*(title?0:Mathf.Max(0,-front-3));
-            face=anchor+V.forward*front;
-            float stand=(8.05f+edge*.105f)*distance;
-            float margin=Direct?Mathf.Max(.8f,1.17f/lens.aspect):.25f;
-            range=title?15:Mathf.Max(stand,margin*edge);
-            float strafe=title?0:Mathf.Sin((drift*1.85f+37f)*Mathf.Deg2Rad);
-            float lateral=title?0:strafe*Mathf.Min(3.6f,range*(Direct?.28f:.41f));
-            eye=deck.TransformPoint(new V(lateral,1.68f+Mathf.Sin(bob)*.042f,front-range));
-            float dy=anchor.y-1.68f;
-            float radius=Mathf.Sqrt(range*range+lateral*lateral);
-            float hi=Mathf.Atan2(dy+.35f*edge,radius),lo=Mathf.Atan2(dy-.35f*edge,radius);
-            rise=(hi+lo)*.5f*Mathf.Rad2Deg;
-            heading=Mathf.Atan2(-lateral,range)*Mathf.Rad2Deg;
-            neutral=deck.rotation*Q.Euler(-rise,heading,0);
             var cam=lens.transform;
-            float jitter=motion?shake*.22f:0;
-            cam.position=eye;
-            cam.rotation=deck.rotation*Q.Euler(-rise+(title?0:pitch)-jitter,heading+(title?-13:yaw),Mathf.Sin(33*t)*jitter);
-            lens.fieldOfView=title?57:Mathf.Lerp(61,43,aim);
+            if(title)
+            {
+                eye=deck.TransformPoint(new V(0,EyeHeight,front-15));
+                cam.SetPositionAndRotation(eye,deck.rotation*Q.Euler(-13,-13,0));
+                lens.fieldOfView=57;
+            }
+            else
+            {
+                if(spawnLevel!=G.Level)Spawn();
+                Constrain();
+                float step=motion?Mathf.Sin(bob)*.045f*pace-.096f*Mathf.Sin(landing*Mathf.PI):0;
+                eye=feet+V.up*(EyeHeight+step);
+                V delta=eye-anchor;
+                nearSide=Mathf.Abs(delta.x)>Mathf.Abs(delta.z)?(delta.x>0?3:1):(delta.z>0?2:0);
+                V focus=At(G.Center,nearSide);
+                if(findCore){LookAt(focus);findCore=false;}
+                // The drone and lock formation stay in the core's direction even when looking away.
+                // Aim the formation through the center of the silhouette, smoothly around corners.
+                float extent=Mathf.Max(Mathf.Abs(delta.x),Mathf.Abs(delta.z));
+                float gap=extent+front;
+                propDepth=Mathf.Min(gap*.54f,5.1f);
+                float k=gap/extent;
+                neutral=Q.LookRotation(new V(-delta.x*k,-delta.y,-delta.z*k));
+                float jitter=motion?shake*.22f:0;
+                cam.SetPositionAndRotation(eye,Q.Euler(pitch-jitter,yaw,Mathf.Sin(33*t)*jitter));
+                lens.fieldOfView=Mathf.Lerp(fov+runBlend*4,43,aim);
+            }
             world.Animate(cam,t);
             Shader.SetGlobalMatrix("_ShadowFrame",core.worldToLocalMatrix);
             Shader.SetGlobalFloat("_Radius",core.gameObject.activeSelf?2.28f:0);
@@ -291,13 +315,15 @@ namespace Brassfall
                 }
                 float a=gun==0?.604f:.73f;
                 float lower=gun==0?.027f:.113f;
-                arm.localPosition=V.Lerp(new V(.304f+.01f*Mathf.Sin(bob*.5f),-.233f-lower+.006f*Mathf.Cos(bob),a),new V(.205f,-.215f-lower,.59f),aim)
+                arm.localPosition=V.Lerp(new V(.304f+.01f*pace*Mathf.Sin(bob*.5f),-.233f-lower+.006f*pace*Mathf.Cos(bob),a),new V(.205f,-.215f-lower,.59f),aim)
                     +new V(-.052f*r,-.16f*r+.019f*k,-.058f*k);
-                arm.localRotation=Q.Euler(-6-2*k+19*r,-12+5*aim-14*r,-4-32*r+k*(gun==1 && G.VolleyLeft>0?-5f:2.1f));
+                if(motion)
+                    arm.localPosition+=new V(.016f*pace*Mathf.Sin(.5f*bob),-.052f*runBlend-.003f*lift,-.025f*runBlend)*(1-aim);
+                arm.localRotation=Q.Euler(-6-2*k+19*r,-12+5*aim-14*r,-4-32*r-8*runBlend+k*(gun==1 && G.VolleyLeft>0?-5f:2.1f));
                 // Ease the foreground model away before it covers a low touch target.
                 if(Direct)
                 {
-                    V focus=lens.WorldToViewportPoint(linking?Prop(G.Lock(G.Links)):At(G.Mark));
+                    V focus=lens.WorldToViewportPoint(linking?Prop(G.Lock(G.Links)):At(G.Mark,nearSide));
                     float clear=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.42f,.55f,focus.x))
                               * Mathf.SmoothStep(0,1,Mathf.InverseLerp(.58f,.32f,focus.y));
                     arm.localPosition+=new V(.29f,-.42f,0)*clear;
@@ -314,7 +340,7 @@ namespace Brassfall
             haze.rotation=lens.transform.rotation;haze.localScale=V.one*Mathf.Min(4,edge*.28f)*(1-glint);
             glare.gameObject.SetActive(flashes && !title && glint>.1f);
             glare.rotation=haze.rotation;glare.localScale=V.one*glint*Mathf.Min(4,edge*.32f);
-            smoulder.position=deck.TransformPoint(new V(anchor.x,.22f,front-.09f));
+            smoulder.position=deck.TransformPoint(new V(anchor.x,.22f,0)+(title?Q.identity:sideTurn[nearSide])*V.forward*(front-.09f));
             smoulder.rotation=haze.rotation;smoulder.localScale=new V(edge*1.26f,.86f,1);
             smoulder.gameObject.SetActive(core.gameObject.activeSelf);
             flash.localRotation=Q.Euler(0,0,t*990);
@@ -337,21 +363,33 @@ namespace Brassfall
             {
                 float loose=(i*13+5)%25/25f;
                 V p=origins[i]; float shift=loose<damage*.9f?.055f:0;
-                tiles[i].localPosition=p+new V(p.x*.028f,p.y*.028f,-1)*shift;
-                tiles[i].localRotation=Q.Euler(shift*48,shift*37,shift*18);
-                tiles[i].localScale=V.one*(.911f-shift*.92f);
+                V at=p+new V(p.x*.028f,p.y*.028f,-1)*shift;
+                Q rotation=Q.Euler(shift*48,shift*37,shift*18);
+                for(int side=0;side<4;side++){
+                    Transform tile=tiles[i+side*25];
+                    tile.localPosition=sideTurn[side]*at;
+                    tile.localRotation=sideTurn[side]*rotation;
+                    tile.localScale=V.one*(.911f-shift*.92f);
+                }
             }
-            mark.gameObject.SetActive(!linking && !gone && !title);
-            other.gameObject.SetActive(!linking && !gone && G.Twin && !title);
+            for(int side=0;side<4;side++)
+            {
+                bool visible=!linking && !gone && !title && Facing(side);
+                Transform primary=marks[side],secondary=twins[side];
+                primary.gameObject.SetActive(visible);
+                secondary.gameObject.SetActive(visible && G.Twin);
+                if(!visible)continue;
+                primary.position=At(G.Mark,side);secondary.position=At(G.Other,side);
+                float range=V.Distance(eye,At(G.Center,side));
+                float size=Mathf.Clamp(unit*G.AimRadius,.34f,Mathf.Max(.73f,range*.106f));
+                primary.rotation=secondary.rotation=sideTurn[side]*(motion?Q.Euler(0,0,12*t+kick*7):Q.identity);
+                primary.localScale=secondary.localScale=V.one*size*(1+.036f*Mathf.Sin(7*t));
+            }
             FaultLine();
-            mark.position=At(G.Mark);other.position=At(G.Other);
-            markSize=Mathf.Clamp(unit*G.AimRadius,.34f,Mathf.Max(.73f,range*.106f));
-            mark.localRotation=other.localRotation=motion?Q.Euler(0,0,12*t+kick*7):Q.identity;
-            mark.localScale=other.localScale=V.one*markSize*(1+.036f*Mathf.Sin(7*t));
             cache.gameObject.SetActive(!title && !gone && !linking && G.HasCache);
             cache.GetComponent<Renderer>().sharedMaterial=G.Jackpot?Art.Paint("ff702b",true):Art.Paint();
             cache.position=Prop(G.Cache);cache.rotation=neutral*Q.Euler(0,Mathf.Sin(t*3)*17,Mathf.Cos(t*2)*9);
-            float factor=Mathf.Min(range*.52f,5.1f)*PropScale;
+            float factor=propDepth*PropScale;
             cache.localScale=V.one*factor*82;
             for(int i=0;i<6;i++)
             {
@@ -420,9 +458,10 @@ namespace Brassfall
             bool live=G.Window>0 && G.State==Phase.Active && page==Page.Play;
             foreach(var piece in line)if(piece.gameObject.activeSelf!=live)piece.gameObject.SetActive(live);
             if(!live)return;
-            V last=At(new Point(G.Previous.X+G.Center.X,G.Previous.Y+G.Center.Y))-deck.forward*unit*1.6f;
-            V target=At(G.Mark)-deck.forward*unit*1.6f;
-            V source=last, normal=V.Cross(deck.forward,(target-source).normalized);
+            V ahead=sideTurn[nearSide]*V.forward;
+            V last=At(new Point(G.Previous.X+G.Center.X,G.Previous.Y+G.Center.Y),nearSide)-ahead*unit*1.6f;
+            V target=At(G.Mark,nearSide)-ahead*unit*1.6f;
+            V source=last, normal=V.Cross(ahead,(target-source).normalized);
             for(int i=0;i<line.Length;i++)
             {
                 float t=(i+1f)/line.Length;
@@ -444,10 +483,10 @@ namespace Brassfall
             if(count>0 && (big || G.Hits%3==0))
             {
                 var cloud=cinders[puff++%cinders.Length];
-                cloud.item.gameObject.SetActive(true);cloud.item.position=at-deck.forward*.28f;
+                cloud.item.gameObject.SetActive(true);cloud.item.position=at-inward*.28f;
                 cloud.size=V.one*(big?3f:1.6f)*Mathf.Clamp(edge*.14f,1,3);
                 cloud.life=cloud.age=big?1.16f:.74f;
-                cloud.vel=V.up*R.Range(1.4f,2.6f)+deck.right*R.Range(-1.6f,1.6f)-deck.forward*1.02f;
+                cloud.vel=V.up*R.Range(1.4f,2.6f)+across*R.Range(-1.6f,1.6f)-inward*1.02f;
             }
             for(int i=0;i<count;i++)
             {
@@ -455,8 +494,8 @@ namespace Brassfall
                 f.item.position=at;
                 f.item.gameObject.SetActive(true);
                 f.age=f.life=R.Range(.55f,1.55f)*(big?2.5f:1);
-                f.vel=R.insideUnitSphere*(big?Mathf.Min(15,edge+3):4)+V.up*(big?4:1)-deck.forward*2.1f;
-                if(big && count>35)f.item.position+=(deck.right*R.Range(-.44f,.44f)+V.up*R.Range(-.39f,.39f))*edge;
+                f.vel=R.insideUnitSphere*(big?Mathf.Min(15,edge+3):4)+V.up*(big?4:1)-inward*2.1f;
+                if(big && count>35)f.item.position+=(across*R.Range(-.44f,.44f)+V.up*R.Range(-.39f,.39f))*edge;
                 bool spark=i%2==0;
                 if(spark){
                     f.vel*=1.6f;f.vel.y+=2.5f;f.age=f.life=R.Range(.19f,.53f);
@@ -468,12 +507,12 @@ namespace Brassfall
         void Number(V p,string message,Color color,int size)
         {
             if(!showNumbers)return;
-            hits[ticker++%hits.Length]=new FloatText{at=p+deck.right*R.Range(-.27f,.27f)+V.up*.23f,text=message,color=color,size=size,age=.67f};
+            hits[ticker++%hits.Length]=new FloatText{at=p+across*R.Range(-.27f,.27f)+V.up*.23f,text=message,color=color,size=size,age=.67f};
         }
         void Effects(Cue c,Point pos,double amount)
         {
             Sound(c);
-            V p=c==Cue.Cache || c==Cue.Link || amount<0?Prop(pos):At(pos);
+            V p=c==Cue.Cache || c==Cue.Link || amount<0?Prop(pos):At(pos,hitSide);
             if(c==Cue.Miss)p=eye+lens.ScreenPointToRay(pointer).direction*28;
             if(c==Cue.Open || c==Cue.Clear)foreach(var spot in impacts)spot.gameObject.SetActive(false);
             if(c==Cue.Shot || c==Cue.Bull || c==Cue.Miss || c==Cue.Cache)
@@ -489,20 +528,21 @@ namespace Brassfall
                     ray.GetComponent<Renderer>().sharedMaterial=Art.Paint(Glows[G.Gun],true);
                     pathAge[slot]=G.Gun==4?.125f:G.Gun==1?.068f:.048f;
                     int dx=RangeRun.Fan[i];
-                    var end=p+unit*(deck.right*dx+V.up*(Math.Abs(dx)/5));
+                    var end=p+unit*(across*dx+V.up*(Math.Abs(dx)/5));
                     RayFX(ray,flash.position,end,G.Gun==4?.022f:fan?.005f:.008f);
                     if(i>0 && Math.Abs(pos.X+dx-G.Center.X)<=153 && Math.Abs(pos.Y+Math.Abs(dx)/5-G.Center.Y)<=153)
                         Shatter(end,5,false);
                 }
-                RayFX(droneRay,p+V.up*6+deck.right*4,p,.04f);
+                RayFX(droneRay,p+V.up*6+across*4,p,.04f);
                 if(c==Cue.Miss)return;
                 if((c==Cue.Bull || c==Cue.Shot) && amount>=0){
                     var spot=impacts[scorch++%impacts.Length];
-                    spot.localPosition=new V((pos.X-G.Center.X)*4.56f/306f+R.Range(-.13f,.13f),(pos.Y-G.Center.Y)*4.56f/306f+R.Range(-.13f,.13f),-2.395f);
+                    V dent=new V((pos.X-G.Center.X)*4.56f/306f+R.Range(-.13f,.13f),(pos.Y-G.Center.Y)*4.56f/306f+R.Range(-.13f,.13f),-2.395f);
+                    spot.localRotation=sideTurn[hitSide];spot.localPosition=spot.localRotation*dent;
                     spot.localScale=V.one*R.Range(.32f,.79f);
-                    spot.gameObject.SetActive(true);flashUV=new V(.5f+spot.localPosition.x/4.56f,.5f+spot.localPosition.y/4.56f);
+                    spot.gameObject.SetActive(true);flashUV=new V(.5f+dent.x/4.56f,.5f+dent.y/4.56f);
                 }
-                glare.position=haze.position=p-deck.forward*.18f;
+                glare.position=haze.position=p-inward*.18f;
                 glint=.8f;impactTimer=.12f;critical=c==Cue.Bull;
                 Shatter(p,c==Cue.Cache?18:critical?8:3,false);
                 if(c==Cue.Cache)Number(p,"+$"+Fmt(amount),Mint,26);
@@ -511,7 +551,7 @@ namespace Brassfall
             }
             if(c==Cue.Fault){
                 shake=.8f;
-                Shatter(p,28,true);Number(p,"FAULT   +12%",Paper,26);
+                Shatter(p,28,true);Number(p,"FAULT   +12 DRIVE",Paper,26);
             }
             if(c==Cue.Strike){shake=1;Shatter(p,55,true);Number(p,"AIRSTRIKE",Mint,31);}
             if(c==Cue.Link || c==Cue.Open || c==Cue.Clear)
@@ -522,11 +562,11 @@ namespace Brassfall
                     intro=1.12f;
                     if(motion)for(int i=0;i<wreck.Length;i++){
                         var f=wreck[i];
-                        f.item.SetPositionAndRotation(tiles[i].position,tiles[i].rotation);
+                        f.item.SetPositionAndRotation(tiles[i+25*hitSide].position,tiles[i+25*hitSide].rotation);
                         f.item.gameObject.SetActive(true);
                         f.age=R.Range(.8f,1.12f);
                         f.item.localScale=f.size=V.one*edge*.186f;
-                        f.vel=deck.rotation*new V(origins[i].x*R.Range(1.4f,2.6f),R.Range(1.8f,5.4f),R.Range(-2.8f,.8f))*(1+edge*.093f);
+                        f.vel=sideTurn[hitSide]*new V(origins[i].x*R.Range(1.4f,2.6f),R.Range(1.8f,5.4f),R.Range(-2.8f,.8f))*(1+edge*.093f);
                     }
                 }
                 if(c==Cue.Open || c==Cue.Clear)Array.Clear(hits,0,hits.Length);

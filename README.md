@@ -4,6 +4,12 @@
 
 A single-player incremental FPS built in Unity and Blender. Start at Pine Ridge with a Rook and a 3,900 HP cube. Work through 30 stages in six sectors, earn six guns, and take down the last Citadel at Dead Signal.
 
+## Your first hour
+
+The Rook starts at 1 base power with 8 rounds and 2 shots per second. Follow the meter above Upgrades. The first $796 buys Impact, raising base power to 1.5. Overclock adds one shot per second to the starter. Buy Capacity to extend a magazine by five rounds. Keep hitting the core to build bonus damage from heat in longer fights. Heat resets on each new core.
+
+There are 144 ranks across eight upgrade tracks. The fastest of the five test strategies bought its final rank 60.8 minutes into the campaign. Play at your own pace. There is no required wait. Loading an earlier campaign preserves its credits, ranks and progress, then applies the new equipment stats.
+
 ## Black Iron
 
 [30 iterations and bot results](Docs/BlackIron.md) · [Music and sound](Docs/Sound.md)
@@ -25,7 +31,7 @@ Open Settings from the title or pause screen. Video offers four presets, antiali
 
 ## The range
 
-Each core grows taller. The first stands 2.1 meters high. The last rises 38.8 meters above the concrete. Track the rings across scorched armor as bright fractures reveal the damage. Mouse look keeps you close to the steel. Touch and cursor aim give you more space as the targets spread out.
+Each core grows taller. The first stands 2.1 meters high. The last rises 38.8 meters above the concrete. Track the rings across scorched armor as bright fractures reveal the damage. Move freely through the yard. Walk up to the armor, sprint around a corner or back up until you can see two faces. Each side has its own target ring. All four share the same health bar and mark requirements.
 
 | Core 01 · Pine Ridge | Core 10 · Dust Basin | Core 30 · Dead Signal |
 | --- | --- | --- |
@@ -41,17 +47,22 @@ Each core grows taller. The first stands 2.1 meters high. The last rises 38.8 me
 
 | Action | Keyboard and mouse | Touch |
 | --- | --- | --- |
-| Aim and fire | Move mouse and hold left button | Hold and drag on the target |
-| Circle the core | A / D | Left-side arrows |
-| Change distance | W / S | Automatic framing |
-| Zoom or recenter in mouse-look mode | Right button or F | Use direct aim |
+| Walk, strafe and backpedal | W / A / S / D or arrow keys | Drag on the left |
+| Sprint | Hold Shift while moving | Push past the stick ring |
+| Jump | Space | Jump |
+| Look | Move mouse | Drag on the right |
+| Fire | Left button | Hold or drag Fire |
+| Zoom | Hold right button | Toggle Zoom |
+| Face the nearest core panel | F | Find |
 | Reload | R | Tap ammo counter |
 | Upgrades | Tab or U | Upgrades |
 | Armory | Q or number keys 1–6 | Armory |
-| Manual overdrive | Space | Tap meter |
+| Manual overdrive | E | Tap meter |
 | Settings | Esc | Pause |
 
-The browser starts with cursor aim. Desktop builds start with mouse look. Switch modes from Pause. The game saves locally every 15 seconds of active play, when opening the Workshop or Armory, on purchases, on stage changes and when paused. Pause before closing the app or browser tab to keep your latest hits. Each device or browser keeps its own campaign.
+Desktop and browser play start with mouse look. If your browser asks, click in the game to capture the mouse. Esc pauses and releases it. In Settings → Controls, tune the field of view, look speed and zoom sensitivity. Optional cursor aim lets you point directly at targets and drag with the right button to turn.
+
+Pausing and opening menus preserve your position. Each new stage or newly loaded campaign starts at a safe distance from the core. The game saves locally every 15 seconds of active play, when opening the Workshop or Armory, on purchases, on stage changes and when paused. Pause before closing the app or browser tab to keep your latest hits. Each device or browser keeps its own campaign.
 
 ## Get a build
 
@@ -86,6 +97,7 @@ For your own Android releases, set BRASS_KEYSTORE and BRASS_KEY_PASS for a signi
 | [Range.cs](Game/Assets/Scripts/Core/Range.cs) | Stage rules, damage, motion, events, equipment and economy |
 | [Record.cs](Game/Assets/Scripts/Core/Record.cs) | Versioned input log and replay validation |
 | [Session.cs](Game/Assets/Scripts/Session.cs) | Input, session flow and persistence |
+| [Locomotion.cs](Game/Assets/Scripts/Locomotion.cs) | Player movement, collisions, camera controls and touch gestures |
 | [Presentation.cs](Game/Assets/Scripts/Presentation.cs) | First-person view, animated equipment and debris |
 | [Mix.cs](Game/Assets/Scripts/Mix.cs) | Audio channels and two-player music transitions |
 | [Options.cs](Game/Assets/Scripts/Options.cs) | Video, audio, aim, HUD and effects preferences |
