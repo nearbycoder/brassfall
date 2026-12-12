@@ -418,6 +418,10 @@ namespace Brassfall
                 else if(amount>0 && (G.Tempo<8 || G.Hits%4==0))Number(p,Fmt(amount),critical?Gold:Color.white,critical?29:20);
                 else if(amount==0 && G.Hits%5==0)Number(p,"HIT MARK",Gold,20);
             }
+            if(c==Cue.Fault){
+                shake=.8f;
+                Shatter(p,28,true);Number(p,"FAULT   +12%",Paper,26);
+            }
             if(c==Cue.Strike){shake=1;Shatter(p,55,true);Number(p,"AIRSTRIKE",Mint,31);}
             if(c==Cue.Link || c==Cue.Open || c==Cue.Clear)
             {

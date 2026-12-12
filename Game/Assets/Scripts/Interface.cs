@@ -212,6 +212,12 @@ namespace Brassfall
                 V v=Ui(h.at);float line=v.y-(.8f-h.age)*102-46;
                 if(v.z>0 && line>74 && line<635)Shadow(v.x+(j%2==0?-48:48),line,h.text,h.size,h.color,ital);
             }
+            if(G.State==Phase.Active && (G.Bridges>0 || G.Window>0))
+            {
+                Box(x,95,142,44,Shade);
+                Txt(x+9,98,126,22,G.Window>0?"LINK NEXT MARK":"FAULT   "+G.Bridges+" / 3",15,Paper);
+                for(int i=0;i<3;i++)Box(x+9+i*42,125,39,5,G.Bridges>i?Gold:Slate);
+            }
             if(G.Airstrike && Live)Shadow(mid,500,"AIRSTRIKE READY   /   HIT A MARK",20,Gold);
             if(!mobile && Live)
             {

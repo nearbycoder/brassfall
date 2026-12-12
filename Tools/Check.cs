@@ -112,6 +112,7 @@ class Check
             a.Tick(p.X,p.Y,true,mode<3);
             Require(g.Cash>=0 && g.Ammo>=0 && g.Ammo<=g.Capacity,"economy");
         }
+        Require(g.Faults>0,"no faults triggered");
         Require(count==30 && g.Ticks>12*1800,"campaign too short");
         var data=a.Save(); var loaded=Record.Read(data).Game;
         Require(loaded.State==Phase.Complete && loaded.Cash==g.Cash && loaded.Shots==g.Shots && loaded.Ticks==g.Ticks,"save roundtrip");

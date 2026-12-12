@@ -3,7 +3,7 @@ using System;
 namespace Brassfall
 {
     public enum Phase { Active, Interlock, Clear, Draft, Complete }
-    public enum Cue { Shot, Bull, Miss, Cache, Link, Open, Surge, Event, Clear, Buy, Dry, Strike }
+    public enum Cue { Shot, Bull, Miss, Cache, Link, Open, Surge, Event, Clear, Buy, Dry, Strike, Fault }
     public struct Point
     {
         public readonly int X, Y;
@@ -86,6 +86,10 @@ namespace Brassfall
         public int RoundTicks { get; private set; }
         public int Streak { get; private set; }
         public int Best { get; private set; }
+        public int Bridges { get; private set; }
+        public int Faults { get; private set; }
+        public int Window { get; private set; }
+        public Point Previous { get; private set; }
         public int MarkHits { get; private set; }
         public int Hits { get; private set; }
         public bool Jackpot => (Caught+Level)%3==0;
@@ -161,6 +165,7 @@ namespace Brassfall
         }
         void Begin()
         {
+            Bridges=Window=0;
             State=Phase.Active;
             Layer=Links=RoundTicks=Bulls=Hold=Rest=chainTime=Streak=Free=Fury=0;
             MaxHp=Health(Level);
@@ -232,6 +237,7 @@ namespace Brassfall
                 }
                 return;
             }
+            if(Window>0 && --Window==0)Bridges=0;
             if(chainTime>0 && --chainTime==0) Streak=0;
             if(Free>0)Free--;
             if(Fury>0)Fury--;
@@ -321,10 +327,24 @@ namespace Brassfall
             if(!star && Fragments==0){Signal(Cue.Miss,pos);return;}
             if((Classic || Gun!=3) && !star && (Math.Abs(x-Center.X)>153 || Math.Abs(y-Center.Y)>153)) { Signal(Cue.Miss,pos);return; }
             Hits++;
+            bool fault=false;
             if(star)
             {
                 Bulls++; MarkHits++; Streak++; Best=Math.Max(Best,Streak); chainTime=66+5*Rank[6];
-                if(++shield>=4+(Level<3?2:0)) { angle+=104+Level*11%80; shield=0; }
+                if(Window>0)
+                {
+                    Window=0;
+                    if(++Bridges==3){fault=true;Faults++;Bridges=0;}
+                }
+                if(++shield>=4+(Level<3?2:0))
+                {
+                    angle+=104+Level*11%80; shield=0;
+                    if(!Classic)
+                    {
+                        Previous=new Point(x-Center.X,y-Center.Y);
+                        Window=Level<6?54:36;
+                    }
+                }
             }
             if(Fury<=0) Meter=Math.Min(100,Meter+(star?(Perk(1)?4:3):1));
             double amount=Power*(star?Focus:1)*(1+Math.Min(Streak,40)*(Perk(9)?.026:.013));
@@ -339,6 +359,12 @@ namespace Brassfall
             if(Fury>0)amount*=Perk(13)?4:2;
             if(Hits%5==0)amount*=1+Drone;
             if(star && Airstrike){amount+=MaxHp*.047;Airstrike=false;Signal(Cue.Strike,pos);}
+            if(fault)
+            {
+                amount+=MaxHp*.018/Layers;
+                Meter=Math.Min(100,Meter+12);
+                Signal(Cue.Fault,pos);
+            }
             double gate=MaxHp*(Layers-1-Layer)/Layers;
             // A shell cannot break without its own marks. No overkill carries into a fresh one.
             double floor=Bulls>=Required?gate:gate+1;
@@ -348,7 +374,7 @@ namespace Brassfall
             Signal(star?Cue.Bull:Cue.Shot,pos,dealt);
             if(Hp<=gate+.01 && Bulls>=Required)
             {
-                ResetTrigger(); Hp=gate; Streak=0; Rest=10; Reload=0;
+                ResetTrigger(); Bridges=Window=0; Hp=gate; Streak=0; Rest=10; Reload=0;
                 if(Layer==Layers-1)
                 {
                     State=Phase.Clear; Credit(MaxHp*.18); Signal(Cue.Clear,Center);
