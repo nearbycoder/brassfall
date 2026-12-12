@@ -210,7 +210,7 @@ namespace Brassfall
             edge=title?10.7f:HeightFor(G.Level);
             float scale=edge/4.56f;
             unit=edge/306f;
-            float drift=title?Mathf.Sin(t*.23f)*4:spin;
+            float drift=title?(motion?Mathf.Sin(t*.23f)*4:0):spin;
             deck.rotation=Q.Euler(0,drift,0);
             float move=title?0:G.Center.X*Mathf.Min(unit,.029f);
             // Leave room for the full target path on touch screens, even when strafing.
@@ -244,7 +244,7 @@ namespace Brassfall
             world.Animate(cam,t);
             Shader.SetGlobalMatrix("_ShadowFrame",core.worldToLocalMatrix);
             Shader.SetGlobalFloat("_Radius",core.gameObject.activeSelf?2.28f:0);
-            Shader.SetGlobalFloat("_Flash",kick);
+            Shader.SetGlobalFloat("_Flash",flashes?kick:0);
             Shader.SetGlobalVector("_FlashPos",flashUV);
             Shader.SetGlobalVector("_Target",title||linking?new V(-1,-1):new V(.5f+(G.Mark.X-G.Center.X)/306f,.5f+(G.Mark.Y-G.Center.Y)/306f));
             plates.SetFloat("_Serial",title?30:G.Level);
@@ -297,15 +297,15 @@ namespace Brassfall
                 }
                 else if(linking)arm.localPosition+=new V(.10f,-.135f,0);
             }
-            flash.gameObject.SetActive(kick>.69f && !title);
+            flash.gameObject.SetActive(flashes && kick>.69f && !title);
             flash.localScale=V.one*(.19f+kick*.14f);
             flare.localPosition=flash.localPosition;
             flare.localScale=V.one*(kick*.46f);
             flare.rotation=lens.transform.rotation;
-            flare.gameObject.SetActive(!title && kick>.1f);
+            flare.gameObject.SetActive(flashes && !title && kick>.1f);
             haze.gameObject.SetActive(!title && glint>.04f);
             haze.rotation=lens.transform.rotation;haze.localScale=V.one*Mathf.Min(4,edge*.28f)*(1-glint);
-            glare.gameObject.SetActive(!title && glint>.1f);
+            glare.gameObject.SetActive(flashes && !title && glint>.1f);
             glare.rotation=haze.rotation;glare.localScale=V.one*glint*Mathf.Min(4,edge*.32f);
             smoulder.position=deck.TransformPoint(new V(anchor.x,.22f,front-.09f));
             smoulder.rotation=haze.rotation;smoulder.localScale=new V(edge*1.26f,.86f,1);
@@ -323,7 +323,7 @@ namespace Brassfall
             fins.gameObject.SetActive(!title && G.Boss);
             fins.localScale=V.one*(1+.036f*Mathf.Sin(t*2));
             fins.localRotation=Q.identity;
-            plates.SetColor("_Tint",Color.Lerp(Art.Hex(palette[zone]),new Color(1.58f,1.36f,1.1f),glint*.107f));
+            plates.SetColor("_Tint",Color.Lerp(Art.Hex(palette[zone]),new Color(1.58f,1.36f,1.1f),flashes?glint*.107f:0));
             double damage=title?0:Math.Max(0,(1-G.Hp/G.MaxHp)*G.Layers-G.Layer);
             plates.SetFloat("_Breach",title?.67f:(float)damage);
             for(int i=0;i<25;i++)
@@ -419,6 +419,7 @@ namespace Brassfall
         }
         void Shatter(V at,int count,bool big)
         {
+            count=Mathf.RoundToInt(count*particleAmount*1.24f);
             for(int i=0;i<count;i++)
             {
                 var f=particles[cursor++%particles.Length];
@@ -434,6 +435,7 @@ namespace Brassfall
         }
         void Number(V p,string message,Color color,int size)
         {
+            if(!showNumbers)return;
             hits[ticker++%hits.Length]=new FloatText{at=p+deck.right*R.Range(-.27f,.27f)+V.up*.23f,text=message,color=color,size=size,age=.67f};
         }
         void Effects(Cue c,Point pos,double amount)

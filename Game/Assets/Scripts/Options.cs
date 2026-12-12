@@ -5,6 +5,11 @@ namespace Brassfall
     public partial class Session
     {
         float master,musicVolume,effectsVolume,uiVolume;
+        bool invert,showNumbers,showHints,flashes,showSight,showStreak;
+        float crossScale,particleAmount,aimSpeed;
+        int sightTint;
+        static readonly string[] colors={"Chalk","Amber","Mint","Cyan"};
+        Color SightTint=>sightTint==0?Paper:sightTint==1?Gold:sightTint==2?Teal:Art.Hex("87d7ff");
         int tab,quality,resolution,limit,edges;
         bool fullscreen,precipitation,vsync,videoDirty;
         static readonly string[] presets={"Performance","Balanced","High","Ultra"};
@@ -46,7 +51,7 @@ namespace Brassfall
         {
             if(Choose(0,"Quality",ref quality,presets))
             {
-                edges=quality;precipitation=quality>0;
+                edges=quality;precipitation=quality>0;particleAmount=.28f+.24f*quality;
                 ApplyVideo(false);
             }
             if(Choose(1,"Resolution",ref resolution,screens))videoDirty=true;
@@ -66,10 +71,20 @@ namespace Brassfall
             Txt(left,545,516,29,"RENDERING   /   "+Screen.width+" × "+Screen.height+(videoDirty?"      •      APPLY TO RESIZE":""),16,Brass);
             if(videoDirty && Button(left,581,214,58,"APPLY VIDEO",true))ApplyVideo(true);
         }
-        static readonly string[] tabs={"Audio","Video","Controls"};
+        static readonly string[] tabs={"Audio","Video","Controls","HUD","Effects"};
         float left=>mid-120;
         void LoadOptions()
         {
+            invert=PlayerPrefs.GetInt("invert",0)==1;
+            showNumbers=PlayerPrefs.GetInt("numbers",1)==1;
+            showHints=PlayerPrefs.GetInt("hints",1)==1;
+            showStreak=PlayerPrefs.GetInt("streak",1)==1;
+            flashes=PlayerPrefs.GetInt("flash",1)==1;
+            showSight=PlayerPrefs.GetInt("sight",1)==1;
+            crossScale=PlayerPrefs.GetFloat("crossScale",1);
+            particleAmount=PlayerPrefs.GetFloat("debris",.78f);
+            aimSpeed=PlayerPrefs.GetFloat("aimSpeed",.66f);
+            sightTint=PlayerPrefs.GetInt("tint",0);
             quality=Mathf.Clamp(PlayerPrefs.GetInt("quality",mobile?1:2),0,3);
             edges=Mathf.Clamp(PlayerPrefs.GetInt("aa",quality),0,3);
             resolution=Mathf.Clamp(PlayerPrefs.GetInt("pixels",0),0,4);
@@ -85,6 +100,16 @@ namespace Brassfall
         void StoreOptions()
         {
             if(videoDirty)ApplyVideo(true);
+            PlayerPrefs.SetInt("invert",invert?1:0);
+            PlayerPrefs.SetInt("numbers",showNumbers?1:0);
+            PlayerPrefs.SetInt("hints",showHints?1:0);
+            PlayerPrefs.SetInt("streak",showStreak?1:0);
+            PlayerPrefs.SetInt("flash",flashes?1:0);
+            PlayerPrefs.SetInt("sight",showSight?1:0);
+            PlayerPrefs.SetFloat("crossScale",crossScale);
+            PlayerPrefs.SetFloat("debris",particleAmount);
+            PlayerPrefs.SetFloat("aimSpeed",aimSpeed);
+            PlayerPrefs.SetInt("tint",sightTint);
             PlayerPrefs.SetInt("quality",quality);
             PlayerPrefs.SetInt("aa",edges);
             PlayerPrefs.SetInt("pixels",resolution);
@@ -178,12 +203,51 @@ namespace Brassfall
                 Txt(left,453,512,63,"Levels are saved on this device.",18,Pale,body);
             }
             else if(tab==1)VideoPage();
+            else if(tab==2)
+            {
+                if(!mobile)
+                {
+                    Switch(0,"Cursor aim",ref pointMode);
+                    Slide(1,"Mouse look speed",ref sensitivity,.3f,3f,"x");
+                    Slide(2,"Zoom sensitivity",ref aimSpeed,.1f,1);
+                    Switch(3,"Invert vertical look",ref invert);
+                }
+                else
+                {
+                    Txt(left,147,513,70,"Drag over the core to track marks. Hold to fire.",19,Ivory,body);
+                    Txt(left,203,513,70,"Use the arrows on the left to circle the core.",19,Ivory,body);
+                }
+                Switch(4,"Auto overdrive",ref auto);
+                Txt(left,450,515,70,mobile?"Tap the bottom meter for manual overdrive.":"Look settings apply when cursor aim is off.",18,Pale,body);
+            }
+            else if(tab==3)
+            {
+                Switch(0,"Crosshair",ref showSight);
+                Choose(1,"Crosshair color",ref sightTint,colors);
+                Slide(2,"Crosshair size",ref crossScale,.6f,1.8f,"x");
+                Switch(3,"Damage numbers",ref showNumbers);
+                Switch(4,"Tutorial hints",ref showHints);
+                Switch(5,"Streak counter",ref showStreak);
+                if(showSight)Cross(left+255,530,SightTint);
+            }
             else
             {
-                if(!mobile)Switch(0,"Cursor aim",ref pointMode);
-                Slide(1,"Look speed",ref sensitivity,.3f,3f,"x");
-                Switch(2,"Auto overdrive",ref auto);
-                Switch(3,"Camera kick",ref motion);
+                Slide(0,"Impact particles",ref particleAmount);
+                Switch(1,"Camera and menu motion",ref motion);
+                Switch(2,"Flash effects",ref flashes);
+                Switch(3,"Weather",ref precipitation);
+                world.Weather=precipitation;
+                Txt(left,414,516,46,"Motion affects recoil, shake and menu transitions.",18,Pale,body);
+            }
+            if(Button(x,579,210,56,"RESET TAB",false,18))
+            {
+                switch(tab){
+                    case 0:master=.8f;musicVolume=.52f;effectsVolume=.8f;uiVolume=.68f;audioOn=true;break;
+                    case 1:quality=edges=mobile?1:2;resolution=0;limit=mobile?1:3;vsync=fullscreen=false;precipitation=videoDirty=true;break;
+                    case 2:pointMode=Application.platform==RuntimePlatform.WebGLPlayer;invert=false;auto=true;sensitivity=1.2f;aimSpeed=.66f;break;
+                    case 3:showSight=showNumbers=showHints=showStreak=true;crossScale=1;sightTint=0;break;
+                    default:particleAmount=.78f;motion=flashes=precipitation=true;world.Weather=true;break;
+                }
             }
             if(Button(mid+167,581,237,58,"DONE",true))Show(back);
         }

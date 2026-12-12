@@ -172,9 +172,9 @@ namespace Brassfall
                 else
                 {
                     pointer=new V(Screen.width*.5f,Screen.height*.5f);
-                    float s=sensitivity*(zoom?.66f:1);
+                    float s=sensitivity*(zoom?aimSpeed:1);
                     yaw=Mathf.Clamp(yaw+Input.GetAxisRaw("Mouse X")*s,-54,54);
-                    pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*s,Mathf.Max(-64,rise-87),67);
+                    pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*s*(invert?-1:1),Mathf.Max(-64,rise-87),67);
                     if(Input.GetKeyDown(KeyCode.F))yaw=pitch=0;
                 }
                 if(Input.GetKeyDown(KeyCode.R))record.Command(11);

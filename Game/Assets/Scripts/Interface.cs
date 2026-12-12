@@ -248,7 +248,7 @@ namespace Brassfall
                 if(Button(w-x-48,22,48,44,"II"))Pause();
             }
             else Right(w-x,18,180,34,"[ ESC ]   PAUSE",17,Paper);
-            if(G.Streak>1)
+            if(showStreak && G.Streak>1)
             {
                 float sy=Direct?79:53;
                 Right(w-x+1,sy+2,204,38,G.Streak+"  STREAK",29,Ink,ital);
@@ -308,10 +308,10 @@ namespace Brassfall
                 for(int i=0;i<3;i++)Box(x+9+i*42,125,39,5,G.Bridges>i?Gold:Slate);
             }
             if(G.Airstrike && Live)Shadow(mid,500,"AIRSTRIKE READY   /   HIT A MARK",20,Gold);
-            if(!mobile && Live)
+            if(showSight && !mobile && Live)
             {
                 V p=Direct?pointer*(720f/Screen.height):new V(mid,360);
-                Cross(p.x,720-p.y,impactTimer>0?critical?Gold:Mint:Paper);
+                Cross(p.x,720-p.y,impactTimer>0?critical?Gold:Mint:SightTint);
             }
             float ax=w-x-211;
             Box(ax,610,211,85,Shade);Box(ax,610,3,85,Gold);
@@ -332,6 +332,7 @@ namespace Brassfall
             Bar(mid-131,676,262,6,G.Fury>0?(float)G.Fury/G.FuryDuration:G.Meter/100f,G.Fury>0?Coral:Gold);
             if(Direct && GUI.Button(new Rect(mid-147,637,294,58),GUIContent.none,GUIStyle.none))drive=true;
             if(mobile){Box(x,434,128,65,Shade);Center(x+64,434,126,65,"<       >",32,Paper);}
+            if(!showHints)return;
             if(!link && Live && G.Window>0 && G.Faults==0)
                 Shadow(mid,566,"CHASE THE LINE   /   LINK THREE MARKS TO BREAK ARMOR",20,Gold);
             else if(!link && Live && G.Level==1 && G.Layer==0)
@@ -342,6 +343,8 @@ namespace Brassfall
         V Ui(V p){V v=lens.WorldToScreenPoint(p);return new V(v.x*720/Screen.height,720-v.y*720/Screen.height,v.z);}
         void Cross(float x,float y,Color c)
         {
+            var frame=GUI.matrix;
+            GUIUtility.ScaleAroundPivot(new Vector2(crossScale,crossScale),new Vector2(x,y));
             var old=GUI.matrix;
             if(G.State==Phase.Active)
             {
@@ -364,7 +367,7 @@ namespace Brassfall
                 Pivot(90,new Vector2(x,y));
                 Box(x-2,y+6,4,12,Ink);Box(x-1,y+7,2,10,c);
             }
-            GUI.matrix=old;Box(x-1.5f,y-1.5f,3,3,c);
+            GUI.matrix=old;Box(x-1.5f,y-1.5f,3,3,c);GUI.matrix=frame;
         }
         void Panel(float width,float height)
         {
