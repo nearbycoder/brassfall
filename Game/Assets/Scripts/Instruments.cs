@@ -94,6 +94,64 @@ namespace Brassfall
             Box(mid-127,y+15,78,2,Mist);Box(mid+48,y+15,76,2,Mist);
             if(Buttons && Press(new Rect(mid-141,627,282,75)))drive=true;
         }
+        void WorkshopPrompt(float x)
+        {
+            int part=G.Pinned;
+            double cost=double.PositiveInfinity;
+            for(int i=0;i<8;i++)if(G.Available(i))cost=Math.Min(cost,G.Cost(i));
+            bool available=G.Cash>=cost,ready=G.CanBuy(part);
+            if(part>=0 || (!available && !double.IsInfinity(cost))){
+                float target=part>=0?(float)G.Cost(part):(float)cost;
+                Color light=ready?SignalGreen:Ivory;
+                SideFade(0,574,x+233,49);
+                Icon(part>=0?Mark.Pin:Mark.Trend,x,580,22,light);
+                Txt(x+28,575,115,32,part>=0?Parts[part].ToUpper():"NEXT RANK",17,light);
+                if(ready)Right(x+197,575,80,32,usingPad?"DOWN  FIT":Buttons?"TAP  FIT":"X   FIT",16,light);
+                else Right(x+197,575,85,32,"$"+Fmt(target),17,Paper);
+                Bar(x,610,197,4,(float)(G.Cash/target),ready?SignalGreen:Brass);
+                if(ready && Buttons && Press(new Rect(x,570,199,55)))InstallPart(part);
+            }
+            var area=new Rect(x,632,201,60);
+            Color tint=available?Ink:Paper;
+            if(available)Print(ribbon,x,632,204,60,Brass);
+            else{
+                SideFade(0,632,x+234,60);
+                Box(x,633,195,1,Mist);Box(x,691,195,1,Mist);
+            }
+            Icon(Mark.Tool,x+8,646,32,available?Ink:Brass);
+            Txt(x+47,636,116,51,"UPGRADES",21,tint);
+            if(Buttons)Icon(Mark.Double,x+155,649,26,tint);
+            else Hotkey(x+149,650,38,usingPad?"UP":"TAB",Paper);
+            if(Press(area))Show(Page.Workshop);
+        }
+        void ComboPanel(float x)
+        {
+            if(G.State!=Phase.Active)return;
+            bool fault=G.Bridges>0 || G.Window>0;
+            float y=66;
+            if(fault){
+                SideFade(0,y,x+204,49);
+                Icon(Mark.Fault,x,y+3,25,Brass);
+                Txt(x+31,y,150,30,G.Window>0?(G.Bridges==2?"LINK FOR FAULT":"LINK NEXT MARK"):"FAULT   "+G.Bridges+" / 3",16,Paper);
+                for(int i=0;i<3;i++){
+                    Box(x+31+i*41,y+32,37,4,i<G.Bridges?Brass:Rule);
+                    if(i==G.Bridges && G.Window>0)Box(x+31+i*41,y+32,37f*G.Window/G.LinkWindow,4,Coral);
+                }
+                y+=50;
+            }
+            if(G.Drone>0 && showHints){
+                SideFade(0,y,x+204,36);
+                Icon(Mark.Drone,x,y+5,25,Teal);
+                Txt(x+31,y+1,97,32,"SUPPORT +"+G.Drone,15,Paper);
+                for(int i=0;i<5;i++)Box(x+120+i*8,y+12,5,11,i<G.Hits%5?Teal:i==4?Gold:Rule);
+                y+=36;
+            }
+            if(G.HeatBonus>0){
+                SideFade(0,y,x+204,35);
+                Icon(Mark.Streak,x,y+4,24,Brass);
+                Txt(x+31,y,147,32,"HEAT   +"+G.HeatBonus+"% DMG",16,Brass);
+            }
+        }
         void TargetPanel(float x)
         {
             float hw=Mathf.Min(242,w*.218f),start=mid-hw,end=mid+hw;
