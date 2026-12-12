@@ -1,0 +1,36 @@
+{
+  "music": "An original instrumental track from a continuous industrial action game score. Four-four at 120 BPM in D minor, 64 bars, a recurring D-F-E-D figure, detuned bass and a worn low D machinery drone. First two bars only a filtered low D pulse and distant steel echoes. Establish a memorable main theme, move through a contrasting half-time breakdown then an intense final variation. Last two bars leave only the filtered low D pulse and distant steel echoes to blend into another song. No vocals, no speech, no fade, no silence. Gritty live dynamics, strong low midrange, space for game sounds. ",
+  "songs": [
+    ["Dead Weight","A deserted mountain foundry wakes up at dawn. A bowed bass riff becomes a stomping industrial breakbeat. Scraped pipe harmonics and a dry baritone guitar answer a rough mono analog lead. Restrained and heavy, an ominous opening statement."],
+    ["Kiln Road","An arid freight yard. Staggered chain percussion, fuzzy descending slide guitar, metallic toms and a galloping synth pulse. The melody winds like a heat mirage above a propulsive motor-rock rhythm."],
+    ["Below Zero","The mill is freezing shut. Brittle glass harmonics, pizzicato cellos and granular pads slowly fracture into tight mechanical drum breaks. A high, distant piano picks out the motif before the bass returns twice as heavy."],
+    ["Night Relay","A rain-black radio tower at midnight. Filtered radio static, detuned arpeggios and deep rolling analog bass. Syncopated electro percussion and a huge snare answer a lonely, overdriven synth melody. Hypnotic and dangerous."],
+    ["Firebreak","A collapsing smelter. Ferocious live room drums, layered distorted baritone strings, hammer blows and an insistent acid synth riff. A sparse kick-only middle section bursts into a huge polyrhythmic refrain."],
+    ["Last Transmission","Finale in a ruined relay station. Bring back the bowed bass, glass piano and analog pulse together against a massive descending brass ostinato. After a tense breakdown build an earned, bittersweet final statement over hard industrial drums, then resolve to the solitary pulse."]
+  ],
+  "effects": {
+    "Rook":[0.65,"One dry, hard arcade sidearm pop, punchy short crack with a single little metal tick, no echo."],
+    "Jackal":[0.5,"One isolated high staccato industrial arcade shot, fizzy sharp tick with a thin electric zip. Only one hit."],
+    "Harrier":[0.55,"One isolated medium pitched percussive arcade rifle shot, tight wooden thwack and clipped steel edge, one hit."],
+    "Mammoth":[0.95,"One enormous sci-fi scatter blast, descending bass bark with shattering iron grit in a short tail."],
+    "Osprey":[1.25,"A single charged sci-fi rail pulse, glassy electric snap into a great descending thunderclap, one shot."],
+    "Atlas":[0.5,"One short low pitched rotary cannon game effect, chugging mechanical bass thump, single hard transient for repetition."],
+    "Hit":[0.5,"A small chunk of steel spalls off an armored machine, one blunt gritty impact."],
+    "Bull":[0.55,"A precise arcade critical hit, one sharp bright resonant metal ping, satisfying, very short tail."],
+    "Cache":[1.15,"Supply box clattering open, double reward chime and a little shower of brass coins."],
+    "Link":[0.75,"One heavy solenoid grabs with a click and a short high electronic chirp."],
+    "Open":[1.6,"A heavy vault plate shearing off, sharp iron fracture followed by a pressure hiss."],
+    "Surge":[2,"Industrial motors wind up to a roar, energetic power-up stinger."],
+    "Event":[1.35,"Two short distant muted factory horn notes, a new shift begins."],
+    "Clear":[3,"A massive steel cube collapsing, huge deep crunchy impact and tumbling sheets of metal with a low dust rumble."],
+    "Buy":[0.9,"Ratchet double click and a tight bell ding as an upgrade locks into place."],
+    "Dry":[0.85,"Quick metallic reload game sound, two closely spaced clacks and a small spring click."],
+    "Strike":[2.1,"Falling whistle into a heavy cinematic shockwave and short gritty rumble."],
+    "Fault":[1.2,"An electrical arc racing down a jagged length of cracking steel, powerful sizzling snap."],
+    "Click":[0.5,"Short tactile metal toggle switch, dry quiet desk click, instant attack."],
+    "Equip":[0.9,"A heavy piece of machinery slides onto a bench and latches with a snap."],
+    "Charge":[0.75,"Short rising icy synth whine, a battery winding up, no impact."],
+    "Air":[9,"Distant industrial yard ambience, slow wind through a fenced yard, low rumbling generator, gentle steam."],
+    "Victory":[4,"Triumphant instrumental industrial fanfare, low D minor brass chord to D major and a final ringing foundry bell."]
+  }
+}

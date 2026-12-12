@@ -4,7 +4,26 @@
 
 A single-player incremental FPS built in Unity and Blender. Start at Pine Ridge with a Rook and a 3,900 HP cube. Work through 30 stages in six sectors, earn six guns, and take down the last Citadel at Dead Signal.
 
-## Foundry update
+## Black Iron
+
+[30 iterations and bot results](Docs/BlackIron.md) · [Music and sound](Docs/Sound.md)
+
+Follow the arc between marks. Catch the next mark before the line goes dark three times to send a fault through the armor. Each of the six yards has its own machinery, weather and music.
+
+| First issued | Gun | Firing rhythm |
+| ---: | --- | --- |
+| 01 | Rook | Hold for steady fire or tap on beat for stronger mark hits. |
+| 03 | Jackal | Each press commits a pair. |
+| 06 | Harrier | Steer through three hits. The third earns extra damage on a mark. |
+| 10 | Mammoth | A five-point fan can earn one mark per blast. |
+| 14 | Osprey | Hold to full charge or release early for a partial hit. |
+| 19 | Atlas | Continuous fire builds speed. The flywheel coasts briefly on release. |
+
+![The illustrated upgrade work order](site/media/shop.webp)
+
+Open Settings from the title or pause screen. Video offers four presets, antialiasing, frame limits and 720p, 1080p, 1440p and 2160p modes. Choose Apply Video and check the rendering readout. Devices can constrain the actual output. Fullscreen and vertical sync controls are desktop-only. Set individual sound levels under Audio. Controls, HUD and Effects cover aim, crosshair, automatic overdrive, hit feedback, animation and weather.
+
+## The range
 
 Each core grows taller. The first stands 2.1 meters high. The last rises 38.8 meters above the concrete. Track the rings across scorched armor as bright fractures reveal the damage. Mouse look keeps you close to the steel. Touch and cursor aim give you more space as the targets spread out.
 
@@ -16,7 +35,7 @@ Each core grows taller. The first stands 2.1 meters high. The last rises 38.8 me
 
 - Hold fire on a moving bullseye. It jumps after a few hits. Keep following it to build a streak and charge overdrive.
 - Shoot supply drones for credits and a refill. Orange drones also add an airstrike to your next bullseye.
-- Spend credits in Upgrades, even in the middle of a fight. Your eight upgrade tracks carry across the armory. Impact is a good first purchase.
+- Open Upgrades, select the part on the left and use Install on the work order. Your eight upgrade tracks carry across the armory. Impact is a good first purchase.
 - Each armor layer requires damage and a minimum number of marked hits. When the locks appear, shoot them in order. Lock shots use no ammo.
 - Every fifth core has five layers. Pick one of three permanent perks after each of the first five Citadels.
 
@@ -32,7 +51,7 @@ Each core grows taller. The first stands 2.1 meters high. The last rises 38.8 me
 | Manual overdrive | Space | Tap meter |
 | Settings | Esc | Pause |
 
-The browser starts with cursor aim. Desktop builds start with mouse look. Switch modes from Pause. The game saves locally every 15 seconds of active play, on purchases, on stage changes and when paused. Pause before closing the app or browser tab to keep your latest hits. Each device or browser keeps its own campaign.
+The browser starts with cursor aim. Desktop builds start with mouse look. Switch modes from Pause. The game saves locally every 15 seconds of active play, when opening the Workshop or Armory, on purchases, on stage changes and when paused. Pause before closing the app or browser tab to keep your latest hits. Each device or browser keeps its own campaign.
 
 ## Get a build
 
@@ -67,7 +86,9 @@ For your own Android releases, set BRASS_KEYSTORE and BRASS_KEY_PASS for a signi
 | [Range.cs](Game/Assets/Scripts/Core/Range.cs) | Stage rules, damage, motion, events, equipment and economy |
 | [Record.cs](Game/Assets/Scripts/Core/Record.cs) | Versioned input log and replay validation |
 | [Session.cs](Game/Assets/Scripts/Session.cs) | Input, session flow and persistence |
-| [Presentation.cs](Game/Assets/Scripts/Presentation.cs) | First-person view, effects and synthesized sound |
+| [Presentation.cs](Game/Assets/Scripts/Presentation.cs) | First-person view, animated equipment and debris |
+| [Mix.cs](Game/Assets/Scripts/Mix.cs) | Audio channels and two-player music transitions |
+| [Options.cs](Game/Assets/Scripts/Options.cs) | Video, audio, aim, HUD and effects preferences |
 | [Interface.cs](Game/Assets/Scripts/Interface.cs) | HUD, menus and controls |
 | [Scenery.cs](Game/Assets/Scripts/Scenery.cs) | Mesh loading and procedural scenery |
 | [Art](Art) | Editable Blender scene and generator |
@@ -77,8 +98,8 @@ The ready-to-use meshes are included. Run `blender -b --factory-startup -P Art/f
 
 Run `node Art/lettering.cjs` with `@resvg/resvg-js` installed to regenerate the distressed wordmark and app icon. The generator uses the copy of Anton in site/fonts.
 
-The audio system generates short placeholder cues. To replace one, add an audio clip under Game/Assets/Resources/Sound with the matching Cue name. No external audio service is required.
+Run `node Art/bench.cjs` with the same package for the workshop illustrations. The published games contain the finished score and effects. Source-only builds run silently until you add a local audio bank. See [the sound guide](Docs/Sound.md).
 
 ## License
 
-Original code, artwork, models and website assets use the [MIT license](LICENSE). Anton, Barlow and Barlow Condensed use the SIL Open Font License included with the [fonts](Game/Assets/Resources/Type). Unity and its runtime retain their own terms.
+The original code, artwork, models and website assets use the [MIT license](LICENSE). Anton, Barlow and Barlow Condensed use the SIL Open Font License included with the [fonts](Game/Assets/Resources/Type). Unity and its runtime retain their own terms. The ElevenLabs recordings embedded in release builds are excluded from the repository’s MIT license.

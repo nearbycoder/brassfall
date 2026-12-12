@@ -21,7 +21,7 @@ namespace Brassfall
         public static readonly string[] EventNames = { "Gold rush", "Split signal", "Rapid fire" };
         public static readonly string[] Parts = { "Impact", "Overclock", "Capacity", "Deadeye", "Bounty", "Air support", "Tracker", "Adrenaline" };
         public static readonly string[] Descriptions = {
-            "+51% base damage", "+1 shot per second", "+5 rounds per reload", "+0.28x bullseye damage",
+            "+51% base damage", "+1 base tempo", "+5 rounds per reload", "+0.28x bullseye damage",
             "+11% cash per hit", "+1 drone hit every 5 hits", "Wider marks, longer streak", "+0.4s of overdrive"
         };
         public static readonly int[] Unlock = {1,1,1,2,2,4,6,8};
@@ -130,7 +130,8 @@ namespace Brassfall
         static int Wave(int i) => Sine[(i%360+360)%360];
         public RangeRun() { Begin(); }
         public bool Perk(int n) => PerksTaken[n/3] == n;
-        public double Power => Math.Round(Strength[Gun]*5*Math.Pow(1.51,Rank[0]),2);
+        public double PowerAt(int rank)=>Math.Round(Strength[Gun]*5*Math.Pow(1.51,rank),2);
+        public double Power=>PowerAt(Rank[0]);
         public int TempoFor(int gun)=>Rate[gun]+Rank[1];
         public int Tempo => TempoFor(Gun);
         public int Drone => Rank[5]+(Perk(3)?2:0);

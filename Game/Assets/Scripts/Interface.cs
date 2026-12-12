@@ -397,7 +397,7 @@ namespace Brassfall
         {
             switch(part){
                 case 0:
-                    double power=G.Power*Math.Pow(1.51,add);
+                    double power=G.PowerAt(G.Rank[0]+add);
                     return power<100?power.ToString("0.##"):Fmt(power);
                 case 1:return (G.Tempo+add).ToString();
                 case 2:return (G.Capacity+5*add).ToString();
@@ -469,7 +469,7 @@ namespace Brassfall
                 inspection=Art.Group("Inspection").gameObject.AddComponent<Camera>();
                 inspection.transform.position=new V(0,-280,0);
                 inspection.nearClipPlane=.02f;inspection.farClipPlane=4;
-                inspection.cullingMask=1<<9;inspection.fieldOfView=36;
+                inspection.cullingMask=1<<9;inspection.orthographic=true;inspection.aspect=2f;
                 inspection.clearFlags=CameraClearFlags.SolidColor;
                 inspection.backgroundColor=new Color(0,0,0,0);
                 inspection.enabled=false;
@@ -493,8 +493,16 @@ namespace Brassfall
             var mesh=exhibit.GetComponent<MeshFilter>().sharedMesh;
             float sway=motion?Mathf.Sin(Time.unscaledTime*.83f)*8:0;
             exhibit.localRotation=Quaternion.Euler(-8,-76+rollView+sway,-8);
-            exhibit.localPosition=V.forward*Mathf.Max(.53f,mesh.bounds.size.z*.94f)-
-                exhibit.localRotation*mesh.bounds.center;
+            // Fit the whole rotated box in a 2:1 viewport, including tall and end-on silhouettes.
+            var e=mesh.bounds.extents;
+            var q=exhibit.localRotation;
+            var a=q*(V.right*e.x);
+            var b=q*(V.up*e.y);
+            var c=q*(V.forward*e.z);
+            float horizontal=Mathf.Abs(a.x)+Mathf.Abs(b.x)+Mathf.Abs(c.x);
+            float vertical=Mathf.Abs(a.y)+Mathf.Abs(b.y)+Mathf.Abs(c.y);
+            inspection.orthographicSize=1.09f*Mathf.Max(vertical,horizontal*.5f);
+            exhibit.localPosition=V.forward*2-q*mesh.bounds.center;
             if(UnityEngine.Event.current.type==EventType.Repaint)inspection.Render();
         }
         void OnDestroy()

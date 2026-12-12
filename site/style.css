@@ -22,7 +22,7 @@ nav{height:80px}
 .git:hover,.navlinks a:hover,footer a:hover{color:var(--orange);border-color:var(--orange)}
 .hero{isolation:isolate;position:relative;display:flex;align-items:center;min-height:clamp(625px,52vw,895px);background:#100f0d;overflow:hidden;border-bottom:1px solid var(--line)}
 .hero:before,.hero:after{content:"";position:absolute;inset:0;z-index:-1}
-.hero:before{background:url(media/banner.webp?v=1.1.0) no-repeat 50% 50%/cover;left:6%}
+.hero:before{background:url(media/banner.webp?v=1.2.0) no-repeat 50% 50%/cover;left:6%}
 .hero:after{background:linear-gradient(90deg,#100f0d 4%,rgba(16,15,13,.95) 15%,rgba(16,15,13,.78) 30%,rgba(16,15,13,.08) 63%,transparent 80%),linear-gradient(0deg,#11110f99,transparent 28%)}
 .intro{padding:76px 0 95px}
 .eyebrow{color:var(--orange);gap:17px;font-size:19px;letter-spacing:.12em}
@@ -99,3 +99,13 @@ footer .wrap>a:last-child{gap:8px}
 }
 @media(max-width:390px){.cta{font-size:17px;padding-inline:14px}.micro{font-size:12px;gap:7px}.brand{font-size:21px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+.inside{border-bottom:1px solid var(--line)}
+.bench{margin-top:42px;display:grid;grid-template-columns:26% 1fr;gap:5%;align-items:center}
+.bench img{width:100%;height:auto;border:1px solid var(--line)}
+.bench-tabs button{width:100%;text-align:left;font:24px Cond,sans-serif;padding:14px 18px;text-transform:uppercase;border-bottom:1px solid var(--line)}
+.bench-tabs button:hover{color:var(--orange)}
+.bench-tabs [aria-pressed=true]{color:var(--coal);background:var(--orange);clip-path:polygon(3% 0,100% 0,97% 76%,92% 100%,0 100%,0 16%)}
+.bench-tabs [aria-pressed=true]:hover{color:var(--coal)}
+@media(max-width:1000px){.bench{grid-template-columns:1fr;gap:22px}.bench-tabs{display:grid;grid-template-columns:repeat(4,1fr)}.bench-tabs button{padding-inline:2px;font-size:17px;text-align:center}.bench p{min-height:54px;max-width:none}}
+@media(max-width:520px){.bench-tabs{grid-template-columns:repeat(2,1fr)}.bench{margin-top:24px}}
