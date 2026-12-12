@@ -169,6 +169,39 @@ namespace Brassfall
         static readonly string[] fields={"POWER","DRIVE","SUPPLY","DRONES","SPEED","MARKS","POWER","MARKS",
             "DRIVE","STREAK","SUPPLY","CASH","POWER","DRIVE","MARKS"};
         static readonly Color[] printsInk={Art.Hex("993823"),Art.Hex("214f52"),Art.Hex("493d61")};
+        // Keep hints near the player's hands, outside the reticle and the active event.
+        void Hint(Mark glyph,string copy,Color tone)
+        {
+            float y=mobile?580:552;
+            float width=Mathf.Min(mobile?338:429,78+copy.Length*9);
+            SideFade(mid-width*.72f,y,width*.72f,36,true);
+            SideFade(mid,y,width*.72f,36);
+            Icon(glyph,mid-width*.5f+6,y+6,24,tone);
+            Center(mid+13,y,width-29,36,copy,mobile?17:19,tone);
+        }
+        void Coach()
+        {
+            if(!showHints || G.State!=Phase.Active)return;
+            if(G.Hp<=G.MaxHp*(G.Layers-G.Layer-1)/G.Layers+1 && G.Bulls<G.Required){
+                Hint(Mark.Lock,"HIT THE MARK TO BREAK THE LAYER",Brass);return;
+            }
+            if(G.Level==1 && G.Rank[0]==0 && G.CanBuy(0)){
+                Hint(Mark.Tool,G.Pinned==0?(usingPad?"D-PAD DOWN    FIT IMPACT":Buttons?"TAP IMPACT TO FIT":"X    FIT IMPACT"):"OPEN UPGRADES TO FIT IMPACT",Teal);
+                return;
+            }
+            if(G.Window>0 && G.Faults==0){
+                Hint(Mark.Fault,"LINK THREE MARKS TO OPEN A FAULT",Brass);return;
+            }
+            if(G.Level!=1 || FocusHud)return;
+            if(G.Layer==1 && G.HasCache)Hint(Mark.Drone,"HIT THE DRONE FOR CASH AND AMMO",Paper);
+            if(G.Layer!=0 || G.RoundTicks>=535)return;
+            int stage=G.RoundTicks/180;
+            if(stage==0)Hint(Mark.Compass,usingPad?"LS    MOVE         RS    LOOK":mobile?"MOVE LEFT    /    LOOK RIGHT":
+                Direct?"WASD    MOVE         DRAG RMB    LOOK":"WASD    MOVE         MOUSE    LOOK",Paper);
+            else if(stage==1)Hint(Mark.Damage,usingPad?"RT    FIRE       LT    ZOOM       X    RELOAD":mobile?"HOLD FIRE AND DRAG TO AIM":
+                "LMB    FIRE       RMB    ZOOM       R    RELOAD",Paper);
+            else Hint(Mark.Time,"TAP ON GREEN FOR A STRONGER HIT",Teal);
+        }
         void Ticket(float x,float y)
         {
             var matrix=GUI.matrix;

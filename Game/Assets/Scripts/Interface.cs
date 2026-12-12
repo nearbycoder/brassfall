@@ -283,7 +283,10 @@ namespace Brassfall
                 float enter=motion?Mathf.Clamp01((1.12f-intro)*5):1;
                 Shadow(mid,218+14*(1-enter),"CORE DOWN",Mathf.RoundToInt(62+10*Mathf.Sin(enter*Mathf.PI)),Gold,titleFont);
             }
-            else if(G.Event>=0)Shadow(mid,602,EventNames[G.Event].ToUpper()+"   "+(G.Forecast/30+1)+"s",22,Gold,ital);
+            else if(G.Event>=0){
+                float y=mobile?524:594;
+                Shadow(mid,y,EventNames[G.Event].ToUpper()+"   "+Mathf.CeilToInt(G.Forecast/30f)+"s",20,Brass,ital);
+            }
             if(Live)
             {
                 V hint=Ui(link?locks[G.Links].position:mark.position);
@@ -332,17 +335,7 @@ namespace Brassfall
                 return;
             }
 #endif
-            if(!showHints)return;
-            if(!link && Live && G.Window>0 && G.Faults==0)
-                Shadow(mid,566,"CHASE THE LINE   /   LINK THREE MARKS TO BREAK ARMOR",20,Gold);
-            else if(!link && Live && G.Level==1 && G.Rank[0]==0 && G.CanBuy(0))
-                Shadow(mid,559,G.Pinned==0?(usingPad?"D-PAD DOWN   /   FIT IMPACT":Buttons?"TAP IMPACT TO FIT":"[ X ]   FIT IMPACT"):"OPEN UPGRADES   /   INSTALL IMPACT",20,Gold);
-            else if(!link && Live && G.Level==1 && G.Layer==0 && G.RoundTicks<535)
-                Shadow(mid,559,G.RoundTicks<210?(usingPad?"LS   MOVE     /     RS   LOOK     /     A   JUMP     /     Y   ARMORY":mobile?"LEFT STICK   /   DRAG RIGHT TO LOOK":
-                    Direct?"WASD   MOVE     /     DRAG RMB   LOOK     /     F   CENTER":"WASD   MOVE     /     SHIFT   RUN     /     SPACE   JUMP     /     F   CENTER"):
-                    usingPad?"RT   FIRE     /     LT   ZOOM     /     X   RELOAD":mobile?"HOLD FIRE   /   DRAG TO AIM":"TAP ON GREEN FOR A STRONGER MARK HIT   /   HOLD TO REPEAT",mobile?18:20,Paper);
-            else if(!link && Live && G.Hp<=G.MaxHp*(G.Layers-G.Layer-1)/G.Layers+1 && G.Bulls<G.Required)Shadow(mid,566,"ARMOR LOCKED   /   HIT THE BULLSEYE",21,Gold);
-            else if(!link && Live && G.Level==1 && G.Layer==1)Shadow(mid,566,"SHOOT SUPPLY DRONES FOR CASH AND A REFILL",21,Paper);
+            Coach();
         }
         Texture2D disc;
         void Pad(Vector2 center,float radius,Color shade)
