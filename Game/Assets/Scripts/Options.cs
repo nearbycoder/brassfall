@@ -7,7 +7,9 @@ namespace Brassfall
         float master,musicVolume,effectsVolume,uiVolume;
         bool invert,showNumbers,showHints,flashes,showSight,showStreak;
         float crossScale,particleAmount,aimSpeed,fov;
-        int sightTint,hitStyle,hitInk;
+        int sightTint,hitStyle,hitInk,hudLayout;
+        bool FocusHud=>hudLayout==1;
+        static readonly string[] hudNames={"Standard","Focus"};
         // Index zero follows the most recent unlock. The other entries pin a specific ink.
         static readonly string[] inks={"Newest","Furnace","Verdigris","Glacier","Foxglove","Blood orange","Volt","Daybreak","Black star"};
         static readonly Color[] hues={Art.Hex("ffcf40"),Art.Hex("84ffd4"),Art.Hex("8feaff"),Art.Hex("efc1ff"),Art.Hex("ff926c"),Art.Hex("d8ff66"),Art.Hex("fff4b6"),Art.Hex("fff8fe")};
@@ -95,6 +97,7 @@ namespace Brassfall
             hitScale=Mathf.Clamp(PlayerPrefs.GetFloat("hitScale",1),.75f,1.35f);
             hitTags=PlayerPrefs.GetInt("hitTags",1)==1;
             hitSparks=PlayerPrefs.GetInt("hitSparks",1)==1;
+            hudLayout=Mathf.Clamp(PlayerPrefs.GetInt("hudLayout",0),0,1);
             showNumbers=PlayerPrefs.GetInt("numbers",1)==1;
             showHints=PlayerPrefs.GetInt("hints",1)==1;
             showOrders=PlayerPrefs.GetInt("showOrders",1)==1;
@@ -137,6 +140,7 @@ namespace Brassfall
             PlayerPrefs.SetFloat("hitScale",hitScale);
             PlayerPrefs.SetInt("hitTags",hitTags?1:0);
             PlayerPrefs.SetInt("hitSparks",hitSparks?1:0);
+            PlayerPrefs.SetInt("hudLayout",hudLayout);
             PlayerPrefs.SetInt("numbers",showNumbers?1:0);
             PlayerPrefs.SetInt("hints",showHints?1:0);
             PlayerPrefs.SetInt("showOrders",showOrders?1:0);
@@ -306,11 +310,17 @@ namespace Brassfall
                 Switch(0,"Crosshair",ref showSight);
                 Choose(1,"Crosshair color",ref sightTint,colors);
                 Slide(2,"Crosshair size",ref crossScale,.6f,1.8f,"x");
-                Switch(3,"Damage numbers",ref showNumbers);
+                Choose(3,"HUD layout",ref hudLayout,hudNames);
                 Switch(4,"Tutorial hints",ref showHints);
                 Switch(5,"Streak counter",ref showStreak);
                 Switch(6,"Work order tracker",ref showOrders);
                 if(showSight)Cross(left+178,171,SightTint);
+                for(int i=0;i<4;i++){
+                    var at=new Vector2(left+161+i*19,228);
+                    if(i==sightTint)Pad(at,9,Paper);
+                    Pad(at,7,Ink);Pad(at,5,i==0?Paper:i==1?Gold:i==2?Teal:Art.Hex("72cdef"));
+                }
+                if(FocusHud)Txt(left,584,270,48,"Fewer labels during combat",16,Teal,body);
             }
             else if(tab==5)
             {
@@ -365,7 +375,7 @@ namespace Brassfall
                 case 0:master=.8f;musicVolume=.52f;effectsVolume=.8f;uiVolume=.68f;audioOn=true;break;
                 case 1:quality=edges=mobile?1:2;resolution=0;limit=mobile?1:3;vsync=fullscreen=false;precipitation=videoDirty=true;break;
                 case 2:fov=66;pointMode=false;invert=false;auto=true;sensitivity=1.2f;aimSpeed=.66f;break;
-                case 3:showOrders=showSight=showNumbers=showHints=showStreak=true;crossScale=1;sightTint=0;break;
+                case 3:hudLayout=0;showOrders=showSight=showHints=showStreak=true;crossScale=1;sightTint=0;break;
                 case 5:hitInk=hitStyle=0;hitScale=1;showNumbers=hitTags=hitSparks=true;break;
                 case 6:padSpeed=1;padDead=.16f;padZoom=.48f;padInvert=false;break;
                 default:smokeOn=metalOn=true;particleLimit=0;UpdateLimit();particleAmount=.78f;motion=flashes=precipitation=true;world.Weather=true;break;

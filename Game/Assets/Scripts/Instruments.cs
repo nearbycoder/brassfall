@@ -33,6 +33,14 @@ namespace Brassfall
             bool free=link || G.Unlimited;
             float fill=free?1:G.Reload>0?1-(float)G.Reload/G.ReloadTime:(float)G.Ammo/G.Capacity;
             Color lit=free?SignalGreen:G.Reload>0?Ivory:fill<=.25f?Coral:Brass;
+            if(FocusHud){
+                SideFade(right-201,636,232,70,true);
+                Icon(Mark.Ammo,right-148,653,29,lit);
+                Right(right,644,115,47,free?"FREE":G.Reload>0?"RELOAD":G.Ammo+" / "+G.Capacity,25,lit,titleFont);
+                Bar(right-145,689,145,4,fill,lit);
+                if(Buttons && Press(new Rect(right-211,605,218,95)))record.Command(11);
+                return;
+            }
             GUI.color=new Color(1,1,1,.69f);
             SideFade(x-63,598,w-x+63,122,true);
             GUI.color=Color.white;
@@ -89,6 +97,10 @@ namespace Brassfall
             GUI.matrix=frame;
             Icon(Mark.Drive,mid-15,y-23,30,energy);
             Center(mid,y+4,66,24,active?(G.Perk(13)?"3x":"2x"):G.Meter+"%",16,energy);
+            if(FocusHud && !ready && !active){
+                if(Buttons && Press(new Rect(mid-141,627,282,75)))drive=true;
+                return;
+            }
             Right(mid-48,y-14,130,27,"OVERDRIVE",17,Paper);
             Txt(mid+48,y-14,114,27,active?(G.Fury+29)/30+"s LEFT":auto?"AUTO":usingPad?"D-PAD RIGHT":Buttons?"TAP":"E   ACTIVATE",17,energy);
             Box(mid-127,y+15,78,2,Mist);Box(mid+48,y+15,76,2,Mist);
@@ -100,7 +112,7 @@ namespace Brassfall
             double cost=double.PositiveInfinity;
             for(int i=0;i<8;i++)if(G.Available(i))cost=Math.Min(cost,G.Cost(i));
             bool available=G.Cash>=cost,ready=G.CanBuy(part);
-            if(part>=0 || (!available && !double.IsInfinity(cost))){
+            if(ready || (!FocusHud && (part>=0 || (!available && !double.IsInfinity(cost))))){
                 float target=part>=0?(float)G.Cost(part):(float)cost;
                 Color light=ready?SignalGreen:Ivory;
                 SideFade(0,574,x+233,49);
@@ -139,6 +151,7 @@ namespace Brassfall
                 }
                 y+=50;
             }
+            if(FocusHud)return;
             if(G.Drone>0 && showHints){
                 SideFade(0,y,x+204,36);
                 Icon(Mark.Drone,x,y+5,25,Teal);
@@ -222,6 +235,11 @@ namespace Brassfall
                 Color color=G.Streak>=40?SignalGreen:Brass;
                 float endX=w-x;
                 float lift=motion?kick*2:0;
+                if(FocusHud){
+                    Icon(Mark.Streak,endX-27,y,27,color);
+                    Right(endX-33,y-2,92,31,G.Streak+"x",21,color,ital);
+                    return;
+                }
                 SideFade(endX-201,y,212,63,true);
                 Icon(Mark.Streak,endX-35,y-lift,34,color);
                 Right(endX-38,y-4-lift,156,38,G.Streak+" STREAK",27,color,ital);

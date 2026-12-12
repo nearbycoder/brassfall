@@ -787,7 +787,7 @@ namespace Brassfall
             if(!showOrders || G.State!=Phase.Active)return;
             bool earned=G.Ticks<stampUntil;
             int slot=earned?stampSlot:G.Overtime && !G.Stamped(2)?2:!G.Stamped(0)?0:!G.Stamped(1)?1:2;
-            if(!earned && G.Stamped(slot))return;
+            if(!earned && (FocusHud || G.Stamped(slot)))return;
             bool unlocked=earned && G.InkTier>InkAt(G.Stamps-1);
             int left=stampUntil-G.Ticks;
             float x=w-inset-180+(motion && earned?Mathf.Pow(Mathf.Max(0,left-74)/9f,2)*35:0);

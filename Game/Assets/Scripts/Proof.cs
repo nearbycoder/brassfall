@@ -511,6 +511,7 @@ namespace Brassfall
                 if(t==3 || t==68 || t==305 || t==153){
                     DrawView(0);yield return Shot("core"+G.Level+"-"+t);
                     if(G.Level==19 && t==305){
+                        hudLayout=1;yield return Shot("focus");hudLayout=0;
                         motion=false;hitStyle=1;yield return Shot("compact");
                         hitStyle=2;hitScale=1.35f;yield return Shot("large");
                         hitStyle=0;hitScale=1;motion=true;page=Page.Settings;tab=5;opened=0;
