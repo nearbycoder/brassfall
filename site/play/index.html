@@ -36,7 +36,7 @@ script.onerror=offline;
 script.onload=()=>createUnityInstance(canvas,{
   dataUrl:'Build/Web.data?v=1.1.0',frameworkUrl:'Build/Web.framework.js?v=1.1.0',codeUrl:'Build/Web.wasm?v=1.1.0',
   companyName:'Nearbycoder',productName:'Brassfall',productVersion:'1.1.0',
-  devicePixelRatio:Math.min(1.5,window.devicePixelRatio||1)
+  devicePixelRatio:window.devicePixelRatio||1
 },p=>{bar.value=p}).then(()=>{
   overlay.hidden=true;canvas.focus();
 }).catch(offline);

@@ -5,11 +5,78 @@ namespace Brassfall
     public partial class Session
     {
         float master,musicVolume,effectsVolume,uiVolume;
-        int tab;
-        static readonly string[] tabs={"Audio","Controls"};
+        int tab,quality,resolution,limit,edges;
+        bool fullscreen,precipitation,vsync,videoDirty;
+        static readonly string[] presets={"Performance","Balanced","High","Ultra"};
+        static readonly string[] screens={"Native","720p","1080p","2K  /  1440p","4K  /  2160p"};
+        static readonly string[] rates={"30 FPS","60 FPS","90 FPS","120 FPS","Uncapped"};
+        static readonly string[] samples={"Off","2x MSAA","4x MSAA","8x MSAA"};
+        static readonly int[] heights={0,720,1080,1440,2160};
+        static readonly int[] frames={30,60,90,120,-1};
+        static readonly int[] multisample={0,2,4,8};
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void BrassPixels(int height);
+#endif
+        void ApplyVideo(bool resize)
+        {
+            QualitySettings.antiAliasing=multisample[edges];
+            QualitySettings.vSyncCount=vsync?1:0;
+            Application.targetFrameRate=frames[limit];
+            QualitySettings.anisotropicFiltering=quality>1?AnisotropicFiltering.ForceEnable:AnisotropicFiltering.Enable;
+            world.Weather=precipitation;
+            world.Density=.25f+.25f*quality;
+            if(!resize)return;
+            videoDirty=false;
+            int h=heights[resolution];
+#if UNITY_WEBGL && !UNITY_EDITOR
+            BrassPixels(h);
+#elif UNITY_STANDALONE && !UNITY_EDITOR
+            var display=Screen.mainWindowDisplayInfo;
+            int width=h==0?display.width:h*16/9;
+            int height=h==0?display.height:h;
+            if(!fullscreen && h==0){width=Mathf.RoundToInt(width*.82f);height=Mathf.RoundToInt(height*.82f);}
+            Screen.SetResolution(width,height,fullscreen?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
+#elif !UNITY_EDITOR
+            float ratio=(float)Screen.width/Screen.height;
+            if(h==0)h=Mathf.Min(Display.main.systemHeight,Display.main.systemWidth);
+            Screen.SetResolution(Mathf.RoundToInt(h*ratio),h,true);
+#endif
+        }
+        void VideoPage()
+        {
+            if(Choose(0,"Quality",ref quality,presets))
+            {
+                edges=quality;precipitation=quality>0;
+                ApplyVideo(false);
+            }
+            if(Choose(1,"Resolution",ref resolution,screens))videoDirty=true;
+#if UNITY_STANDALONE
+            bool was=fullscreen;
+            Switch(2,"Borderless fullscreen",ref fullscreen);
+            if(was!=fullscreen)videoDirty=true;
+            Switch(5,"Vertical sync",ref vsync);
+#else
+            Row(2,"Display");
+            Right(left+511,258,266,55,Application.platform==RuntimePlatform.WebGLPlayer?"BROWSER":"DEVICE",18,Pale);
+#endif
+            Choose(3,"Anti-aliasing",ref edges,samples);
+            Choose(4,"Frame limit",ref limit,rates);
+            Switch(6,"Weather",ref precipitation);
+            ApplyVideo(false);
+            Txt(left,545,516,29,"RENDERING   /   "+Screen.width+" × "+Screen.height+(videoDirty?"      •      APPLY TO RESIZE":""),16,Brass);
+            if(videoDirty && Button(left,581,214,58,"APPLY VIDEO",true))ApplyVideo(true);
+        }
+        static readonly string[] tabs={"Audio","Video","Controls"};
         float left=>mid-120;
         void LoadOptions()
         {
+            quality=Mathf.Clamp(PlayerPrefs.GetInt("quality",mobile?1:2),0,3);
+            edges=Mathf.Clamp(PlayerPrefs.GetInt("aa",quality),0,3);
+            resolution=Mathf.Clamp(PlayerPrefs.GetInt("pixels",0),0,4);
+            limit=Mathf.Clamp(PlayerPrefs.GetInt("fps",mobile?1:3),0,4);
+            fullscreen=PlayerPrefs.GetInt("full",0)==1;
+            precipitation=PlayerPrefs.GetInt("weather",1)==1;
+            vsync=PlayerPrefs.GetInt("vsync",0)==1;
             master=PlayerPrefs.GetFloat("master",.8f);
             musicVolume=PlayerPrefs.GetFloat("music",.52f);
             effectsVolume=PlayerPrefs.GetFloat("effects",.8f);
@@ -17,6 +84,14 @@ namespace Brassfall
         }
         void StoreOptions()
         {
+            if(videoDirty)ApplyVideo(true);
+            PlayerPrefs.SetInt("quality",quality);
+            PlayerPrefs.SetInt("aa",edges);
+            PlayerPrefs.SetInt("pixels",resolution);
+            PlayerPrefs.SetInt("fps",limit);
+            PlayerPrefs.SetInt("full",fullscreen?1:0);
+            PlayerPrefs.SetInt("vsync",vsync?1:0);
+            PlayerPrefs.SetInt("weather",precipitation?1:0);
             PlayerPrefs.SetFloat("master",master);
             PlayerPrefs.SetFloat("music",musicVolume);
             PlayerPrefs.SetFloat("effects",effectsVolume);
@@ -102,6 +177,7 @@ namespace Brassfall
                 Switch(4,"Sound enabled",ref audioOn);
                 Txt(left,453,512,63,"Levels are saved on this device.",18,Pale,body);
             }
+            else if(tab==1)VideoPage();
             else
             {
                 if(!mobile)Switch(0,"Cursor aim",ref pointMode);

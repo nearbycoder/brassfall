@@ -37,6 +37,20 @@ namespace Brassfall
         }
         IEnumerator Captures()
         {
+            if(Environment.GetEnvironmentVariable("BRASS_HIRES")=="1"){
+                foreach(int output in new[]{3,4})
+                {
+                    resolution=output;fullscreen=false;ApplyVideo(true);
+                    for(int wait=0;wait<22;wait++)yield return null;
+                    Debug.Log("OUTPUT "+heights[output]+" => "+Screen.width+" x "+Screen.height);
+                    yield return Shot("hiTitle"+output);
+                    page=Page.Play;DrawView(0);yield return Shot("hiPlay"+output);
+                    page=Page.Workshop;yield return Shot("hiShop"+output);
+                    page=Page.Settings;tab=1;yield return Shot("hiOptions"+output);
+                    page=Page.Title;DrawView(0);
+                }
+                Application.Quit();yield break;
+            }
             if(verifyDirect){Show(Page.Play);yield return VerifyTouch();yield break;}
             for(int i=0;i<14;i++)yield return null;
             yield return Shot("title");

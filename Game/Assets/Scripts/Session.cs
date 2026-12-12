@@ -30,6 +30,11 @@ namespace Brassfall
             sensitivity=PlayerPrefs.GetFloat("sensitivity",1.2f);
             LoadOptions();
             SetupType(); CreateView();
+#if BRASS_CAPTURE
+            ApplyVideo(false);
+#else
+            ApplyVideo(resolution!=0 || fullscreen);
+#endif
             Load();
             Show(Page.Title); DrawView(0);
 #if BRASS_CAPTURE
