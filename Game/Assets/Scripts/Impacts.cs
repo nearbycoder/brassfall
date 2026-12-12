@@ -114,20 +114,42 @@ namespace Brassfall
             Label(0,0,tint);
             GUI.matrix=old;
         }
+        // Place the newest hits first. Keep the crosshair and the top and bottom HUD clear.
+        readonly Rect[] occupied=new Rect[6];
+        int occupiedCount;
+        bool Place(ref float x,ref float y,Hit hit,int sign)
+        {
+            float radius=hit.special?109:hit.damage>0?86:111;
+            float half=hit.tag!=null?48:32;
+            float cx=Direct?pointer.x/pixelScale:mid,cy=Direct?720-pointer.y/pixelScale:360;
+            for(int pass=0;pass<8;pass++){
+                float tx=Mathf.Clamp(x+sign*(pass/3)*(radius*2+9),inset+radius,w-inset-radius);
+                float ty=Mathf.Clamp(y-(pass%3)*97,147+half,mobile?400:528);
+                if(Mathf.Abs(ty-cy)<half+33 && Mathf.Abs(tx-cx)<radius+34)
+                    tx=Mathf.Clamp(cx+sign*(radius+34),inset+radius,w-inset-radius);
+                var area=new Rect(tx-radius,ty-half,2*radius,2*half);
+                bool clear=hit.finish || !area.Overlaps(new Rect(cx-30,cy-30,60,60));
+                for(int i=0;i<occupiedCount && clear;i++)if(area.Overlaps(occupied[i]))clear=false;
+                if(clear){occupied[occupiedCount++]=area;x=tx;y=ty;return true;}
+            }
+            return false;
+        }
         void DrawHits()
         {
             if(!showNumbers || Event.current.type!=EventType.Repaint)return;
-            for(int j=0;j<hits.Length;j++)
+            occupiedCount=0;
+            for(int age=0;age<Math.Min(ticker,hits.Length) && occupiedCount<occupied.Length;age++)
             {
+                int j=(ticker-1-age)%hits.Length;
                 var h=hits[j];if(h.life<=0)continue;
                 if(h.origin.z<=0)continue;
                 float u=h.age/h.life;
                 int sign=j%2==0?-1:1;
                 // Inherit the impact's screen position once. A quick turn cannot drag old hits across the sight.
-                float x=h.origin.x*w+sign*(motion?42+117*u:108);
-                float y=(1-h.origin.y)*720-(motion?28+u*(253-162*u):99);
+                float x=h.origin.x*w+sign*(motion?92+90*u:120);
+                float y=(1-h.origin.y)*720-(motion?53+u*(217-146*u):99);
                 if(h.finish && G.State==Phase.Clear){x=mid;y=407-(motion?u*36:0);}
-                DrawHit(h,x,y,u,sign);
+                if(Place(ref x,ref y,h,sign))DrawHit(h,x,y,u,sign);
             }
         }
     }
