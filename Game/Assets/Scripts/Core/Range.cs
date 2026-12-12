@@ -47,6 +47,8 @@ namespace Brassfall
         internal bool Classic;
         bool trigger;
         int follow, spacing;
+        public static readonly int[] Fan={0,-32,32,-62,62};
+        public int Fragments { get; private set; }
         public int VolleyLeft=>follow;
         void ResetTrigger(){trigger=Perfect=false;follow=spacing=0;}
         public bool Perfect { get; private set; }
@@ -256,7 +258,12 @@ namespace Brassfall
             bool press=held && !trigger;
             trigger=held;
             if(Reload>0 || (Ammo==0 && !Unlimited))return;
-            if(!Classic && (Gun==1 || Gun==2))
+            if(!Classic && Gun==3)
+            {
+                if(!held || cadence<30)return;
+                cadence-=90;
+            }
+            else if(!Classic && (Gun==1 || Gun==2))
             {
                 // Reserve a complete volley, even on a short tap. Each step samples the current aim.
                 if(follow>0)
@@ -284,7 +291,19 @@ namespace Brassfall
             if(!Unlimited && --Ammo==0){ResetTrigger(); Reload=ReloadTime; Signal(Cue.Dry,Center);}
             var pos=new Point(x,y);
             bool star=Mark.Near(x,y,AimRadius) || (Twin && Other.Near(x,y,AimRadius));
-            if(!star && (Math.Abs(x-Center.X)>153 || Math.Abs(y-Center.Y)>153)) { Signal(Cue.Miss,pos);return; }
+            Fragments=1;
+            if(!Classic && Gun==3)
+            {
+                Fragments=0;
+                foreach(int dx in Fan)
+                {
+                    int px=x+dx,py=y+Math.Abs(dx)/5;
+                    if(Math.Abs(px-Center.X)<=153 && Math.Abs(py-Center.Y)<=153)Fragments++;
+                    if(Mark.Near(px,py,AimRadius) || Twin && Other.Near(px,py,AimRadius))star=true;
+                }
+            }
+            if(!star && Fragments==0){Signal(Cue.Miss,pos);return;}
+            if((Classic || Gun!=3) && !star && (Math.Abs(x-Center.X)>153 || Math.Abs(y-Center.Y)>153)) { Signal(Cue.Miss,pos);return; }
             Hits++;
             if(star)
             {
@@ -293,6 +312,7 @@ namespace Brassfall
             }
             if(Fury<=0) Meter=Math.Min(100,Meter+(star?(Perk(1)?4:3):1));
             double amount=Power*(star?Focus:1)*(1+Math.Min(Streak,40)*(Perk(9)?.026:.013));
+            if(!Classic && Gun==3)amount*=Math.Max(1,Fragments)*.68;
             if(!Classic && Gun==2 && follow==0 && star)amount*=1.35;
             if(Perfect && star)amount*=1.48;
             if(Perk(0))amount*=1.25;

@@ -60,6 +60,12 @@ class Check
                 if(g.State==Phase.Draft) Require(a.Command(8+(mode==0?0:rng.Next(3))),"draft");
                 continue;
             }
+            if(mode==0 && g.Level==10 && g.RoundTicks==0)
+            {
+                var blast=Record.Read(a.Save());var pt=blast.Game.Mark;
+                blast.Tick(pt.X,pt.Y,true,false);
+                Require(blast.Game.Fragments>=3 && blast.Game.Bulls==1,"fan counted extra marks");
+            }
             if(mode==0 && g.Level==6 && g.RoundTicks==0)
             {
                 var tri=Record.Read(a.Save());int initial=tri.Game.Shots;
