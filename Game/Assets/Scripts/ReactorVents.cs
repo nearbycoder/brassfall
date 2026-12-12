@@ -23,6 +23,34 @@ namespace Brassfall
         struct Cut { public V local;public int face;public float life,carry; }
         readonly Cut[] cuts=new Cut[8];
         int cutHead,cutTick=-10;
+        // Narrow jets complement the broad spray. Each one originates on the actual hit face.
+        void Jet(V source,V direction,int n,float force,Color tint)
+        {
+            float scale=ThrowScale;
+            V fan=V.Cross(direction,-inward);
+            V center=direction-inward*.38f;
+            float w=Mathf.Clamp((eye-source).magnitude*.0022f,.021f,.095f);
+            int count=Mathf.RoundToInt(particleAmount*n);
+            for(int i=0;i<count;i++){
+                V launch=(center+fan*Pick(-.22f,.22f)-inward*Pick(-.29f,.35f))*Pick(.33f,1)*force*scale;
+                Emit(GrainKind.Spark,source,launch,w*Pick(.91f,1.97f),Pick(.12f,.38f),tint);
+            }
+        }
+        void Signature(V point)
+        {
+            if(!motion || particleAmount<=0)return;
+            V right=across;
+            switch(G.Gun){
+                case 0:
+                    if(!G.Perfect || !critical)return;
+                    // Four points answer a well-timed tap.
+                    for(int i=0;i<4;i++){
+                        float a=.48f+i*Mathf.PI*.5f;
+                        Jet(point,right*Mathf.Cos(a)+V.up*Mathf.Sin(a),16,12,HitInk);
+                    }
+                    break;
+            }
+        }
         void BurnCut(V point)
         {
             if(G.Ticks-cutTick<5 || !motion || particleAmount<=0)return;

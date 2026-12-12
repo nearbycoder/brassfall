@@ -502,6 +502,7 @@ namespace Brassfall
                 }
                 glare.position=haze.position=p-inward*.18f;
                 glint=.8f;impactTimer=.12f;critical=c==Cue.Bull;
+                if(amount>0 && c!=Cue.Cache)Signature(p);
                 if(critical && amount>0){CriticalWave(p);BurnCut(p);}
                 Shatter(p,c==Cue.Cache?18:critical?8:3,false);
                 if(c==Cue.Cache)Pop(p,"+$"+Fmt(amount),Mint,26);
