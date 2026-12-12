@@ -1,4 +1,4 @@
-# Testing Brassfall 1.4
+# Testing Brassfall 1.5
 
 The bot plays the same 30 Hz simulation as the Unity player. It submits aim coordinates, firing state, overdrive requests and shop choices. It does not set damage, money or levels. The test clock counts simulated play and excludes shopping and menus.
 
@@ -19,6 +19,8 @@ For the full stage breakdown run `bash Tools/test.sh` from the repository root. 
 
 Run `bash Tools/test.sh --perks` to repeat the rush policy with all 243 combinations of five permanent perks. This intentionally gives the bot every canister as soon as it lands, even if the player would have to walk to it. The earliest final purchase came at 60.792 minutes. That route finished at 62.025 minutes. This sweep covers the fixed shopping order used in [Perks.cs](../Tools/Perks.cs).
 
+Run `bash Tools/test.sh --orders` to compare the [five optional objective policies](Aftershock.md). Stamps, ink tiers and the largest single hit are reconstructed from recorded gameplay. The tests compare progress before and after saving, including draft transitions. They also check that a second chance requires three new supplies after the final drop is resolved.
+
 ## Checks
 
 - A fresh profile cannot advance, buy ranks on credit or equip the last gun.
@@ -35,21 +37,21 @@ The local save records aim, trigger state, overdrive and accepted transactions. 
 
 Run `bash Tools/proof.sh` on macOS with Unity installed. The QA player builds with BRASS_CAPTURE, saves images and logs to Local/Captures, and disables campaign saves. The movement check walks forward, strafes, sprints backward, checks diagonal speed, jumps, lands and turns through 540°. It pauses facing away, resumes, runs into the perimeter, reorients without moving, checks core collision and aims at all four faces. It also checks the optional cursor mode.
 
-The camera bot walks a square route around each core with detours to collect salvage. It aims at the visible mark or active lock and casts a ray through the crosshair. The 2560 × 1440 player cleared the campaign in 125,501 ticks (69.7 active minutes) with 62,415 shots, 102 pickups and 245 full laps. Its first purchase came after 66 seconds and its last purchase came at 68.3 minutes. The [30 earlier passes](BlackIron.md) used the four original tracking policies.
+The camera bot walks a square route around each core with detours to collect salvage. It aims at the visible mark or active lock and casts a ray through the crosshair. The 2560 × 1440 player cleared the campaign in 125,546 ticks (69.7 active minutes) with 62,580 shots, 102 pickups, 88 stamps and 246 full laps. Its first purchase came after 66 seconds and its last purchase came at 68.3 minutes. The [30 earlier passes](BlackIron.md) used the four original tracking policies.
 
 The touch bot feeds simultaneous movement and Fire gestures through the finger handlers and aims by supplying drag deltas. For each frame it checks the target projection, the active fire finger and the result of the crosshair ray. An intervening supply drone also counts as a valid hit. This tests the handlers with ideal tracking. It cannot judge how aiming feels on a physical screen.
 
 | Requested player size | Checks | Full laps | Blocked centers | Missed projections |
 | --- | ---: | ---: | ---: | ---: |
 | 1024 × 768 | 126,182 | 347 | 0 | 0 |
-| 1366 × 768 | 125,497 | 345 | 0 | 0 |
-| 1860 × 768 | 126,014 | 345 | 0 | 0 |
+| 1366 × 768 | 125,371 | 345 | 0 | 0 |
+| 1860 × 768 | 125,700 | 343 | 0 | 0 |
 
 ![Numbered interlock after a layer breaks](../site/media/locks.webp)
 
 ## Controller checks
 
-The macOS QA player queues input on a virtual Unity gamepad. It tests drift below the dead zone, title navigation, tuning a slider, moving and aiming together, jumping, zooming, firing, opening the Workshop with a held D-pad direction, pinning a rank, inspecting another model, pausing, resuming and unplugging the pad. A separate test walks to a canister and verifies that standing too far away and returning for a second payout both fail.
+The macOS QA player queues input on a virtual Unity gamepad. It tests drift below the dead zone, title navigation, tuning a slider, switching damage styles, selecting an unlocked ink, resetting the Damage tab, moving and aiming together, jumping, zooming, firing, opening the Workshop with a held D-pad direction, pinning a rank, inspecting another model, pausing, resuming and unplugging the pad. A separate test walks to a canister and verifies that standing too far away and returning for a second payout both fail.
 
 The Chrome test supplies a standard pad through the browser Gamepad API. It checked menu navigation, movement, firing, the Workshop, the Armory, pausing and disconnecting without capturing the pointer. The marketing site showed simultaneous trigger and stick input. These were virtual devices. Physical controller compatibility and feel still need hands-on testing.
 

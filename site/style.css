@@ -50,7 +50,7 @@ h1 img{width:min(44vw,795px);height:auto;display:block;filter:drop-shadow(0 4px 
 .strip{position:absolute;inset:auto 0 clamp(42px,3.6vw,68px)}
 .watch,.location{font:23px/1 var(--label);text-transform:uppercase;letter-spacing:.036em}
 .watch{gap:20px;text-align:left}
-.thumb{display:grid;place-items:center;position:relative;width:clamp(104px,9vw,164px);aspect-ratio:1.8;background:linear-gradient(#140e0840,#140e0840),url(media/stage06.webp?v=1.4.0) center/122%;border:1px solid #e3d9bd88;transition:background-size .4s}
+.thumb{display:grid;place-items:center;position:relative;width:clamp(104px,9vw,164px);aspect-ratio:1.8;background:linear-gradient(#140e0840,#140e0840),url(media/stage06.webp?v=1.5.0) center/122%;border:1px solid #e3d9bd88;transition:background-size .4s}
 .thumb svg{background:var(--orange);border-radius:50%;padding:9px;color:var(--ink);width:37px;height:37px}
 .thumb:before,.thumb:after,.viewer:before,.viewer:after{position:absolute;width:12px;height:12px;content:"";top:-1px;left:-1px;border:solid var(--orange);border-width:2px 0 0 2px}
 .thumb:after,.viewer:after{inset:auto -1px -1px auto;transform:rotate(180deg)}
@@ -82,6 +82,7 @@ h2 span,.spec strong,.spec .kicker{color:var(--orange)}
 .guide,.display{display:grid;grid-template-columns:32% 62%;gap:6%}
 #chapters{border-top:2px solid var(--ink)}
 #chapters button,.builds a{display:flex;align-items:center;width:100%;border-bottom:1px solid var(--print);text-transform:uppercase;text-align:left;font:clamp(22px,2vw,36px)/1 var(--label);padding:clamp(21px,2vw,34px) 0;gap:20px}
+#chapters button{padding:clamp(18px,1.65vw,28px) 0}
 #chapters b{font:600 14px var(--mono)}
 #chapters svg,.builds svg{margin-left:auto;width:24px}
 #chapters button[aria-pressed=true],#chapters button:hover{color:var(--rust)}
@@ -118,7 +119,7 @@ figcaption:before{content:"";width:4px;flex:none;background:var(--rust)}
 dl{display:grid;grid-template-columns:auto 1fr}
 dt,dd{padding:11px 0;border-bottom:1px solid var(--print);font-size:17px}
 dd{text-align:right;color:#554e42}
-#downloads{background:linear-gradient(90deg,#100f0ef0,#100f0eb8),linear-gradient(#100f0e8a,#100f0e),url(media/yard3.webp?v=1.4.0) center/cover}
+#downloads{background:linear-gradient(90deg,#100f0ef0,#100f0eb8),linear-gradient(#100f0e8a,#100f0e),url(media/yard3.webp?v=1.5.0) center/cover}
 .builds{display:grid;grid-template-columns:repeat(5,1fr);gap:24px}
 .builds a{display:grid;grid-template-columns:1fr 26px;gap:8px;border-color:var(--line);border-top:2px solid var(--orange);letter-spacing:0}
 .builds small{grid-row:2;grid-column:1/-1;color:var(--pale)}
@@ -172,7 +173,7 @@ footer span{color:var(--pale);font-size:16px}
  .section{padding:62px 0}.split{flex-direction:column;align-items:flex-start;gap:16px;margin:17px 0 27px}
  .split p{max-width:530px;font-size:17px}.eyebrow{font-size:15px}.guide{gap:16px}h2{font-size:clamp(45px,11.4vw,73px)}
  #chapters{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#chapters button{justify-content:flex-start;font-size:17px;gap:8px}
- #chapters b{display:block;font-size:11px}#chapters button:last-child{grid-column:1/-1}
+ #chapters b{display:block;font-size:11px}
  figcaption{font-size:16px}.lineup{display:grid;grid-template-columns:repeat(3,1fr)}.lineup button{font-size:17px;padding:15px 0}
  .display{display:flex;flex-direction:column-reverse;gap:26px;margin-top:22px;align-items:stretch}.spec p{max-width:100%;margin-top:15px}.spec h3{margin:10px 0}
  .viewer{aspect-ratio:1.48}.turn{bottom:-4px}.controls{flex-direction:column;gap:18px}.controls>div:first-child,.controls>div:last-child{width:100%}

@@ -77,7 +77,7 @@ export function init(){
   async function select(index){
     const ticket=++request;
     try{
-      const response=await fetch('media/models/gun'+index+'.bytes?v=1.4.0');
+      const response=await fetch('media/models/gun'+index+'.bytes?v=1.5.0');
       if(!response.ok)return;
       const data=await response.arrayBuffer();
       if(ticket!==request || !data.byteLength || data.byteLength%84 || gl.isContextLost())return;

@@ -4,7 +4,19 @@
 
 A single-player incremental FPS built in Unity and Blender. Start at Pine Ridge with a Rook and a 3,900 HP cube. Work through 30 stages in six sectors, earn six guns, and take down the last Citadel at Dead Signal.
 
-**[Watch the 24-second gameplay reel](https://nearbycoder.github.io/brassfall/)** · [Test your controller](https://nearbycoder.github.io/brassfall/#controls) · [Turn the models](https://nearbycoder.github.io/brassfall/#armory)
+**[Watch the 24-second gameplay reel](https://nearbycoder.github.io/brassfall/media/gameplay.mp4)** · [Test your controller](https://nearbycoder.github.io/brassfall/#controls) · [Turn the models](https://nearbycoder.github.io/brassfall/#armory)
+
+## Aftershock · 1.5
+
+A single Rook hit kicks a number off the armor. A burst builds a running total. Follow the mark as it jumps, keep your streak alive and watch the last hit hang in the air as the core falls apart.
+
+![A burst hits the mark in Dust Basin](site/media/stage06.webp)
+
+Pause to read the three work orders for your current core. Chase a streak, complete a rotating objective and collect salvage. Each stamp counts toward a new color for critical hits. All 90 are optional. Your current campaign holds the stamps, and starting over clears them.
+
+Choose **Settings → Damage** to try Burst, Compact or Totals. Adjust size, switch labels and particles independently, and select an earned ink. The default follows the newest unlock. You can hide the order tracker under HUD.
+
+[All 30 passes and the playtest findings](Docs/Aftershock.md)
 
 ## Your first hour
 
@@ -118,6 +130,8 @@ For your own Android releases, set BRASS_KEYSTORE and BRASS_KEY_PASS for a signi
 | [Presentation.cs](Game/Assets/Scripts/Presentation.cs) | First-person view, animated equipment and debris |
 | [Mix.cs](Game/Assets/Scripts/Mix.cs) | Audio channels and two-player music transitions |
 | [Options.cs](Game/Assets/Scripts/Options.cs) | Video, audio, aim, HUD and effects preferences |
+| [Orders.cs](Game/Assets/Scripts/Core/Orders.cs) | Optional challenges, overtime and ink milestones |
+| [Impacts.cs](Game/Assets/Scripts/Impacts.cs) | Damage totals, typography, layout and burst effects |
 | [Interface.cs](Game/Assets/Scripts/Interface.cs) | HUD, menus and controls |
 | [Scenery.cs](Game/Assets/Scripts/Scenery.cs) | Mesh loading and procedural scenery |
 | [Art](Art) | Editable Blender scene and generator |

@@ -19,7 +19,7 @@ function choose(i) {
   if (viewer) viewer.select(i);
   byId('kind').textContent = kind;
   byId('description').textContent = description;
-  byId('model').src = 'media/item'+i+'.webp?v=1.4.0';
+  byId('model').src = 'media/item'+i+'.webp?v=1.5.0';
   byId('model').alt = name+' in-game model';
   Array.from(lineup.children).forEach((button,j) => button.setAttribute('aria-pressed',String(i===j)));
 }
@@ -36,18 +36,19 @@ choose(2);
 new IntersectionObserver(([entry],observer)=>{
   if(!entry.isIntersecting)return;
   observer.disconnect();
-  import('./viewer.js?v=1.4.0').then(module=>{
+  import('./viewer.js?v=1.5.0').then(module=>{
     viewer=module.init();
     viewer.select(Number(byId('serial').textContent)-1);
   }).catch(()=>{}); // The in-game still remains available without WebGL.
 },{rootMargin:'320px'}).observe(byId('armory'));
 
 const chapters=[
-  ['stage06','Follow the glowing line as the mark jumps. Link three in a row to send a fault through the armor.'],
+  ['stage06','Watch the damage climb as you chase the mark. Catch three jumps in a row to tear a fault through the armor.'],
   ['salvage','Land eight marks on one layer to knock a canister loose. Sprint to the green ring before the timer runs out.'],
   ['shop','Pin a rank in the workshop. As soon as you earn enough, fit it from the yard. Your first $796 buys a 50% boost to base damage.'],
   ['locks','When the armor closes, hold fire on the numbered locks in order. These shots cost no ammo.'],
-  ['draft','Every fifth core is a Citadel. Each of the first five gives you a choice of three perks to keep for the rest of your run.']
+  ['draft','Every fifth core is a Citadel. Each of the first five gives you a choice of three perks to keep for the rest of your run.'],
+  ['orders','Pause to check your three work orders. Collect stamps across all 30 cores to unlock seven new colors for critical hits. Pick your favorite in Settings under Damage.']
 ];
 function choices(selector,fn){
   const buttons=document.querySelectorAll(selector+' button');
@@ -57,7 +58,7 @@ function choices(selector,fn){
   });
 }
 choices('#chapters',(index,label)=>{
-  byId('scene').src='media/'+chapters[index][0]+'.webp?v=1.4.0';
+  byId('scene').src='media/'+chapters[index][0]+'.webp?v=1.5.0';
   byId('scene').alt=label.slice(2).trim()+' in Brassfall';
   byId('detail').textContent=chapters[index][1];
 });
@@ -82,7 +83,7 @@ function motionState(){
   if(paused || !visible || document.hidden || modal.open){loop.pause();return}
   if(loop.dataset.yard!==String(yard)){
     loop.dataset.yard=String(yard);
-    loop.src='media/yard'+yard+'.mp4?v=1.4.0';
+    loop.src='media/yard'+yard+'.mp4?v=1.5.0';
   }
   loop.play().catch(error=>{if(error.name!=='AbortError'){paused=true;motionState()}});
 }
@@ -91,7 +92,7 @@ function changeYard(diff){
   loop.pause();
   yard=(yard+diff+places.length)%places.length;
   const photo=byId('yard');
-  photo.src='media/yard'+yard+'.webp?v=1.4.0';
+  photo.src='media/yard'+yard+'.webp?v=1.5.0';
   photo.alt='Armored core in the '+places[yard]+' yard';
   byId('sector').textContent='Yard '+pad(yard+1)+' / 06';
   byId('place').textContent=places[yard];
@@ -106,7 +107,7 @@ document.addEventListener('visibilitychange',motionState);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;motionState()}).observe(loop);
 document.querySelector('.watch').onclick=()=>{
   modal.showModal();motionState();
-  if(!film.src)film.src='media/gameplay.mp4?v=1.4.0';
+  if(!film.src)film.src='media/gameplay.mp4?v=1.5.0';
   film.currentTime=0;
   film.play().catch(()=>{});
 };
