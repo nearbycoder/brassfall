@@ -6,6 +6,18 @@ A single-player incremental FPS built in Unity and Blender. Start at Pine Ridge 
 
 **[Watch the 24-second gameplay reel](https://nearbycoder.github.io/brassfall/media/gameplay.mp4)** · [Test your controller](https://nearbycoder.github.io/brassfall/#controls) · [Turn the models](https://nearbycoder.github.io/brassfall/#armory)
 
+## Spall · 1.6
+
+![Brassfall at Pine Ridge](site/media/title.webp)
+
+Watch the plates buckle, vent steam and shower the yard with metal. Each of the six guns leaves a different pattern. A final hit sends a wave through 25 plates. The last second of the [gameplay reel](https://nearbycoder.github.io/brassfall/media/gameplay.mp4) shows the fall of Dead Signal.
+
+The armor gauge has a segment for each layer. Look down for the overdrive dial, ammunition and pinned rank. Open the Workshop to compare the next stat with the current one and see how much cash remains. Each permanent perk has its own printed insignia.
+
+Choose **Settings → Effects** to set a limit of 640 to 4,800 particles or leave it on Automatic. Smoke and metal fragments have separate switches. Turn down Impact particles for a quieter yard.
+
+[30 effects passes, 10 interface passes and test results](Docs/Spall.md)
+
 ## Aftershock · 1.5
 
 A single Rook hit kicks a number off the armor. A burst builds a running total. Follow the mark as it jumps, keep your streak alive and watch the last hit hang in the air as the core falls apart.
@@ -81,6 +93,8 @@ Press a button or move a stick to take over with a gamepad. Native players use t
 | Manual overdrive | D-pad right | E | Tap meter |
 | Pause | Menu or B | Esc | Pause |
 
+Use the arrow keys to move through menus, Enter to select and Esc to go back. In Settings use Page Up and Page Down to change tabs and Left and Right to adjust values. In the Workshop press X to pin the highlighted upgrade.
+
 Use the D-pad or left stick to navigate, A to select and B to go back. In the Workshop use X to pin a rank and A to install it. In the Armory use the right stick to turn the model. Disconnecting the active controller pauses the yard.
 
 In Settings use LB and RB to switch tabs, up and down to select a row, and left and right to adjust. X resets the current tab. B saves and returns. The Gamepad tab has separate look speed, zoom speed, radial dead zone and vertical inversion.
@@ -132,14 +146,16 @@ For your own Android releases, set BRASS_KEYSTORE and BRASS_KEY_PASS for a signi
 | [Options.cs](Game/Assets/Scripts/Options.cs) | Video, audio, aim, HUD and effects preferences |
 | [Orders.cs](Game/Assets/Scripts/Core/Orders.cs) | Optional challenges, overtime and ink milestones |
 | [Impacts.cs](Game/Assets/Scripts/Impacts.cs) | Damage totals, typography, layout and burst effects |
-| [Interface.cs](Game/Assets/Scripts/Interface.cs) | HUD, menus and controls |
+| [Interface.cs](Game/Assets/Scripts/Interface.cs) and [Instruments.cs](Game/Assets/Scripts/Instruments.cs) | HUD, menus and controls |
+| [Spall.cs](Game/Assets/Scripts/Spall.cs) and [SpallBatch.cs](Game/Assets/Scripts/SpallBatch.cs) | Particle motion, impact patterns and batched mesh |
+| [ReactorVents.cs](Game/Assets/Scripts/ReactorVents.cs) and [Rupture.cs](Game/Assets/Scripts/Rupture.cs) | Worn seams, layer transitions and final collapse |
 | [Scenery.cs](Game/Assets/Scripts/Scenery.cs) | Mesh loading and procedural scenery |
 | [Art](Art) | Editable Blender scene and generator |
 | [site](site) | Website and browser player template |
 
 The ready-to-use meshes are included. Run `blender -b --factory-startup -P Art/forge.py` with Blender 5.3 to regenerate the scene, mesh data and packed wear texture. This overwrites the generated scene, so preserve any hand edits separately.
 
-Run `node Art/lettering.cjs` with `@resvg/resvg-js` installed to regenerate the distressed wordmark and app icon. The generator uses the copy of Anton in site/fonts.
+Run `node Art/lettering.cjs` with `@resvg/resvg-js` installed to regenerate the distressed wordmark and app icon. The generator uses the copy of Anton in site/fonts. Run `node Art/dial.cjs` with the same dependency to regenerate the menu icons and perk insignias.
 
 Run `node Art/bench.cjs` with the same package for the workshop illustrations. The published games contain the finished score and effects. Source-only builds run silently until you add a local audio bank. See [the sound guide](Docs/Sound.md).
 
