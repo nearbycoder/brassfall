@@ -301,12 +301,7 @@ namespace Brassfall
             {
                 V p=Ui(cache.position); if(p.z>0 && p.y>142 && p.y<630)Shadow(p.x,p.y-48,G.Jackpot?"AIRSTRIKE":"+ SUPPLY",17,G.Jackpot?Gold:Mint);
             }
-            for(int j=0;j<hits.Length;j++)
-            {
-                var h=hits[j];if(h.age<=0)continue;
-                V v=Ui(h.at);float line=v.y-(.8f-h.age)*102-46;
-                if(v.z>0 && line>74 && line<635)Shadow(v.x+(j%2==0?-48:48),line,h.text,h.size,h.color,ital);
-            }
+            DrawHits();
             if(G.State==Phase.Active && (G.Bridges>0 || G.Window>0))
             {
                 Box(x,95,142,44,Shade);

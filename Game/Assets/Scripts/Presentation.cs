@@ -56,9 +56,6 @@ namespace Brassfall
         int cursor,puff;
         float trailing=1;
         readonly Particle[] cinders=new Particle[18];
-        struct FloatText { public V at; public string text; public float age; public Color color; public int size; }
-        readonly FloatText[] hits=new FloatText[32];
-        int ticker;
         void CreateView()
         {
             QualitySettings.vSyncCount=0; QualitySettings.antiAliasing=Application.isMobilePlatform?2:4;
@@ -414,7 +411,7 @@ namespace Brassfall
             }
             float hp=(float)(G.Hp/G.MaxHp);
             trailing=Mathf.Max(hp,Mathf.MoveTowards(trailing,hp,dt*.077f));
-            for(int i=0;i<hits.Length;i++)hits[i].age-=dt;
+            AgeHits(dt);
             foreach(var cloud in cinders)
             {
                 if(cloud.age<=0)continue;
@@ -506,11 +503,6 @@ namespace Brassfall
                 f.item.GetComponent<Renderer>().sharedMaterial=spark?Art.Paint(i%4==0?"ffd477":"ff7221",true):Art.Paint(i%2==0?"2d2a26":"64605a");
             }
         }
-        void Number(V p,string message,Color color,int size)
-        {
-            if(!showNumbers)return;
-            hits[ticker++%hits.Length]=new FloatText{at=p+across*R.Range(-.27f,.27f)+V.up*.23f,text=message,color=color,size=size,age=.67f};
-        }
         void Effects(Cue c,Point pos,double amount)
         {
             if(c==Cue.Salvage)
@@ -554,15 +546,15 @@ namespace Brassfall
                 glare.position=haze.position=p-inward*.18f;
                 glint=.8f;impactTimer=.12f;critical=c==Cue.Bull;
                 Shatter(p,c==Cue.Cache?18:critical?8:3,false);
-                if(c==Cue.Cache)Number(p,"+$"+Fmt(amount),Mint,26);
-                else if(amount>0 && (G.Tempo<8 || G.Hits%4==0))Number(p,Fmt(amount),critical?Gold:Color.white,critical?29:20);
-                else if(amount==0 && G.Hits%5==0)Number(p,"HIT MARK",Gold,20);
+                if(c==Cue.Cache)Pop(p,"+$"+Fmt(amount),Mint,26);
+                else if(amount>0)Pop(p,Amount(amount),critical?Gold:Color.white,critical?29:20,amount);
+                else if(amount==0 && G.Hits%5==0)Pop(p,"HIT MARK",Gold,20);
             }
             if(c==Cue.Fault){
                 shake=.8f;
-                Shatter(p,28,true);Number(p,"FAULT   +12 DRIVE",Paper,26);
+                Shatter(p,28,true);Pop(p,"FAULT   +12 DRIVE",Paper,26);
             }
-            if(c==Cue.Strike){shake=1;Shatter(p,55,true);Number(p,"AIRSTRIKE",Mint,31);}
+            if(c==Cue.Strike){shake=1;Shatter(p,55,true);Pop(p,"AIRSTRIKE",Mint,31);}
             if(c==Cue.Link || c==Cue.Open || c==Cue.Clear)
             {
                 shake=1;Shatter(p,c==Cue.Clear?130:c==Cue.Open?50:23,true);
