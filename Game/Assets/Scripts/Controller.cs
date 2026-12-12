@@ -174,7 +174,10 @@ namespace Brassfall
                     menuRow=Wrap(menuRow+dir,RangeRun.Zones.Length);
                     if(accept)Show(back);
                     break;
-                case Page.Guide:if(accept)Show(back);break;
+                case Page.Guide:
+                    menuRow=Wrap(menuRow+dir,lessons.Length);
+                    if(accept)Show(back);
+                    break;
                 case Page.Reset:
                     if(Mathf.Abs(step)==2)menuRow=1-menuRow;
                     if(accept){if(menuRow==0)Show(back);else ResetCampaign();}

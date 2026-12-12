@@ -872,40 +872,5 @@ namespace Brassfall
             if(MenuItem(x,520,"CAMPAIGN MAP",4,Mark.Compass)){back=page;Show(Page.Map);}
             if(MenuItem(x,572,"SAVE AND RETURN TO TITLE",5,Mark.Back)){SaveRun();Show(Page.Title);}
         }
-        void Guide()
-        {
-            Panel(900,638);float x=mid-402;
-            SectionTitle(Mark.Manual,x,"FIELD MANUAL");
-            Right(mid+402,77,323,41,usingPad?"GAMEPAD":mobile?"TOUCH":"MOUSE + KEYBOARD",20,Brass);
-            Box(x,132,804,1,Rule);
-            string[] labels={"MARKS","LOCKS","DRONES","SALVAGE","OVERDRIVE","ORDERS","CITADELS"};
-            Mark[] keys={Mark.Damage,Mark.Lock,Mark.Drone,Mark.Wallet,Mark.Drive,Mark.Sheet,Mark.Core};
-            string[] tips={
-                "Follow the moving mark. Link three jumps in time to open a fault.",
-                "Hit the numbered locks in order. Lock shots cost no ammo.",
-                "Get supplies from drones. Orange drones add an airstrike to your next mark.",
-                "Run to green drops before they fade. Spend the cash in the workshop.",
-                "Double damage and free shots. Automatic by default.",
-                "Pause to check orders. Earn stamps for new colors in Settings / Damage.",
-                "Every fifth core is a Citadel. The first five award a permanent perk."
-            };
-            for(int i=0;i<tips.Length;i++){
-                float y=142+41*i;
-                Icon(keys[i],x,y+7,26,Brass);
-                Txt(x+38,y,118,40,labels[i],18,Ivory);
-                Txt(x+158,y,652,40,tips[i],17,Paper,body);
-            }
-            Box(x,437,804,1,Rule);
-            string[] controls={
-                usingPad?"LS   Move / Press to run      RS   Look / Press to center      A   Jump      Menu   Pause":mobile?"Move with the left stick. Push past the ring to sprint. Tap Jump to leap.":
-                    "WASD   Move   /   Shift   Sprint   /   Space   Jump   /   F   Face core   /   Esc   Pause",
-                usingPad?"RT   Fire     LT   Zoom     X   Reload     Y   Armory     LB / RB   Cycle     Right   Overdrive":mobile?"Drag on the right to look around. Hold and drag Fire to shoot while aiming.":
-                    "Mouse   Look   /   LMB   Fire   /   RMB   Zoom   /   R   Reload   /   E   Overdrive",
-                usingPad?"D-pad up   Workshop     X in shop   Pin rank     D-pad down   Fit rank     B   Back":mobile?"Find faces the nearest panel. Tap ammo to reload or the meter for overdrive.":
-                    "Tab   Upgrades   /   Q   Armory   /   1–6   Equip   /   X   Fit pinned rank"
-            };
-            for(int i=0;i<controls.Length;i++)Txt(x,451+i*38,805,38,controls[i],18,Paper,body);
-            if(Button(mid+185,581,218,58,"BACK",true))Show(back);
-        }
     }
 }

@@ -442,6 +442,7 @@ namespace Brassfall
                 Show(Page.Settings);
                 for(tab=0;tab<tabs.Length;tab++)yield return Shot("settings"+tab);
                 tab=0;Show(Page.Guide);yield return Shot("guide");
+                touchSeen=true;menuRow=4;yield return Shot("touchGuide");touchSeen=false;
                 Show(Page.Locker);
                 for(int item=0;item<6;item++){
                     previewGun=item;yield return Shot("rack"+item);

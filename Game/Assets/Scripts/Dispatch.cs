@@ -82,6 +82,61 @@ namespace Brassfall
             Box(x+3,y+22,98,4,Pale);
             for(int i=0;i<2;i++)Pad(new Vector2(x+12+80*i,y+14),4,Ink);
         }
+        static readonly string[] lessons={"Moving marks","Armor locks","Drones","Salvage","Overdrive","Work orders","Citadels"};
+        static readonly Mark[] subjects={Mark.Damage,Mark.Lock,Mark.Drone,Mark.Wallet,Mark.Drive,Mark.Sheet,Mark.Core};
+        static readonly string[] advice={
+            "Follow the mark as it jumps. Link three jumps",
+            "Follow the numbers. Hold on the highlighted",
+            "A supply drone carries ammo and cash. Orange",
+            "Eight marks in one layer dislodge a canister.",
+            "Double your damage and spend no ammo.",
+            "Pause to check three optional goals per core.",
+            "Every fifth core is a Citadel. Clear the first five"
+        };
+        static readonly string[] details={
+            "before the meter runs down to open a fault.",
+            "diamond until it opens. These shots are free.",
+            "drones add an airstrike to your next mark.",
+            "Reach the green ring before time runs out.",
+            "It starts automatically unless you turn it off.",
+            "Stamps unlock new colors in Settings / Damage.",
+            "to earn a permanent perk from each one."
+        };
+        static readonly string[] manualKeys={"WASD","MOUSE","LMB","RMB","R","SPACE","SHIFT","F","TAB","Q","E","X"};
+        static readonly string[] manualPad={"LS","RS","RT","LT","X","A","LS CLICK","RS CLICK","UP","Y","RIGHT","DOWN"};
+        static readonly string[] manualTouch={"STICK","DRAG","FIRE","ZOOM","AMMO","JUMP","PUSH OUT","FIND","UPGRADES","ARMORY","DIAL","PIN"};
+        static readonly string[] actions={"Move","Look","Fire","Zoom","Reload","Jump","Sprint","Face core","Workshop","Armory","Overdrive","Fit rank"};
+        void Guide()
+        {
+            Panel(900,638);float x=mid-402,rx=mid-109;
+            SectionTitle(Mark.Manual,x,"FIELD MANUAL");
+            Right(mid+402,77,323,41,usingPad?"GAMEPAD":mobile?"TOUCH":"MOUSE + KEYBOARD",20,Brass);
+            Box(x,132,804,1,Rule);
+            for(int i=0;i<lessons.Length;i++){
+                float y=151+i*59;
+                Rect area=new Rect(x-7,y,249,55);
+                if(Press(area))menuRow=i;
+                bool chosen=menuRow==i;
+                ListHighlight(area,chosen);
+                Icon(subjects[i],x+9,y+13,28,chosen?Brass:Pale);
+                Txt(x+55,y,176,54,lessons[i].ToUpper(),20,chosen?Brass:Paper);
+            }
+            Color tone=menuRow==3?SignalGreen:Brass;
+            Plot(rx,162,500,60,Metal,Rule);
+            Icon(subjects[menuRow],rx+8,165,54,tone);
+            Txt(rx+78,159,370,63,lessons[menuRow].ToUpper(),33,Paper,titleFont);
+            Right(rx+493,170,89,38,(menuRow+1)+" / 7",17,Ivory);
+            Txt(rx,238,516,35,advice[menuRow],19,Paper,body);
+            Txt(rx,272,516,35,details[menuRow],19,Paper,body);
+            Box(rx,325,500,1,Rule);
+            var inputs=usingPad?manualPad:mobile?manualTouch:manualKeys;
+            for(int i=0;i<actions.Length;i++){
+                float at=rx+(i%2)*260,y=347+(i/2)*37;
+                Hotkey(at,y,85,inputs[i],tone);
+                Txt(at+99,y-4,140,30,actions[i],17,Paper,body);
+            }
+            if(Button(mid+185,581,218,58,"BACK",true))Show(back);
+        }
         void Ticket(float x,float y)
         {
             var matrix=GUI.matrix;
