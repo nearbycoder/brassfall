@@ -172,6 +172,17 @@ namespace Brassfall
                 Box(a-5,b,11,1,target);Box(a,b-5,1,11,target);
             }
         }
+        void Compare(float x,Mark icon,string label,double value,double equipped)
+        {
+            Icon(icon,x,514,22,Brass);
+            Txt(x+29,509,122,32,label,16,Pale);
+            Txt(x+28,533,100,34,value<100?value.ToString("0.##"):Fmt(value),24,Paper);
+            if(value==equipped)return;
+            var matrix=GUI.matrix;
+            Pivot(value>equipped?0:90,new Vector2(x+123,550));
+            Icon(Mark.Trend,x+110,537,26,value>equipped?Teal:Gold);
+            GUI.matrix=matrix;
+        }
         void TargetPanel(float x)
         {
             float hw=Mathf.Min(242,w*.218f),start=mid-hw,end=mid+hw;

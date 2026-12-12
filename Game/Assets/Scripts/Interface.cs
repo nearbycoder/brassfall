@@ -585,7 +585,7 @@ namespace Brassfall
             if(Button(r+26,533,346,63,caption,G.CanBuy(i),21,G.CanBuy(i)))InstallPart(i);
             GUI.matrix=parent;
             if(Button(x,605,127,46,"BACK",false,18))Show(Page.Play);
-            if(Button(x+144,605,237,46,G.Pinned==i?"UNPIN RANK":"PIN NEXT RANK",G.Pinned==i,18,G.Available(i)))PinPart(i);
+            if(Button(x+144,605,237,46,G.Pinned==i?"UNPIN RANK":"PIN NEXT RANK",false,18,G.Available(i)))PinPart(i);
         }
         Camera inspection;
         Transform exhibit;
@@ -644,7 +644,7 @@ namespace Brassfall
         {
             Panel(900,638);
             float x=mid-404,r=mid-96;
-            Txt(x,64,460,67,"ARMORY",48,Paper,titleFont);
+            SectionTitle(Mark.Ammo,x,"ARMORY");
             Right(mid+392,82,400,35,(G.MaxGun+1)+" OF 6 ISSUED    /    CORE "+G.Level.ToString("00"),18,Brass);
             for(int i=0;i<6;i++)
             {
@@ -652,11 +652,13 @@ namespace Brassfall
                 Rect row=new Rect(x-8,y,269,68);
                 if(Press(row))previewGun=i;
                 bool selected=previewGun==i;
-                Color fg=selected?Ink:i<=G.MaxGun?Paper:Pale;
-                if(selected || Hot(row))Print(ribbon,x-8,y,269,66,selected?Brass:Metal);
-                Txt(x+5,y+8,43,48,(i+1).ToString("00"),17,selected?Ink:Pale);
-                Txt(x+42,y+7,175,48,Guns[i].ToUpper(),26,fg);
-                Right(x+234,y+7,93,48,i==G.Gun?"IN USE":i>G.MaxGun?"LV "+Issue[i]:"",15,selected?Ink:Teal);
+                bool locked=i>G.MaxGun;
+                Color fg=selected?Brass:locked?Pale:Paper;
+                ListHighlight(row,selected);
+                Icon(i==G.Gun?Mark.Check:locked?Mark.Lock:Mark.Ammo,x+5,y+18,29,i==G.Gun?Teal:fg);
+                Txt(x+48,y+2,179,38,Guns[i].ToUpper(),24,fg);
+                Txt(x+48,y+35,188,26,i==G.Gun?"EQUIPPED":locked?"CORE "+Issue[i]:"AVAILABLE",15,locked?Pale:Teal);
+                if(selected)Icon(Mark.Next,x+221,y+20,24,Brass);
                 Box(x,y+68,247,1,Metal);
                 if(usingPad && selected)FocusFrame(row);
             }
@@ -665,16 +667,18 @@ namespace Brassfall
             if(UnityEngine.Event.current.type==EventType.MouseDrag && view.Contains(UnityEngine.Event.current.mousePosition))
                 rollView+=UnityEngine.Event.current.delta.x*.75f;
             Inspect();
-            for(int a=0;a<19;a++)Box(r+27*a,177,1,242,Metal);
-            for(int a=0;a<10;a++)Box(r,177+27*a,499,1,Metal);
+            Color accent=Art.Hex(Glows[j]);
+            Plot(r,182,500,230,new Color(.9f,.85f,.72f,.079f),accent);
             GUI.DrawTexture(view,modelView);
-            Txt(r,128,330,48,RangeRun.Types[j].ToUpper(),20,Pale);
-            Right(r+490,131,160,42,usingPad?"R STICK TO TURN":"DRAG TO TURN",15,Pale);
-            Txt(r,424,265,52,Guns[j].ToUpper(),36,Paper,titleFont);
-            Right(r+490,429,213,43,Modes[j],25,Art.Hex(Glows[j]));
-            Txt(r,475,494,38,Tactics[j]+".",22,Ivory,body);
-            double power=G.BasePower(j,G.Rank[0]);
-            Txt(r,518,494,34,"POWER  "+(power<100?power.ToString("0.##"):Fmt(power))+"    /    CAPACITY  "+G.CapacityFor(j)+"    /    TEMPO  "+G.TempoFor(j),17,Pale);
+            Txt(r,128,328,48,RangeRun.Types[j].ToUpper(),20,Paper);
+            Icon(Mark.New,r+327,142,20,Pale);
+            Right(r+502,131,156,42,usingPad?"R STICK TO TURN":"DRAG TO TURN",16,Pale);
+            Txt(r,418,265,52,Guns[j].ToUpper(),36,Paper,titleFont);
+            Right(r+501,422,213,43,Modes[j],25,accent);
+            Txt(r,465,494,38,Tactics[j]+".",20,Ivory,body);
+            Compare(r,Mark.Damage,"POWER",G.BasePower(j,G.Rank[0]),G.PowerAt(G.Rank[0]));
+            Compare(r+182,Mark.Ammo,"CAPACITY",G.CapacityFor(j),G.Capacity);
+            Compare(r+362,Mark.Fault,"TEMPO",G.TempoFor(j),G.Tempo);
             if(Button(x,590,168,54,"BACK"))Show(Page.Play);
             bool ready=G.Reload==0 && G.State==Phase.Active;
             string action=j>G.MaxGun?"UNLOCKS AT CORE "+Issue[j]:j==G.Gun?"EQUIPPED":!ready?"BUSY":"EQUIP "+Guns[j].ToUpper();
