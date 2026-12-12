@@ -56,6 +56,12 @@ namespace Brassfall
             data[count++]=new Vertex(p+a+b,c,1,1,shape);
             data[count++]=new Vertex(p+a-b,c,1,-1,shape);
         }
+        public void Release()
+        {
+            if(renderer)Object.Destroy(renderer.sharedMaterial);
+            if(mesh)Object.Destroy(mesh);
+            if(renderer)Object.Destroy(renderer.gameObject);
+        }
         public void Submit()
         {
             renderer.enabled=count>0;

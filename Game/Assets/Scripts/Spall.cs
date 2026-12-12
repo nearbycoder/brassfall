@@ -129,12 +129,24 @@ namespace Brassfall
         }
         void DrawGrain(ref Grain g,V view)
         {
+            float depth=V.Dot(camForward,view);
+            if(depth<.07f)return;
+            float margin=g.kind==GrainKind.Smoke || g.kind==GrainKind.Pulse?2*g.width:1.2f+g.width;
+            if(Mathf.Abs(V.Dot(view,camRight))>halfWidth*depth+margin ||
+                Mathf.Abs(V.Dot(view,camUp))>halfHeight*depth+margin)return;
             float age=g.time/g.life;
             float d2=view.sqrMagnitude;
             if(d2<.19f)return;
             var tint=g.tint;
             tint.a*=Mathf.Clamp01((1-age)*3)*Mathf.Clamp01((d2-.19f)*.43f);
 
+            // Fade the centers of large fragments crossing the sight. Leave their outer arcs intact.
+            if(g.kind!=GrainKind.Pulse && G.State==Phase.Active){
+                float aimDistance=(view-sightDirection*V.Dot(view,sightDirection)).sqrMagnitude;
+                float radius=depth*halfHeight*.12f;
+                float clear=Mathf.Clamp01(aimDistance/(radius*radius));
+                tint.a*=.13f+.87f*clear;
+            }
             if(g.kind==GrainKind.Pulse){
                 float radius=g.width*(.11f+Mathf.Sqrt(age));
                 tint.a*=(1-age);
@@ -173,10 +185,14 @@ namespace Brassfall
             V axis=V.Cross(half,view).normalized*(g.width*3.65f);
             batch.Quad(g.pos-half,half,axis,tint,0);
         }
-        V camRight,camUp;
+        V camRight,camUp,camForward,sightDirection;
+        float halfWidth,halfHeight;
         void DrawGrains()
         {
-            camRight=lens.transform.right;camUp=lens.transform.up;
+            camRight=lens.transform.right;camUp=lens.transform.up;camForward=lens.transform.forward;
+            sightDirection=Direct?lens.ScreenPointToRay(pointer).direction:camForward;
+            halfHeight=Mathf.Tan(lens.fieldOfView*Mathf.Deg2Rad*.5f);
+            halfWidth=halfHeight*lens.aspect;
             for(int i=0;i<grainCount;i++){
                 ref Grain g=ref grains[i];
                 DrawGrain(ref g,g.pos-eye);

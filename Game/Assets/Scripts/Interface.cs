@@ -649,7 +649,8 @@ namespace Brassfall
             int res=Screen.height>=1600?2048:1024;
             if(!modelView || modelView.width!=res)
             {
-                if(modelView){modelView.Release();Destroy(modelView);}
+                batch?.Release();
+            if(modelView){modelView.Release();Destroy(modelView);}
                 modelView=new RenderTexture(res,res/2,16,RenderTextureFormat.ARGB32);
                 modelView.antiAliasing=SystemInfo.supportsMultisampledTextures!=0?2:1;
                 inspection.targetTexture=modelView;
@@ -680,6 +681,7 @@ namespace Brassfall
         void OnDestroy()
         {
             UnityEngine.InputSystem.EnhancedTouch.EnhancedTouchSupport.Disable();
+            batch?.Release();
             if(modelView){modelView.Release();Destroy(modelView);}
         }
         void Locker()
