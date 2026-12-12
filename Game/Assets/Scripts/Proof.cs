@@ -173,7 +173,7 @@ namespace Brassfall
                 }
                 DrawView(.22f);yield return null;
             }
-            Debug.Log("PROOF COMPLETE "+G.Ticks+" ticks "+G.Shots+" shots "+projected+" projections "+meters+" meters "+laps+" laps "+purchases+" buys, "+G.Recovered+" drops, last at "+lastPurchase/1800f+" min");
+            Debug.Log("PROOF COMPLETE "+G.Ticks+" ticks "+G.Shots+" shots "+projected+" projections "+meters+" meters "+laps+" laps "+purchases+" buys, "+G.Recovered+" drops, last at "+lastPurchase/1800f+" min, stamps "+G.Stamps);
             if(laps<30 || purchases!=144 || lastPurchase<60*1800){Debug.LogError("Incomplete patrol or early economy");Application.Quit(13);yield break;}
             yield return Shot("complete");
             Application.Quit();
@@ -471,6 +471,8 @@ namespace Brassfall
                     Show(Page.Play);DrawView(0);
                 }
             }
+            yield return Shot("report");
+            hasSave=true;Show(Page.Title);opened=0;yield return Shot("resume");
             var replay=Record.Read(record.Save());
             if(G.State!=Phase.Complete || replay==null || replay.Game.Stamps!=G.Stamps || replay.Game.BestHit!=G.BestHit || replay.Game.Shots!=G.Shots || replay.Game.Cash!=G.Cash ||
                replay.Game.State!=Phase.Complete || lastPurchase<60*1800 || purchases!=144){

@@ -214,10 +214,14 @@ namespace Brassfall
             if(MenuItem(x+5,457,"FIELD MANUAL",2)){back=Page.Title;Show(Page.Guide);}
             if(MenuItem(x+5,509,"SETTINGS",3)){back=Page.Title;Show(Page.Settings);}
             if(hasSave && MenuItem(x+5,561,"NEW CAMPAIGN",4)){back=page;Show(Page.Reset);}
-            Txt(x+10,659,580,36,usingPad?"A    SELECT      /      LEFT STICK    MOVE":"V 1.4.0      /      NEARBYCODER",15,Pale);
+            Txt(x+10,659,580,36,usingPad?"A    SELECT      /      LEFT STICK    MOVE":"V 1.5.0      /      NEARBYCODER",15,Pale);
             if(hasSave){
                 float right=w-inset-341;
-                Box(right-14,607,355,88,Shade);
+                Box(right-14,566,355,129,Shade);
+                Color shade=hues[G.InkTier];
+                for(int i=0;i<hues.Length;i++)Box(right+i*15,584,11,13,i<=G.InkTier?hues[i]:Rule);
+                Right(right+312,574,183,32,G.Stamps+" / 90   STAMPS",17,shade);
+                Box(right,609,311,1,Rule);
                 Txt(right,618,280,30,Zones[G.Zone].ToUpper(),21,Paper);
                 Right(right+312,618,118,30,G.Level.ToString("00")+" / 30",18,Gold);
                 Route(right,662,G.Level);
@@ -320,10 +324,12 @@ namespace Brassfall
                     if(showHints && hint.z<=0)Shadow(at.x-direction.x*55,at.y-12,usingPad?"RS   CORE":mobile?"FIND":"F   CORE",18,Paper);
                 }
             }
+            supplyLabel=default;
             if(!link && Live && G.HasCache)
             {
                 V p=Ui(cache.position);
                 if(p.z>0 && p.y>154 && p.y<630){
+                    supplyLabel=new Rect(p.x-47,p.y-59,94,61);
                     Color tint=G.SupplyLeft<=45?Coral:G.Jackpot?Gold:Mint;
                     Shadow(p.x,p.y-58,G.Jackpot?"AIRSTRIKE":"+ SUPPLY",17,G.Jackpot?Gold:Mint);
                     Bar(p.x-36,p.y-29,72,3,(float)G.SupplyLeft/SupplyLife,tint);
@@ -757,12 +763,10 @@ namespace Brassfall
             Stamp(mid+205,145,144,40,done?"30 OF 30":"CORE   "+G.Level.ToString("00"),Teal);
             Txt(x,176,663,87,done?"YARD CLEARED":"CORE DOWN",66,Paper,titleFont);
             Route(x+2,276,G.Level);
-            if(G.InkTier>InkAt(G.Stamps-G.RoundStamps)){
-                if(!done){
-                    Print(ribbon,mid+42,191,303,51,Metal);
-                    Box(mid+49,200,5,31,hues[G.InkTier]);
-                    Center(mid+197,191,276,50,"INK FILED    /    "+inks[G.InkTier+1].ToUpper(),18,hues[G.InkTier]);
-                }
+            if(!done && G.InkTier>InkAt(G.Stamps-G.RoundStamps)){
+                Print(ribbon,mid+42,191,303,51,Metal);
+                Box(mid+49,200,5,31,hues[G.InkTier]);
+                Center(mid+197,191,276,50,"INK FILED    /    "+inks[G.InkTier+1].ToUpper(),18,hues[G.InkTier]);
             }
             int unlock=Array.IndexOf(Issue,G.Level+1);
             string next=G.Level==30?"DEAD SIGNAL SILENCED":unlock>0?"NEXT    /    "+Guns[unlock].ToUpper()+"   +   "+Modes[unlock]:"NEXT    /    "+Zones[G.Level/5].ToUpper()+"   "+(G.Level+1).ToString("00");
@@ -777,13 +781,16 @@ namespace Brassfall
                 Txt(column,372,168,58,results[i],32,Paper,titleFont);
             }
             Box(x,436,695,2,Rule);
-            for(int i=0;i<3;i++){
+            if(done){
+                for(int i=0;i<hues.Length;i++)Box(x+4+i*12,459,9,16,i<=G.InkTier?hues[i]:Rule);
+            }
+            else for(int i=0;i<3;i++){
                 float px=x+5+31*i;
                 Box(px,456,23,22,Rule);
                 Box(px+2,458,19,18,G.Stamped(i)?Teal:Ink);
                 Center(px+11,453,22,27,(i+1).ToString(),16,G.Stamped(i)?Ink:Pale);
             }
-            Txt(x+109,447,265,40,"WORK ORDERS    /    "+G.Stamps+" OF 90",18,Ivory);
+            Txt(x+109,447,278,40,(done?inks[G.InkTier+1].ToUpper():"WORK ORDERS")+"    /    "+G.Stamps+" OF 90",18,Ivory);
             Right(mid+346,447,308,40,"BIGGEST HIT    /    "+Amount(done?G.BestHit:G.RoundPeak),19,Gold);
             if(done){
                 if(Button(mid-157,504,314,66,"MAIN MENU",true))Show(Page.Title);

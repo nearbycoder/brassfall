@@ -302,9 +302,7 @@ namespace Brassfall
                 if(showNumbers && Event.current.type==EventType.Repaint){
                     var hit=new Hit{marked=true,text="12.8K",tag=hitStyle==2?"CRIT  x8":"CRIT",damage=12800,tint=Gold};
                     float t=motion?Mathf.Repeat(Time.unscaledTime-opened,1.5f):.25f;
-                    GUI.BeginGroup(new Rect(left+218,486,302,89));
-                    DrawHit(hit,149,55,Mathf.Min(.64f,t),-1);
-                    GUI.EndGroup();
+                    DrawHit(hit,left+366,540,Mathf.Min(.64f,t),-1,true);
                 }
             }
             else if(tab==6)

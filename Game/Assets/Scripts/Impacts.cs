@@ -107,18 +107,25 @@ namespace Brassfall
             }
             GUI.matrix=before;
         }
-        void DrawHit(Hit h,float x,float y,float u,int sign)
+        void DrawHit(Hit h,float x,float y,float u,int sign,bool preview=false)
         {
             float enter=motion?Mathf.Clamp01(u*8):1;
             float size=motion?.62f+.38f*enter+.36f*Mathf.Sin(enter*Mathf.PI)+h.pulse*1.35f:1;
             bool compact=hitStyle==1;
             size=hitScale*(compact?.74f:size);
+            if(preview)size=Mathf.Min(1.02f,size*.78f);
             var tint=h.tint;tint.a=Mathf.Clamp01((1-u)*3);
             if(compact && h.tag!=null && h.damage>0 && !h.special && h.count>1)h.tag="x"+h.count;
             var old=GUI.matrix;
             GUI.matrix*=Matrix4x4.TRS(new V(x,y),Quaternion.Euler(0,0,motion && !compact?sign*9*(1-u):0),V.one*size);
             if(h.marked && !compact && hitSparks && motion && particleAmount>0 && u<.45f){
                 if(h.finish)Shockwave(u/.45f);
+                else if(preview){
+                    var previewFrame=GUI.matrix;
+                    GUI.matrix*=Matrix4x4.Scale(new V(1,.45f,1));
+                    Splinters(u/.45f,sign,h.text.Length);
+                    GUI.matrix=previewFrame;
+                }
                 else Splinters(u/.45f,sign,h.text.Length);
             }
             int pixels=h.damage>0?(h.special?48:h.marked?39:30):h.size;
@@ -165,6 +172,7 @@ namespace Brassfall
         // Place the newest hits first. Keep the crosshair and the top and bottom HUD clear.
         readonly Rect[] occupied=new Rect[4];
         int occupiedCount;
+        Rect supplyLabel;
         bool Place(ref float x,ref float y,Hit hit,int sign)
         {
             float radius=hit.special?109:hit.damage>0?86:111;
@@ -182,7 +190,7 @@ namespace Brassfall
                     tx=Mathf.Clamp(cx+sign*(radius+34),inset+radius,w-inset-radius);
                 var area=new Rect(tx-radius,ty-half,2*radius,2*half);
                 if(!hit.finish && (area.y<194 && area.xMax>w-inset-187 || area.y<233 && area.x<inset+162))continue;
-                bool clear=hit.finish || !area.Overlaps(new Rect(cx-30,cy-30,60,60));
+                bool clear=hit.finish || !(area.Overlaps(supplyLabel) || area.Overlaps(new Rect(cx-30,cy-30,60,60)));
                 for(int i=0;i<occupiedCount && clear;i++)if(area.Overlaps(occupied[i]))clear=false;
                 if(clear){occupied[occupiedCount++]=area;x=tx;y=ty;return true;}
             }
