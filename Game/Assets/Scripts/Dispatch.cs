@@ -57,7 +57,7 @@ namespace Brassfall
             Icon(perk>=0?Mark.Check:Mark.Star,r,513,34,sectorInk[z]);
             Txt(r+50,502,440,30,perk>=0?Perks[perk].ToUpper():z==5?"FINAL CITADEL":"FIELD PERK  /  CORE "+((z+1)*5).ToString("00"),20,Paper);
             Txt(r+50,533,440,33,perk>=0?PerkText[perk]:z==5?"End the shift at Dead Signal.":"Clear the Citadel to choose a permanent perk.",17,Ivory,body);
-            if(Button(mid+185,581,218,58,"BACK",true))Show(back);
+            if(Button(mid+185,581,218,58,"BACK",true,icon:Mark.Back))Show(back);
         }
         void ConfirmRestart()
         {
@@ -71,8 +71,8 @@ namespace Brassfall
             Txt(x+228,317,297,27,G.MaxGun+1+" OF 6 ISSUED",18,Ivory);
             Txt(x,363,556,42,"Starting over erases this campaign and its unlocks.",19,Paper,body);
             if(MenuFocus)FocusFrame(new Rect(x+(menuRow==0?0:282),442,250,61));
-            if(Button(x,442,250,61,"KEEP PLAYING",true))Show(back);
-            if(Button(x+282,442,250,61,"START OVER"))ResetCampaign();
+            if(Button(x,442,250,61,"KEEP SAVE",true,icon:Mark.Check))Show(back);
+            if(Button(x+282,442,250,61,"START OVER",icon:Mark.New))ResetCampaign();
         }
         void Clip(float x,float y)
         {
@@ -135,7 +135,7 @@ namespace Brassfall
                 Hotkey(at,y,85,inputs[i],tone);
                 Txt(at+99,y-4,140,30,actions[i],17,Paper,body);
             }
-            if(Button(mid+185,581,218,58,"BACK",true))Show(back);
+            if(Button(mid+185,581,218,58,"BACK",true,icon:Mark.Back))Show(back);
         }
         void StickMeter(Vector2 at,Vector2 raw,string label)
         {

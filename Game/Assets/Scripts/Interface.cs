@@ -117,15 +117,24 @@ namespace Brassfall
             return enabled && pressed;
         }
         bool Hot(Rect area)=>!MenuFocus && Cursor.visible && area.Contains(UnityEngine.Event.current.mousePosition);
-        bool Button(float x,float y,float width,float height,string text,bool primary=false,int fs=21,bool enabled=true)
+        bool Button(float x,float y,float width,float height,string text,bool primary=false,int fs=21,bool enabled=true,Mark? icon=null)
         {
             var rect=new Rect(x,y,width,height);
             bool hot=enabled && Hot(rect);
-            var face=enabled?(primary?(hot?Paper:Brass):(hot?Rule:Metal)):Metal;
-            Print(ribbon,x,y+3,width,height,new Color(0,0,0,.4f));
+            bool held=hot && GUIUtility.hotControl!=0;
+            float offset=motion && held?2:0;
+            y+=offset;
+            Color face=enabled?(primary?(hot?Paper:Brass):(hot?Rule:Metal)):Metal;
+            Color fg=enabled?(primary?Ink:Paper):Pale;
+            Print(ribbon,x,rect.y+4,width,height,new Color(0,0,0,.45f));
             Print(ribbon,x,y,width,height,face);
-            if(primary || hot)Box(x+4,y+height*.31f,3,height*.38f,primary?Rust:Brass);
-            Center(x+width/2-2,y-1,width-8,height,text,fs,enabled?(primary?Ink:Paper):Pale);
+            if(icon.HasValue){
+                float side=Mathf.Min(27,height*.46f);
+                Icon(icon.Value,x+width*.08f,y+(height-side)/2,side,enabled && !primary?Ivory:fg);
+                if(width>182)Box(x+width*.08f+side+12,y+.23f*height,1,.54f*height,primary?new Color(.12f,.09f,.05f,.34f):Mist);
+            }
+            float reserve=icon.HasValue?width>182?46:22:0;
+            Center(x+(width+reserve)/2-2,y-1,width-reserve-9,height,text,fs,fg);
             return Press(rect,enabled);
         }
         void Stamp(float x,float y,float width,float height,string text,Color color)
@@ -615,10 +624,10 @@ namespace Brassfall
             }
             for(int j=0;j<24;j++)Box(r+17+15*j,510,8,1,print);
             string caption=!available?"UNLOCKS AT CORE "+Unlock[i]:maxed?NextStock(i):G.CanBuy(i)?"INSTALL    /    $"+Fmt(G.Cost(i)):"NEED $"+Fmt(G.Cost(i)-G.Cash)+" MORE";
-            if(Button(r+26,533,346,63,caption,G.CanBuy(i),21,G.CanBuy(i)))InstallPart(i);
+            if(Button(r+26,533,346,63,caption,G.CanBuy(i),21,G.CanBuy(i),!available?Mark.Lock:maxed?Mark.Check:G.CanBuy(i)?Mark.Tool:Mark.Wallet))InstallPart(i);
             GUI.matrix=parent;
-            if(Button(x,605,127,46,"BACK",false,18))Show(Page.Play);
-            if(Button(x+144,605,237,46,G.Pinned==i?"UNPIN RANK":"PIN NEXT RANK",false,18,G.Available(i)))PinPart(i);
+            if(Button(x,605,127,46,"BACK",false,18,icon:Mark.Back))Show(Page.Play);
+            if(Button(x+144,605,237,46,G.Pinned==i?"UNPIN RANK":"PIN NEXT RANK",false,18,G.Available(i),Mark.Pin))PinPart(i);
         }
         Camera inspection;
         Transform exhibit;
@@ -717,11 +726,11 @@ namespace Brassfall
             Compare(r,Mark.Damage,"POWER",G.BasePower(j,G.Rank[0]),G.PowerAt(G.Rank[0]));
             Compare(r+182,Mark.Ammo,"CAPACITY",G.CapacityFor(j),G.Capacity);
             Compare(r+362,Mark.Fault,"TEMPO",G.TempoFor(j),G.Tempo);
-            if(Button(x,590,157,54,"BACK"))Show(Page.Play);
+            if(Button(x,590,157,54,"BACK",icon:Mark.Back))Show(Page.Play);
             if(Button(x+165,590,93,54,"RESET",false,17))rollView=0;
             bool ready=G.Reload==0 && G.State==Phase.Active;
             string action=j>G.MaxGun?"UNLOCKS AT CORE "+Issue[j]:j==G.Gun?"EQUIPPED":!ready?"BUSY":"EQUIP "+Guns[j].ToUpper();
-            if(Button(r,578,497,63,action,j<=G.MaxGun && j!=G.Gun,21,ready && j<=G.MaxGun && j!=G.Gun))EquipPreview();
+            if(Button(r,578,497,63,action,j<=G.MaxGun && j!=G.Gun,21,ready && j<=G.MaxGun && j!=G.Gun,j>G.MaxGun?Mark.Lock:j==G.Gun?Mark.Check:Mark.Ammo))EquipPreview();
         }
         void EquipPreview()
         {
@@ -821,12 +830,12 @@ namespace Brassfall
             Txt(x+109,447,278,40,(done?inks[G.InkTier+1].ToUpper():"WORK ORDERS")+"    /    "+G.Stamps+" OF 90",18,Ivory);
             Right(mid+346,447,308,40,"BIGGEST HIT    /    "+Amount(done?G.BestHit:G.RoundPeak),19,Gold);
             if(done){
-                if(Button(mid+34,504,314,66,"MAIN MENU",true))Show(Page.Title);
+                if(Button(mid+34,504,314,66,"MAIN MENU",true,icon:Mark.Back))Show(Page.Title);
             }
             else{
                 if(MenuFocus)FocusFrame(menuRow==0?new Rect(x,504,285,66):new Rect(mid-35,504,392,66));
-                if(Button(x,504,285,66,"WORKSHOP"))Show(Page.Workshop);
-                if(Button(mid-35,504,392,66,G.Level==30?"FINISH":G.Boss?"CHOOSE PERK":"NEXT CORE",true))Advance(0);
+                if(Button(x,504,285,66,"WORKSHOP",icon:Mark.Tool))Show(Page.Workshop);
+                if(Button(mid-35,504,392,66,G.Level==30?"FINISH":G.Boss?"CHOOSE PERK":"NEXT CORE",true,icon:G.Boss?Mark.Star:Mark.Next))Advance(0);
             }
         }
         // Use play ticks so checking a work order in the pause menu never consumes its reveal.

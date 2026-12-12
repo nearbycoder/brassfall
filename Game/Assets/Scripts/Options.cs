@@ -81,7 +81,7 @@ namespace Brassfall
             Switch(6,"Weather",ref precipitation);
             ApplyVideo(false);
             Txt(left,545,516,29,"RENDERING   /   "+Screen.width+" × "+Screen.height+(videoDirty?"      •      APPLY TO RESIZE":""),16,Brass);
-            if(videoDirty && Button(left,581,214,58,"APPLY VIDEO",true))ApplyVideo(true);
+            if(videoDirty && Button(left,581,214,58,"APPLY VIDEO",true,icon:Mark.Video))ApplyVideo(true);
         }
         static readonly string[] tabs={"Audio","Video","Controls","HUD","Effects","Damage","Gamepad"};
         float left=>mid-120;
@@ -367,9 +367,9 @@ namespace Brassfall
                 Switch(6,"Metal fragments",ref metalOn);
                 if(particleLimit==0)Center(left+365,414,187,16,grainLimit+" MAX",12,Teal);
             }
-            if(Button(x,579,210,56,"RESET TAB",false,18))
+            if(Button(x,579,210,56,"RESET TAB",false,18,icon:Mark.New))
                 ResetTab();
-            if(Button(mid+167,581,237,58,"SAVE & BACK",true))Show(back);
+            if(Button(mid+167,581,237,58,"SAVE & BACK",true,icon:Mark.Check))Show(back);
         }
         void ResetTab()
         {
