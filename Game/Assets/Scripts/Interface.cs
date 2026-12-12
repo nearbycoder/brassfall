@@ -89,10 +89,15 @@ namespace Brassfall
         {
             Box(x,y,width,height,Slate); Box(x,y,width*Mathf.Clamp01(frac),height,c);
         }
+        static void Pivot(float degrees,Vector2 center)
+        {
+            V pivot=new V(center.x,center.y,0);
+            GUI.matrix=GUI.matrix*Matrix4x4.Translate(pivot)*Matrix4x4.Rotate(Quaternion.Euler(0,0,degrees))*Matrix4x4.Translate(-pivot);
+        }
         void Stripes(float x,float y,float height,Color c)
         {
             var m=GUI.matrix;
-            GUIUtility.RotateAroundPivot(21,new Vector2(x,y));
+            Pivot(21,new Vector2(x,y));
             for(int i=0;i<3;i++)Box(x+i*height*.32f,y-i*height*.12f,height*.194f,height,c);
             GUI.matrix=m;
         }
@@ -121,7 +126,7 @@ namespace Brassfall
         void Stamp(float x,float y,float width,float height,string text,Color color)
         {
             var old=GUI.matrix;
-            GUIUtility.RotateAroundPivot(-6,new Vector2(x+width/2,y+height/2));
+            Pivot(-6,new Vector2(x+width/2,y+height/2));
             Box(x,y,width,2,color);Box(x,y+height-2,width,2,color);
             Box(x,y,2,height,color);Box(x+width-2,y,2,height,color);
             Center(x+width/2,y,width,height,text,16,color);
@@ -263,7 +268,7 @@ namespace Brassfall
                         for(int k=0;k<24;k++)
                         {
                             Box(v.x-2,v.y-51,4,8,k*G.LockTime<G.Hold*24?Gold:Ink);
-                            GUIUtility.RotateAroundPivot(15,new Vector2(v.x,v.y));
+                            Pivot(15,new Vector2(v.x,v.y));
                         }
                         GUI.matrix=before;
                     }
@@ -280,7 +285,7 @@ namespace Brassfall
                     Vector2 direction=(new Vector2(hint.x-mid,hint.y-360)).normalized*(hint.z<0?-1:1);
                     Vector2 at=new Vector2(mid,360)+direction*Mathf.Min((mid-86)/(Mathf.Abs(direction.x)+.01f),223/(Mathf.Abs(direction.y)+.01f));
                     var old=GUI.matrix;
-                    GUIUtility.RotateAroundPivot(Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg,at);
+                    Pivot(Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg,at);
                     Shadow(at.x,at.y-24,">",38,Gold);
                     GUI.matrix=old;
                 }
@@ -348,15 +353,15 @@ namespace Brassfall
                 }
                 float f=G.Gun==4?G.Charge/120f:G.Gun==5?G.Spin/45f:0;
                 if(f>0)for(int i=0;i<16;i++){
-                    GUIUtility.RotateAroundPivot(22.5f,new Vector2(x,y));
+                    Pivot(22.5f,new Vector2(x,y));
                     Box(x-1,y+23,2,6,i<16*f?Accent:Shade);
                 }
                 GUI.matrix=old;
             }
-            if(impactTimer>0)GUIUtility.RotateAroundPivot(45,new Vector2(x,y));
+            if(impactTimer>0)Pivot(45,new Vector2(x,y));
             for(int j=0;j<4;j++)
             {
-                GUIUtility.RotateAroundPivot(90,new Vector2(x,y));
+                Pivot(90,new Vector2(x,y));
                 Box(x-2,y+6,4,12,Ink);Box(x-1,y+7,2,10,c);
             }
             GUI.matrix=old;Box(x-1.5f,y-1.5f,3,3,c);
@@ -427,7 +432,7 @@ namespace Brassfall
             var parent=GUI.matrix;
             float step=1-Settle(paperTime,5);
             GUI.matrix*=Matrix4x4.Translate(new V(50*step,12*step,0));
-            GUIUtility.RotateAroundPivot(-.85f+step*4,new Vector2(r+190,373));
+            Pivot(-.85f+step*4,new Vector2(r+190,373));
             Print(chit,r+4,136,397,489,Color.black);
             Print(chit,r,131,397,489,Ivory);
             Txt(r+25,145,230,27,"ORDER    /    BF–0"+(i+1),16,print);
@@ -565,11 +570,6 @@ namespace Brassfall
             if(Button(mid-320,471,306,65,"UPGRADES"))Show(Page.Workshop);
             if(Button(mid+14,471,306,65,G.Level==30?"FINISH":G.Boss?"CHOOSE PERK":"NEXT STAGE   +",true))Advance(0);
         }
-        void Toggle(float y,string label,string key,ref bool value)
-        {
-            if(Button(mid-266,y,532,48,label+"     /     "+(value?"ON":"OFF"),false,19))
-            { value=!value;PlayerPrefs.SetInt(key,value?1:0);PlayerPrefs.Save(); }
-        }
         void Paused()
         {
             float x=Mathf.Max(inset+25,w*.083f);
@@ -584,18 +584,6 @@ namespace Brassfall
             if(MenuItem(x,416,"SETTINGS",2)){back=Page.Pause;Show(Page.Settings);}
             if(MenuItem(x,468,"FIELD MANUAL",3)){back=Page.Pause;Show(Page.Guide);}
             if(MenuItem(x,520,"SAVE AND RETURN TO TITLE",4)){SaveRun();Show(Page.Title);}
-        }
-        void Settings()
-        {
-            Panel(605,638);Center(mid,64,540,65,"SETTINGS",42,Paper,titleFont);
-            Toggle(180,"SOUND","sound",ref audioOn);Toggle(239,"CAMERA KICK","motion",ref motion);
-            Toggle(298,"AUTO OVERDRIVE","automatic",ref auto);
-            if(!mobile)Toggle(357,"CURSOR AIM","point",ref pointMode);
-            if(Button(mid-266,418,532,48,"LOOK SPEED    /    "+sensitivity.ToString("0.0")))
-            {
-                sensitivity=sensitivity>2.3f?.6f:sensitivity+.3f;PlayerPrefs.SetFloat("sensitivity",sensitivity);
-            }
-            if(Button(mid-266,570,532,58,"DONE",true))Show(back);
         }
         void Guide()
         {

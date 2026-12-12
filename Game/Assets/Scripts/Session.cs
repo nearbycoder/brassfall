@@ -28,6 +28,7 @@ namespace Brassfall
             auto=PlayerPrefs.GetInt("automatic",1)==1;
             pointMode=PlayerPrefs.GetInt("point",Application.platform==RuntimePlatform.WebGLPlayer?1:0)==1;
             sensitivity=PlayerPrefs.GetFloat("sensitivity",1.2f);
+            LoadOptions();
             SetupType(); CreateView();
             Load();
             Show(Page.Title); DrawView(0);
@@ -93,6 +94,7 @@ namespace Brassfall
         bool Direct=>mobile || pointMode;
         void Show(Page next)
         {
+            if(page==Page.Settings && next!=page)StoreOptions();
             if(page!=next)opened=Time.unscaledTime;
             page=next;
             bool playing=page==Page.Play && Live;

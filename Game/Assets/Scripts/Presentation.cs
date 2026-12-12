@@ -534,7 +534,7 @@ namespace Brassfall
         {
             if(!audioOn)return;
             sound.pitch=(c==Cue.Bull||c==Cue.Shot)?1.05f-.055f*G.Gun+R.Range(-.04f,.04f):1;
-            sound.PlayOneShot(clips[(int)c],c==Cue.Clear?.72f:.44f);
+            sound.PlayOneShot(clips[(int)c],master*(c==Cue.Buy?uiVolume:effectsVolume)*(c==Cue.Clear?.72f:.44f));
         }
     }
 }
