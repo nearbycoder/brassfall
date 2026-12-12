@@ -52,6 +52,16 @@ namespace Brassfall
                 case 1:
                     Jet(point,(G.VolleyLeft>0?-right:right)+V.up*.62f,17,9,HotSpark);
                     break;
+                case 4:
+                    // The corona scales continuously from an early release to a full charge.
+                    float strength=G.LastCharge/120f;
+                    int spokes=G.LastCharge==120?10:5;
+                    for(int i=0;i<spokes;i++){
+                        float phi=i*Mathf.PI*2/spokes+.1f;
+                        V outflow=right*Mathf.Cos(phi)+V.up*Mathf.Sin(phi);
+                        Jet(point+outflow*(strength*.18f*ThrowScale),outflow,10,6+strength*10,new Color(.36f,.86f,1));
+                    }
+                    break;
                 case 3:
                     if(G.Fragments==5){
                         Jet(point,V.up,25,11,HotSpark);
