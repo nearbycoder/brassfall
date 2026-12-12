@@ -92,6 +92,9 @@ namespace Brassfall
         public int Ticks { get; private set; }
         public int RoundTicks { get; private set; }
         public int Streak { get; private set; }
+        public int StreakLife=>66+5*Rank[6];
+        public int StreakLeft=>chainTime;
+        public double ChainBonus=>Math.Min(Streak,40)*(oldEconomy?.013:.008)*(Perk(9)?2:1);
         public int Best { get; private set; }
         // Each hit can bank at most the preceding fraction of a second. Waiting earns nothing.
         int heatedTicks,lastHitTick;
@@ -385,7 +388,7 @@ namespace Brassfall
             bool fault=false;
             if(star)
             {
-                Bulls++; MarkHits++; Streak++; Best=Math.Max(Best,Streak); chainTime=66+5*Rank[6];
+                Bulls++; MarkHits++; Streak++; Best=Math.Max(Best,Streak); chainTime=StreakLife;
                 RoundHits++;RoundBest=Math.Max(RoundBest,Streak);
                 if(Bulls==DropOnMark)SalvageTicks=SalvageLife;
                 if(Window>0)
@@ -404,8 +407,7 @@ namespace Brassfall
                 }
             }
             if(Fury<=0) Meter=Math.Min(100,Meter+(star?(Perk(1)?4:3):1));
-            double chain=(oldEconomy?.013:.008)*(Perk(9)?2:1);
-            double amount=Power*(star?Focus:1)*(1+Math.Min(Streak,40)*chain);
+            double amount=Power*(star?Focus:1)*(1+ChainBonus);
             if(!Classic && Gun==5 && Spin==45)amount*=1.19;
             if(!Classic && Gun==4)amount*=LastCharge/30.0*(LastCharge==120?1.24:.79);
             if(!Classic && Gun==3)amount*=Math.Max(1,Fragments)*.68;

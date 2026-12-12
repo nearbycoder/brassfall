@@ -257,7 +257,13 @@ namespace Brassfall
             {
                 float sy=(Buttons?79:53)-(motion?kick*4:0);
                 Right(w-x+1,sy+2,204,38,G.Streak+"  STREAK",29,Ink,ital);
-                Right(w-x,sy,204,38,G.Streak+"  STREAK",29,Gold,ital);
+                Color streakColor=G.Streak>=40?SignalGreen:Gold;
+                Right(w-x,sy,204,38,G.Streak+"  STREAK",29,streakColor,ital);
+                float bar=w-x-144;
+                Print(ribbon,bar-9,sy+38,162,33,Shade);
+                Txt(bar,sy+38,90,26,"+"+(100*G.ChainBonus).ToString("0.#")+"% DMG",16,streakColor);
+                Right(w-x,sy+38,51,26,G.Streak>=40?"MAX":G.Streak+"/40",15,Paper);
+                Bar(bar,sy+64,144,3,(float)G.StreakLeft/G.StreakLife,G.StreakLeft<18?Coral:streakColor);
             }
             bool link=G.State==Phase.Interlock;
             if(link)
