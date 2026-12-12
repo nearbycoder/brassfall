@@ -634,7 +634,7 @@ namespace Brassfall
                 if(exhibit){exhibit.gameObject.SetActive(false);Destroy(exhibit.gameObject);}
                 displayed=previewGun;
                 exhibit=Art.Model("gun"+displayed,inspection.transform,9);
-                exhibit.GetComponent<Renderer>().sharedMaterial=Art.Paint("ffffff",false,1);
+                exhibit.GetComponent<Renderer>().sharedMaterial=Art.Paint("ffffff",false,6);
                 rollView=0;
             }
             var mesh=exhibit.GetComponent<MeshFilter>().sharedMesh;
@@ -648,7 +648,7 @@ namespace Brassfall
             var c=q*(V.forward*e.z);
             float horizontal=Mathf.Abs(a.x)+Mathf.Abs(b.x)+Mathf.Abs(c.x);
             float vertical=Mathf.Abs(a.y)+Mathf.Abs(b.y)+Mathf.Abs(c.y);
-            inspection.orthographicSize=1.09f*Mathf.Max(vertical,horizontal*.5f);
+            inspection.orthographicSize=1.026f*Mathf.Max(vertical,horizontal*.5f);
             exhibit.localPosition=V.forward*2-q*mesh.bounds.center;
             if(UnityEngine.Event.current.type==EventType.Repaint)inspection.Render();
         }

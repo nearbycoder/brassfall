@@ -58,7 +58,7 @@ Shader "Brassfall/Weathered"
             float3 eye=normalize(_WorldSpaceCameraPos.xyz-i.world);
             float3 l=_SunVector.xyz;
             float dist=distance(_WorldSpaceCameraPos.xyz,i.world);
-            float2 uv=i.uv*(_Finish==1?2.2:(_Finish==2?.64:.136))+_Panel.xy*.33;
+            float2 uv=i.uv*((_Finish==1 || _Finish==6)?2.2:(_Finish==2?.64:.136))+_Panel.xy*.33;
             float4 m=tex2D(_Wear,uv);
             float4 fine=tex2D(_Wear,uv*3.07+.29);
             float3 paint=i.col.rgb;
@@ -176,6 +176,16 @@ Shader "Brassfall/Weathered"
             color+=heat;
             float fog=1-exp(-max(0,dist-12)*.017);
             color=lerp(color,_Haze.rgb,fog*.94);
+            // The armory has a fixed light rig, independent of the active yard.
+            if(_Finish==6){
+                float key=saturate(dot(n,normalize(float3(-.48,.71,-.72))));
+                float fill=saturate(dot(n,normalize(float3(.73,.24,-.6))));
+                float edge=pow(1-saturate(abs(dot(eye,n))),3);
+                float3 enamel=lerp(i.col.rgb,paint,.58);
+                float3 softbox=float3(.56,.62,.68)+key*float3(.93,.82,.7)+fill*float3(.24,.32,.44);
+                color=enamel*softbox+edge*float3(.17,.21,.25)+.052*nick;
+                color+=float3(.28,.18,.09)*pow(saturate(dot(n,normalize(float3(.12,.84,-.56)))),14);
+            }
             return half4(color,1);
         }
         ENDCG

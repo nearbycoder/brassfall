@@ -104,9 +104,10 @@ namespace Brassfall
             {
                 SetGun(i,true);clean=true;
                 lens.clearFlags=CameraClearFlags.SolidColor;lens.backgroundColor=Art.Hex("191a18");lens.cullingMask=0;
-                arm.localPosition=new V(0,-.006f,i==0?.65f:1.06f);
+                weapon.GetComponent<Renderer>().sharedMaterial=Art.Paint("ffffff",false,6);
+                arm.localPosition=new V(0,i==0?.106f:.023f,i==0?.74f:1.06f);
                 arm.localRotation=Quaternion.Euler(-8,-79,-6);
-                arm.localPosition+=new V(i==0?.14f:.18f,0,0);
+                arm.localPosition+=new V(i==0?.088f:.141f,0,0);
                 yield return Shot("item"+i);
             }
             clean=false;currentGun=-1;lens.clearFlags=CameraClearFlags.Skybox;lens.cullingMask=~(1<<8);
