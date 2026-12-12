@@ -38,12 +38,13 @@ namespace Brassfall
             double gate=G.MaxHp*(G.Layers-1-G.Layer)/G.Layers;
             bool closing=damage>0 && G.Bulls>=G.Required && G.Hp<=gate+.01;
             bool special=damage>0 && (G.Ticks==faultTick || G.Ticks==strikeTick);
+            bool totals=hitStyle==2;
             bool volley=G.Gun==1 || G.Gun==2;
-            bool burst=damage>0 && (volley || G.Tempo>=6 || G.Fury>0 || G.Event==2);
+            bool burst=damage>0 && (totals || volley || G.Tempo>=6 || G.Fury>0 || G.Event==2);
             if(!closing && !special && burst && ticker>0){
                 ref Hit last=ref hits[(ticker-1)%hits.Length];
-                int interval=volley?10:G.Gun==5?9:7;
-                bool followUp=!volley || G.VolleyLeft<G.Gun;
+                int interval=totals?14:volley?10:G.Gun==5?9:7;
+                bool followUp=totals || !volley || G.VolleyLeft<G.Gun;
                 if(!last.special && last.life>0 && last.damage>0 && last.gun==G.Gun && last.side==hitSide &&
                     G.Ticks-last.tick<interval && followUp){
                     last.damage+=damage;last.count++;last.text=Amount(last.damage);
@@ -93,10 +94,12 @@ namespace Brassfall
         {
             float enter=motion?Mathf.Clamp01(u*8):1;
             float size=motion?.62f+.38f*enter+.36f*Mathf.Sin(enter*Mathf.PI)+h.pulse*1.35f:1;
+            bool compact=hitStyle==1;
+            size=hitScale*(compact?.74f:size);
             var tint=h.tint;tint.a=Mathf.Clamp01((1-u)*3);
             var old=GUI.matrix;
-            GUI.matrix*=Matrix4x4.TRS(new V(x,y),Quaternion.Euler(0,0,motion?sign*9*(1-u):0),V.one*size);
-            if(h.marked && motion && particleAmount>0 && u<.45f)Splinters(u/.45f,sign,h.text.Length);
+            GUI.matrix*=Matrix4x4.TRS(new V(x,y),Quaternion.Euler(0,0,motion && !compact?sign*9*(1-u):0),V.one*size);
+            if(h.marked && !compact && hitSparks && motion && particleAmount>0 && u<.45f)Splinters(u/.45f,sign,h.text.Length);
             int pixels=h.damage>0?(h.special?48:h.marked?39:30):h.size;
             Color ink=new Color(.074f,.036f,.022f,tint.a);
             Color fire=new Color(.88f,.21f,.025f,tint.a);
@@ -107,7 +110,7 @@ namespace Brassfall
                 Label(0,4,fire);
                 tint=h.special?new Color(1,.96f,.8f,tint.a):new Color(1,.81f,.25f,tint.a);
             }
-            if(h.tag!=null){
+            if(hitTags && h.tag!=null){
                 Center(0,-height*.5f-15,174,24,h.tag,18,ink,ital);
                 Center(0,-height*.5f-17,174,24,h.tag,18,tint,ital);
             }
@@ -120,7 +123,9 @@ namespace Brassfall
         bool Place(ref float x,ref float y,Hit hit,int sign)
         {
             float radius=hit.special?109:hit.damage>0?86:111;
-            float half=hit.tag!=null?48:32;
+            float scale=hitScale*(hitStyle==1?.74f:1);
+            radius*=scale;
+            float half=(hitTags && hit.tag!=null?48:32)*scale;
             float cx=Direct?pointer.x/pixelScale:mid,cy=Direct?720-pointer.y/pixelScale:360;
             for(int pass=0;pass<8;pass++){
                 float tx=Mathf.Clamp(x+sign*(pass/3)*(radius*2+9),inset+radius,w-inset-radius);
@@ -146,8 +151,8 @@ namespace Brassfall
                 float u=h.age/h.life;
                 int sign=j%2==0?-1:1;
                 // Inherit the impact's screen position once. A quick turn cannot drag old hits across the sight.
-                float x=h.origin.x*w+sign*(motion?92+90*u:120);
-                float y=(1-h.origin.y)*720-(motion?53+u*(217-146*u):99);
+                float x=h.origin.x*w+sign*(motion && hitStyle!=1?92+90*u:120);
+                float y=(1-h.origin.y)*720-(motion && hitStyle!=1?53+u*(217-146*u):99);
                 if(h.finish && G.State==Phase.Clear){x=mid;y=407-(motion?u*36:0);}
                 if(Place(ref x,ref y,h,sign))DrawHit(h,x,y,u,sign);
             }

@@ -7,7 +7,10 @@ namespace Brassfall
         float master,musicVolume,effectsVolume,uiVolume;
         bool invert,showNumbers,showHints,flashes,showSight,showStreak;
         float crossScale,particleAmount,aimSpeed,fov;
-        int sightTint;
+        int sightTint,hitStyle;
+        float hitScale;
+        bool hitTags,hitSparks;
+        static readonly string[] layouts={"Burst","Compact","Totals"};
         static readonly string[] colors={"Chalk","Amber","Mint","Cyan"};
         Color SightTint=>sightTint==0?Paper:sightTint==1?Gold:sightTint==2?Teal:Art.Hex("87d7ff");
         int tab,quality,resolution,limit,edges;
@@ -71,7 +74,7 @@ namespace Brassfall
             Txt(left,545,516,29,"RENDERING   /   "+Screen.width+" × "+Screen.height+(videoDirty?"      •      APPLY TO RESIZE":""),16,Brass);
             if(videoDirty && Button(left,581,214,58,"APPLY VIDEO",true))ApplyVideo(true);
         }
-        static readonly string[] tabs={"Audio","Video","Controls","HUD","Effects","Gamepad"};
+        static readonly string[] tabs={"Audio","Video","Controls","HUD","Effects","Damage","Gamepad"};
         float left=>mid-120;
         void LoadOptions()
         {
@@ -80,6 +83,10 @@ namespace Brassfall
             padZoom=Mathf.Clamp(PlayerPrefs.GetFloat("padZoom",.48f),.1f,1);
             padInvert=PlayerPrefs.GetInt("padInvert",0)==1;
             invert=PlayerPrefs.GetInt("invert",0)==1;
+            hitStyle=Mathf.Clamp(PlayerPrefs.GetInt("hitStyle",0),0,2);
+            hitScale=Mathf.Clamp(PlayerPrefs.GetFloat("hitScale",1),.75f,1.35f);
+            hitTags=PlayerPrefs.GetInt("hitTags",1)==1;
+            hitSparks=PlayerPrefs.GetInt("hitSparks",1)==1;
             showNumbers=PlayerPrefs.GetInt("numbers",1)==1;
             showHints=PlayerPrefs.GetInt("hints",1)==1;
             showStreak=PlayerPrefs.GetInt("streak",1)==1;
@@ -113,6 +120,10 @@ namespace Brassfall
             PlayerPrefs.SetFloat("padZoom",padZoom);
             PlayerPrefs.SetInt("padInvert",padInvert?1:0);
             PlayerPrefs.SetInt("invert",invert?1:0);
+            PlayerPrefs.SetInt("hitStyle",hitStyle);
+            PlayerPrefs.SetFloat("hitScale",hitScale);
+            PlayerPrefs.SetInt("hitTags",hitTags?1:0);
+            PlayerPrefs.SetInt("hitSparks",hitSparks?1:0);
             PlayerPrefs.SetInt("numbers",showNumbers?1:0);
             PlayerPrefs.SetInt("hints",showHints?1:0);
             PlayerPrefs.SetInt("streak",showStreak?1:0);
@@ -153,6 +164,7 @@ namespace Brassfall
 #endif
                 case 2:return i<6 && (i>0 || !mobile);
                 case 3:return i<6;
+                case 5:return i<5;
                 default:return i<4;
             }
         }
@@ -223,7 +235,7 @@ namespace Brassfall
             Box(x,132,805,2,Rule);
             for(int i=0;i<tabs.Length;i++)
             {
-                float y=155+i*64;
+                float y=148+i*59;
                 var area=new Rect(x-7,y,245,58);
                 if(Press(area))tab=i;
                 if(tab==i || Hot(area))Print(ribbon,x-7,y,245,58,tab==i?Brass:Metal);
@@ -265,6 +277,20 @@ namespace Brassfall
             }
             else if(tab==5)
             {
+                Switch(0,"Damage numbers",ref showNumbers);
+                Choose(1,"Number style",ref hitStyle,layouts);
+                Slide(2,"Number size",ref hitScale,.75f,1.35f,"x");
+                Switch(3,"Hit labels",ref hitTags);
+                Switch(4,"Burst particles",ref hitSparks);
+                Txt(left,466,240,41,showNumbers?"HIT PREVIEW":"NUMBERS HIDDEN",18,Pale);
+                if(showNumbers && Event.current.type==EventType.Repaint){
+                    var hit=new Hit{marked=true,text="12.8K",tag="CRIT",damage=12800,tint=Gold};
+                    float t=motion?Mathf.Repeat(Time.unscaledTime-opened,1.5f):.25f;
+                    DrawHit(hit,left+357,505,Mathf.Min(.64f,t),-1);
+                }
+            }
+            else if(tab==6)
+            {
                 Slide(0,"Stick look speed",ref padSpeed,.3f,2.3f,"x");
                 Slide(1,"Zoom speed",ref padZoom,.1f,1);
                 Slide(2,"Stick dead zone",ref padDead,.04f,.4f);
@@ -294,7 +320,8 @@ namespace Brassfall
                 case 1:quality=edges=mobile?1:2;resolution=0;limit=mobile?1:3;vsync=fullscreen=false;precipitation=videoDirty=true;break;
                 case 2:fov=66;pointMode=false;invert=false;auto=true;sensitivity=1.2f;aimSpeed=.66f;break;
                 case 3:showSight=showNumbers=showHints=showStreak=true;crossScale=1;sightTint=0;break;
-                case 5:padSpeed=1;padDead=.16f;padZoom=.48f;padInvert=false;break;
+                case 5:hitStyle=0;hitScale=1;showNumbers=hitTags=hitSparks=true;break;
+                case 6:padSpeed=1;padDead=.16f;padZoom=.48f;padInvert=false;break;
                 default:particleAmount=.78f;motion=flashes=precipitation=true;world.Weather=true;break;
             }
         }

@@ -416,6 +416,7 @@ namespace Brassfall
             int stage=focus[pass-1],impacts=0,oldShown=0,active=0,peak=0;
             int[] samples={1,stage,19,30};
             showNumbers=motion=showHints=showStreak=true;
+            hitStyle=0;hitScale=1;hitTags=hitSparks=true;
             intro=0;Show(Page.Play);pointer=screenCenter;
             while(G.State!=Phase.Complete && G.Ticks<260000)
             {
@@ -452,6 +453,11 @@ namespace Brassfall
                 peak=Math.Max(active,peak);
                 if(t==3 || t==68 || t==305){
                     DrawView(0);yield return Shot("core"+G.Level+"-"+t);
+                    if(G.Level==19 && t==305){
+                        motion=false;hitStyle=1;yield return Shot("compact");
+                        hitStyle=0;motion=true;page=Page.Settings;tab=5;opened=0;
+                        yield return Shot("damage");page=Page.Play;tab=0;
+                    }
                 }
                 if(G.Level==stage && t==211){
                     Show(Page.Workshop);opened=paperTime=0;yield return Shot("workshop");
@@ -494,7 +500,7 @@ namespace Brassfall
             yield return Tap(GamepadButton.DpadDown);
             yield return Tap(GamepadButton.DpadDown);
             yield return Tap(GamepadButton.DpadRight);
-            Ensure(tab==5 && padDead>old,"settings edit");
+            Ensure(tab==6 && padDead>old,"settings edit");
             opened=0;yield return Shot("padSettings");
             padDead=old;yield return Tap(GamepadButton.East);
             yield return Tap(GamepadButton.South);
