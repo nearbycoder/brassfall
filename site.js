@@ -1,5 +1,5 @@
 const guns = [
-  ['Rook', 'Tap / Sidearm', 1, 'Hold to fire or time individual taps for extra damage on the glowing mark.'],
+  ['Rook', 'Tap / Sidearm', 1, 'Eight rounds, two shots per second and one point of base power. Time your taps on the mark and save $796 for your first Impact upgrade.'],
   ['Jackal', 'Double / Submachine gun', 3, 'One press sets off two hits. Release early to let the second follow through.'],
   ['Harrier', 'Burst / Assault rifle', 6, 'Steer a three-hit burst as the mark jumps. Landing the last hit on the ring pays a bonus.'],
   ['Mammoth', 'Fan / Light machine gun', 10, 'Five simultaneous impacts tear across the plate. Center the fan for more damage. Each blast can earn one mark.'],
@@ -15,7 +15,7 @@ function choose(i) {
   byId('weapon').textContent = name;
   byId('kind').textContent = kind;
   byId('description').textContent = description;
-  byId('model').src = 'media/item'+i+'.webp?v=1.2.0';
+  byId('model').src = 'media/item'+i+'.webp?v=1.3.0';
   byId('model').alt = name+' in-game model';
   Array.from(lineup.children).forEach((button,j) => button.setAttribute('aria-pressed',String(i===j)));
 }
@@ -44,7 +44,7 @@ let current=0;
 function step(by) {
   current=(current+by+slides.length)%slides.length;
   const [stage,place]=slides[current];
-  byId('scene').src='media/stage'+pad(stage)+'.webp?v=1.2.0';
+  byId('scene').src='media/stage'+pad(stage)+'.webp?v=1.3.0';
   byId('scene').alt='First-person gameplay at '+place+', stage '+stage;
   byId('position').textContent=pad(current+1)+' / '+pad(slides.length);
   byId('caption').textContent=place;
@@ -66,7 +66,7 @@ const bench=[
 const tabs=document.querySelectorAll('.bench-tabs button');
 tabs.forEach((tab,i)=>tab.onclick=()=>{
   tabs.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
-  byId('inside').src='media/'+bench[i][0]+'.webp?v=1.2.0';
+  byId('inside').src='media/'+bench[i][0]+'.webp?v=1.3.0';
   byId('inside').alt=tab.textContent+' in Brassfall';
   byId('detail').textContent=bench[i][1];
 });
