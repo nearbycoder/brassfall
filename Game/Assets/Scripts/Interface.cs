@@ -729,6 +729,7 @@ namespace Brassfall
         void Draft()
         {
             Box(0,0,w,720,new Color(.02f,.018f,.015f,.78f));
+            Center(mid,28,816,30,Zones[G.Zone].ToUpper()+"    /    CITADEL "+(G.Zone+1)+" OF 5",18,sectorInk[G.Zone]);
             Center(mid,60,816,67,"CLAIM A FIELD PERK",47,Paper,titleFont);
             Center(mid,137,816,39,"Choose one for the rest of your campaign.",21,Gold,body);
             for(int i=0;i<3;i++)
@@ -741,20 +742,33 @@ namespace Brassfall
                 if(hover && motion)y-=7;
                 Print(chit,x+4,y+7,265,416,Ink);
                 Print(chit,x,y,265,416,hover?Paper:Ivory);
-                Txt(x+23,y+16,211,27,"FIELD ISSUE     /     "+(j+1).ToString("00"),16,Ink);
-                Box(x+22,y+48,221,2,Rule);
-                Color seal=hover?Art.Hex("a13517"):Ink;
-                GUI.color=seal;
-                GUI.DrawTextureWithTexCoords(new Rect(x+55,y+61,155,155),insignia,new Rect((j%4)*.25f,(3-j/4)*.25f,.25f,.25f));
-                GUI.color=Color.white;
+                Color seal=printsInk[i];
+                Box(x+16,y+16,233,36,seal);
+                Txt(x+28,y+16,137,36,fields[j],18,Paper);
+                Right(x+235,y+16,72,36,"BF  "+(j+1).ToString("00"),16,Paper);
+                Seal(j,x+54,y+60,156,seal);
+                if(hover){
+                    Icon(Mark.Star,x+23,y+73,25,seal);
+                    Icon(Mark.Star,x+217,y+73,25,seal);
+                }
                 Center(x+132,y+220,256,42,Perks[j].ToUpper(),28,Ink,titleFont);
                 Center(x+132,y+268,254,35,PerkText[j],17,Ink,body);
                 for(int k=0;k<15;k++)Box(x+22+k*15,y+321,8,1,Ink);
-                Print(ribbon,x+20,y+339,225,55,seal);
+                Print(ribbon,x+20,y+339,225,55,hover?seal:Ink);
                 Center(x+132,y+339,218,55,hover?"CLAIM PERK":"SELECT",20,Paper);
                 bool chosen=Press(new Rect(x,y,265,416));
                 GUI.matrix=old;
                 if(chosen){Advance(i);return;}
+            }
+            for(int i=0;i<5;i++){
+                float x=mid-100+50*i;
+                int perk=G.PerksTaken[i];
+                if(perk>=0)Seal(perk,x-18,641,36,sectorInk[i]);
+                else{
+                    Color tint=i==G.Zone?Brass:Rule;
+                    Pad(new Vector2(x,659),14,tint);Pad(new Vector2(x,659),12,Ink);
+                    Center(x,644,26,30,(i+1).ToString(),16,tint);
+                }
             }
         }
         void Debrief()

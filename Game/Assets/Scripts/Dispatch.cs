@@ -159,6 +159,16 @@ namespace Brassfall
                 new Rect((id%2)*.5f,(2-id/2)/3f,.5f,1f/3));
             GUI.color=Color.white;
         }
+        void Seal(int perk,float x,float y,float size,Color color)
+        {
+            GUI.color=color;
+            GUI.DrawTextureWithTexCoords(new Rect(x,y,size,size),insignia,
+                new Rect((perk%4)*.25f,(3-perk/4)*.25f,.25f,.25f));
+            GUI.color=Color.white;
+        }
+        static readonly string[] fields={"POWER","DRIVE","SUPPLY","DRONES","SPEED","MARKS","POWER","MARKS",
+            "DRIVE","STREAK","SUPPLY","CASH","POWER","DRIVE","MARKS"};
+        static readonly Color[] printsInk={Art.Hex("993823"),Art.Hex("214f52"),Art.Hex("493d61")};
         void Ticket(float x,float y)
         {
             var matrix=GUI.matrix;
