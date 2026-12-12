@@ -60,6 +60,12 @@ class Check
                 if(g.State==Phase.Draft) Require(a.Command(8+(mode==0?0:rng.Next(3))),"draft");
                 continue;
             }
+            if(mode==0 && g.Level==6 && g.RoundTicks==0)
+            {
+                var tri=Record.Read(a.Save());int initial=tri.Game.Shots;
+                for(int i=0;i<6;i++)tri.Tick(tri.Game.Mark.X,tri.Game.Mark.Y,i==0,false);
+                Require(tri.Game.Shots==initial+3,"Harrier burst");
+            }
             if(mode==0 && g.Level==3 && g.RoundTicks==0)
             {
                 var pair=Record.Read(a.Save());

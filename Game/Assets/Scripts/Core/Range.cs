@@ -256,18 +256,21 @@ namespace Brassfall
             bool press=held && !trigger;
             trigger=held;
             if(Reload>0 || (Ammo==0 && !Unlimited))return;
-            if(!Classic && Gun==1)
+            if(!Classic && (Gun==1 || Gun==2))
             {
-                // Complete a pair on release. Spend the time budget of both shots up front.
+                // Reserve a complete volley, even on a short tap. Each step samples the current aim.
                 if(follow>0)
                 {
                     if(--spacing>0)return;
                     follow--;
+                    spacing=Gun==2 && speed<14?2:1;
                 }
                 else
                 {
                     if(!held || cadence<30)return;
-                    follow=1;spacing=1;cadence-=60;
+                    follow=Gun;
+                    spacing=Gun==2 && speed<14?2:1;
+                    cadence-=30*(1+follow);
                 }
             }
             else
@@ -290,6 +293,7 @@ namespace Brassfall
             }
             if(Fury<=0) Meter=Math.Min(100,Meter+(star?(Perk(1)?4:3):1));
             double amount=Power*(star?Focus:1)*(1+Math.Min(Streak,40)*(Perk(9)?.026:.013));
+            if(!Classic && Gun==2 && follow==0 && star)amount*=1.35;
             if(Perfect && star)amount*=1.48;
             if(Perk(0))amount*=1.25;
             if(Perk(12))amount*=1.33;
