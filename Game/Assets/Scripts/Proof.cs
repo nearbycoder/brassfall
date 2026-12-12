@@ -24,6 +24,13 @@ namespace Brassfall
         }
         IEnumerator Shot(string name)
         {
+            if(int.TryParse(Environment.GetEnvironmentVariable("BRASS_PASS"),out int pass))
+            {
+                // Short contact sheet for iterative runs. Simulate every tick and render the requested moments.
+                int[] stage={1,3,6,10,14,19,5,8,10,14,19,21,24,27,30,1,6,11,16,21,26,5,9,13,20,23,27,28,29,30};
+                if(name!="stage"+stage[pass-1].ToString("00") && name!="locks" && name!="title" && name!="complete" &&
+                    name!="shop" && name!="debrief" && name!="armory")yield break;
+            }
             yield return new WaitForEndOfFrame();
             var photo=ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(Path.Combine(folder,name+".png"),photo.EncodeToPNG());Destroy(photo);
@@ -94,6 +101,8 @@ namespace Brassfall
                         yield return Shot("stage"+G.Level.ToString("00"));
                         if(!shopShot){page=Page.Workshop;yield return Shot("shop");page=Page.Play;shopShot=true;}
                     }
+                    if(shopShot && G.Level==1 && G.RoundTicks==144)
+                    {page=Page.Locker;yield return Shot("armory");page=Page.Play;}
                     if(!lockShot && G.State==Phase.Interlock)
                     {
                         yaw=pitch=0;DrawView(.2f);yield return Shot("locks");lockShot=true;

@@ -44,6 +44,9 @@ namespace Brassfall
         static readonly int[] Rate = {5,10,8,11,4,15};
         static readonly double[] Strength = {1,.72,1.06,.94,2.2,1.36};
         public int Gun { get; private set; }
+        internal bool Classic;
+        bool trigger;
+        public bool Perfect { get; private set; }
         public int Reload { get; private set; }
         public int ReloadTime => (Perk(4)?15:30)+Gun%2*4;
         public int MaxGun { get { int i=0; while(i<5 && Level>=Issue[i+1])i++;return i; } }
@@ -155,6 +158,7 @@ namespace Brassfall
             MaxHp=Health(Level);
             Hp=MaxHp;
             if(Level==Issue[MaxGun]) Gun=MaxGun;
+            trigger=Perfect=false;
             Reload=0; Ammo=Capacity; cadence=30; angle=Level*67; shield=0;
             Event=-1; Forecast=480; cacheAge=-90;
             Locate();
@@ -246,8 +250,12 @@ namespace Brassfall
             int speed=Tempo+(Event==2?5:0)+(Fury>0?7:0);
             cadence=Math.Min(held?59:30,cadence+Math.Min(30,speed));
             if(Reload>0){cadence=30; if(--Reload==0) Ammo=Capacity;}
+            bool press=held && !trigger;
+            trigger=held;
             if(!held || Reload>0)return;
             if(cadence<30 || (Ammo==0 && !Unlimited))return;
+            // Accurate individual taps reward timing without bypassing cadence.
+            Perfect=!Classic && Gun==0 && press && cadence>=30;
             cadence-=30; Shots++;
             if(!Unlimited && --Ammo==0){Reload=ReloadTime; Signal(Cue.Dry,Center);}
             var pos=new Point(x,y);
@@ -261,6 +269,7 @@ namespace Brassfall
             }
             if(Fury<=0) Meter=Math.Min(100,Meter+(star?(Perk(1)?4:3):1));
             double amount=Power*(star?Focus:1)*(1+Math.Min(Streak,40)*(Perk(9)?.026:.013));
+            if(Perfect && star)amount*=1.48;
             if(Perk(0))amount*=1.25;
             if(Perk(12))amount*=1.33;
             if(Perk(6) && Hp<=MaxHp*.25)amount*=2;

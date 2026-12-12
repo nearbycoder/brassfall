@@ -9,6 +9,8 @@ namespace Brassfall
     {
         public readonly RangeRun Game = new RangeRun();
         readonly MemoryStream log = new MemoryStream();
+        // Records up to this boundary use the original auto-fire rules.
+        int legacyWords;
         uint last;
         int run;
         const uint Menu = 1u << 24;
@@ -39,22 +41,27 @@ namespace Brassfall
         {
             Flush();
             byte[] bytes=new byte[log.Length+36];
-            bytes[32]=1;
+            bytes[32]=2;
+            for(int i=0;i<3;i++)bytes[33+i]=(byte)(legacyWords>>(8*i));
             log.Position=0;log.Read(bytes,36,(int)log.Length);
             using(var sha=SHA256.Create())sha.ComputeHash(bytes,32,bytes.Length-32).CopyTo(bytes,0);
             return bytes;
         }
         public static Record Read(byte[] bytes)
         {
-            if(bytes==null || bytes.Length<36 || bytes.Length%4!=0 || bytes.Length>32000036 || bytes[32]!=1)return null;
+            if(bytes==null || bytes.Length<36 || bytes.Length%4!=0 || bytes.Length>32000036 || (bytes[32]!=1 && bytes[32]!=2))return null;
             using(var sha=SHA256.Create())
             {
                 var hash=sha.ComputeHash(bytes,32,bytes.Length-32);
                 for(int i=0;i<32;i++)if(hash[i]!=bytes[i])return null;
             }
             var r=new Record();
+            int words=(bytes.Length-36)/4;
+            r.legacyWords=bytes[32]==1 ? words : bytes[33]+256*bytes[34]+65536*bytes[35];
+            if(r.legacyWords>words)return null;
             for(int p=36;p<bytes.Length;p+=4)
             {
+                r.Game.Classic=(p-36)/4<r.legacyWords;
                 uint v=BitConverter.ToUInt32(bytes,p);
                 int count=(int)(v>>25)+1;
                 if((v&Menu)!=0)
@@ -67,6 +74,8 @@ namespace Brassfall
                     for(int i=0;i<count;i++)r.Tick((int)(v&2047)-1024,(int)((v>>11)&2047)-1024,(v&(1<<22))!=0,(v&(1<<23))!=0);
                 }
             }
+            r.Flush();
+            r.Game.Classic=false;
             return r;
         }
     }

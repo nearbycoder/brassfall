@@ -9,6 +9,22 @@ class Check
         var fast=new Record();
         for(int i=0;i<90;i++)fast.Tick(0,0,i%2==0,false);
         Require(fast.Game.Shots<=16,"tapping bypassed the cooldown");
+        var taps=new Record();
+        var hold=new Record();
+        for(int i=0;i<22;i++)
+        {
+            var p=taps.Game.Mark;
+            taps.Tick(p.X,p.Y,i%6==0,false);
+            hold.Tick(p.X,p.Y,true,false);
+        }
+        Require(taps.Game.Hp<hold.Game.Hp && taps.Game.Shots==hold.Game.Shots,"tap reward");
+        var old=hold.Save();old[32]=1;
+        using(var sha=SHA256.Create())sha.ComputeHash(old,32,old.Length-32).CopyTo(old,0);
+        var migrated=Record.Read(old);
+        Require(migrated!=null && migrated.Game.Hp==hold.Game.Hp+6,"original damage");
+        migrated.Tick(0,0,false,false);
+        migrated.Tick(migrated.Game.Mark.X,migrated.Game.Mark.Y,true,false);
+        Require(Record.Read(migrated.Save()).Game.Hp==migrated.Game.Hp,"mixed replay");
         var forged=new byte[40];
         forged[32]=1;forged[36]=8;forged[39]=1;
         using(var sha=SHA256.Create())sha.ComputeHash(forged,32,8).CopyTo(forged,0);
