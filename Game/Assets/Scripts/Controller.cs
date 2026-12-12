@@ -20,7 +20,27 @@ namespace Brassfall
         float padSpeed,padDead,padZoom,nextRepeat;
         int padPressed,menuRow,repeatAxis,adjust,openingAxis;
         bool Down(KeyPad key)=>(padPressed & (1<<(int)key))!=0;
-        bool Focused(int row)=>usingPad && menuRow==row;
+        bool keyboardMenu;
+        bool MenuFocus=>usingPad || keyboardMenu;
+        bool Focused(int row)=>MenuFocus && menuRow==row;
+        int KeyAxis()
+        {
+            var keys=Keyboard.current;
+            if(keys==null)return 0;
+            return keys.upArrowKey.isPressed?-1:keys.downArrowKey.isPressed?1:
+                keys.leftArrowKey.isPressed?-2:keys.rightArrowKey.isPressed?2:0;
+        }
+        void ReadMenuKeys()
+        {
+            if(usingPad || (page==Page.Play && Live) || Touches.activeTouches.Count>0){
+                keyboardMenu=false;return;
+            }
+            if(Mouse.current!=null && (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.delta.ReadValue().sqrMagnitude>4))
+                keyboardMenu=false;
+            if(KeyAxis()!=0 || Pressed(Key.Enter) || Pressed(Key.NumpadEnter) ||
+                (page==Page.Settings && (Pressed(Key.PageUp) || Pressed(Key.PageDown))) ||
+                (page==Page.Workshop && Pressed(Key.X)))keyboardMenu=true;
+        }
         Vector2 Stick(Vector2 raw)
         {
             float length=raw.magnitude;
@@ -102,12 +122,13 @@ namespace Brassfall
         void ResetFocus()
         {
             // Holding Up to enter the workshop must not move selection on the next frame.
-            openingAxis=usingPad?Direction():0;
+            openingAxis=MenuFocus?Direction():0;
             repeatAxis=adjust=0;
             menuRow=page==Page.Play && G.State==Phase.Clear?1:0;
         }
         int Direction()
         {
+            if(keyboardMenu)return KeyAxis();
             int axis=pad.Held(KeyPad.Up)?-1:pad.Held(KeyPad.Down)?1:pad.Held(KeyPad.Left)?-2:pad.Held(KeyPad.Right)?2:0;
             if(axis==0){
                 Vector2 d=pad.move;
@@ -132,10 +153,12 @@ namespace Brassfall
         {
             int step=Navigate();
             int dir=System.Math.Sign(step);
-            bool accept=Down(KeyPad.South);
+            bool accept=keyboardMenu?Pressed(Key.Enter)||Pressed(Key.NumpadEnter):Down(KeyPad.South);
+            bool alternate=keyboardMenu?page==Page.Workshop && Pressed(Key.X):Down(KeyPad.West);
             int shoulder=Down(KeyPad.RB)?1:Down(KeyPad.LB)?-1:0;
-            if(page==Page.Locker)rollView+=pad.look.x*Time.unscaledDeltaTime*150;
-            if(dir==0 && !accept && shoulder==0 && !Down(KeyPad.West))return;
+            if(keyboardMenu && page==Page.Settings)shoulder=Pressed(Key.PageDown)?1:Pressed(Key.PageUp)?-1:0;
+            if(usingPad && page==Page.Locker)rollView+=pad.look.x*Time.unscaledDeltaTime*150;
+            if(dir==0 && !accept && shoulder==0 && !alternate)return;
             Sample("Click",.43f,true);
             switch(page)
             {
@@ -164,7 +187,7 @@ namespace Brassfall
                     break;
                 case Page.Workshop:
                     if(dir!=0){selectedPart=Wrap(selectedPart+dir,8);purchaseGlow=0;paperTime=Time.unscaledTime;}
-                    if(Down(KeyPad.West))PinPart(selectedPart);
+                    if(alternate)PinPart(selectedPart);
                     else if(accept)InstallPart(selectedPart);
                     break;
                 case Page.Locker:
@@ -173,7 +196,7 @@ namespace Brassfall
                     break;
                 case Page.Settings:
                     if(shoulder!=0){tab=Wrap(tab+shoulder,tabs.Length);menuRow=0;adjust=0;break;}
-                    if(Down(KeyPad.West)){ResetTab();break;}
+                    if(alternate){ResetTab();break;}
                     if(Mathf.Abs(step)==1){
                         do menuRow=Wrap(menuRow+dir,7);while(!HasSetting(menuRow));
                     }
@@ -193,6 +216,12 @@ namespace Brassfall
         void PadGuide()
         {
             if(page==Page.Title || page==Page.Pause)return;
+            if(keyboardMenu){
+                string actions=page==Page.Workshop?"ENTER    INSTALL        X    PIN":page==Page.Settings?"PGUP / PGDN    TAB        LEFT / RIGHT    EDIT":
+                    page==Page.Locker?"ENTER    EQUIP":"ENTER    SELECT";
+                Shadow(mid,678,"ARROWS    MOVE        "+actions+(page==Page.Play?"":"        ESC    BACK"),16,SignalGreen);
+                return;
+            }
             string help=page==Page.Workshop?"A    FIT        X    PIN        B    BACK":
                 page==Page.Locker?"A    EQUIP        R STICK    TURN        B    BACK":
                 page==Page.Settings?"LB   RB    TAB       LEFT   RIGHT    EDIT       X    RESET TAB       B    SAVE & BACK":

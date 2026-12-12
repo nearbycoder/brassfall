@@ -118,6 +118,7 @@ namespace Brassfall
             if(next==Page.Workshop || next==Page.Locker)SaveRun();
             opened=Time.unscaledTime;
             page=next;
+            if(page==Page.Play && Live)keyboardMenu=false;
             ResetFocus();
             CapturePointer();
             ClearHands();
@@ -161,7 +162,7 @@ namespace Brassfall
             if(Touches.activeTouches.Count>0 && !touchSeen){
                 touchSeen=true;Cursor.lockState=CursorLockMode.None;
             }
-            ReadPad();
+            ReadPad();ReadMenuKeys();
             bool esc=Pressed(Key.Escape) || Down(KeyPad.East) || Down(KeyPad.Menu);
 #if UNITY_WEBGL && !UNITY_EDITOR
             if(page==Page.Play && Live && freeLook)
@@ -175,7 +176,7 @@ namespace Brassfall
             bool locker=Pressed(Key.Q) || Down(KeyPad.North);
             shop|=Down(KeyPad.View) || (page==Page.Play && Live && Down(KeyPad.Up));
             bool enter=Pressed(Key.Enter);
-            if(usingPad && !(page==Page.Play && Live) && !esc && !shop && !locker)
+            if(MenuFocus && !(page==Page.Play && Live) && !esc && !shop && !locker)
             {
                 PadMenu();
                 DrawView(Mathf.Min(.067f,Time.unscaledDeltaTime));

@@ -551,7 +551,7 @@ namespace Brassfall
                 else Shatter(p,c==Cue.Clear?130:50,true);
                 if(c==Cue.Clear)
                 {
-                    intro=1.12f;bursts=0;debrisClock=0;FloorBlast();
+                    intro=1.12f;bursts=0;debrisClock=0;ResetFocus();FloorBlast();
                     if(motion)for(int i=0;i<wreck.Length;i++){
                         var f=wreck[i];
                         f.item.SetPositionAndRotation(tiles[i+25*hitSide].position,tiles[i+25*hitSide].rotation);

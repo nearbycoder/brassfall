@@ -114,7 +114,7 @@ namespace Brassfall
             if(enabled && pressed)Sample("Click",.52f,true);
             return enabled && pressed;
         }
-        bool Hot(Rect area)=>!usingPad && Cursor.visible && area.Contains(UnityEngine.Event.current.mousePosition);
+        bool Hot(Rect area)=>!MenuFocus && Cursor.visible && area.Contains(UnityEngine.Event.current.mousePosition);
         bool Button(float x,float y,float width,float height,string text,bool primary=false,int fs=21,bool enabled=true)
         {
             var rect=new Rect(x,y,width,height);
@@ -168,13 +168,13 @@ namespace Brassfall
                 case Page.Reset:
                     Panel(560,290);Center(mid,253,530,54,"RESET CAMPAIGN?",43,Paper,titleFont);
                     Center(mid,320,524,42,"This replaces your current save and all unlocks.",19,Pale,body);
-                    if(usingPad)FocusFrame(new Rect(mid+(menuRow==0?-245:15),401,230,59));
+                    if(MenuFocus)FocusFrame(new Rect(mid+(menuRow==0?-245:15),401,230,59));
                     if(Button(mid-245,401,230,59,"CANCEL"))Show(back);
                     if(Button(mid+15,401,230,59,"START OVER",true))
                     ResetCampaign();
                     break;
             }
-            if(usingPad && !(page==Page.Play && (Live || intro>0)))PadGuide();
+            if(MenuFocus && !(page==Page.Play && (Live || intro>0)))PadGuide();
             if(saveError)Center(mid,674,750,39,"SAVE ERROR   /   CHECK STORAGE",19,Coral);
             GUI.matrix=Matrix4x4.identity;
         }
@@ -230,7 +230,7 @@ namespace Brassfall
             if(MenuItem(x+5,457,"FIELD MANUAL",2,Mark.Manual)){back=Page.Title;Show(Page.Guide);}
             if(MenuItem(x+5,509,"SETTINGS",3,Mark.Settings)){back=Page.Title;Show(Page.Settings);}
             if(hasSave && MenuItem(x+5,561,"NEW CAMPAIGN",4,Mark.New)){back=page;Show(Page.Reset);}
-            Txt(x+10,659,580,36,usingPad?"A    SELECT      /      LEFT STICK    MOVE":"V 1.6.0      /      NEARBYCODER",15,Pale);
+            Txt(x+10,659,580,36,usingPad?"A    SELECT      /      LEFT STICK    MOVE":keyboardMenu?"ARROWS    MOVE      /      ENTER    SELECT":"V 1.6.0      /      NEARBYCODER",15,Pale);
             if(hasSave){
                 float right=w-inset-341;
                 SideFade(right-85,542,470,178,true);
@@ -548,7 +548,7 @@ namespace Brassfall
                 bool open=G.Level>=Unlock[j],buy=G.CanBuy(j);
                 ListHighlight(rect,picked);
                 Box(x,y+52,379,1,Metal);
-                if(usingPad && picked)FocusFrame(rect);
+                if(MenuFocus && picked)FocusFrame(rect);
                 Color fg=picked?Brass:open?Paper:Pale;
                 Print(diagrams[j],x+1,y+5,40,40,picked?Brass:open?Ivory:Rule);
                 Txt(x+49,y+1,131,48,Parts[j].ToUpper(),20,fg);
@@ -678,7 +678,7 @@ namespace Brassfall
                 Txt(x+48,y+35,188,26,i==G.Gun?"EQUIPPED":locked?"CORE "+Issue[i]:"AVAILABLE",15,locked?Pale:Teal);
                 if(selected)Icon(Mark.Next,x+221,y+20,24,Brass);
                 Box(x,y+68,247,1,Metal);
-                if(usingPad && selected)FocusFrame(row);
+                if(MenuFocus && selected)FocusFrame(row);
             }
             int j=previewGun;
             Rect view=new Rect(r,175,502,251);
@@ -781,7 +781,7 @@ namespace Brassfall
                 if(Button(mid-157,504,314,66,"MAIN MENU",true))Show(Page.Title);
             }
             else{
-                if(usingPad)FocusFrame(menuRow==0?new Rect(x,504,285,66):new Rect(mid-35,504,392,66));
+                if(MenuFocus)FocusFrame(menuRow==0?new Rect(x,504,285,66):new Rect(mid-35,504,392,66));
                 if(Button(x,504,285,66,"WORKSHOP"))Show(Page.Workshop);
                 if(Button(mid-35,504,392,66,G.Level==30?"FINISH":G.Boss?"CHOOSE PERK":"NEXT CORE",true))Advance(0);
             }
@@ -866,7 +866,7 @@ namespace Brassfall
             Icon(Mark.Wallet,x+217,273,25,Brass);
             Txt(x+250,266,160,40,"$"+Fmt(G.Cash),20,Ivory);
             WorkOrders(Mathf.Min(w-inset-405,mid+89));
-            if(usingPad)Txt(x+8,600,360,34,"A    SELECT      /      B    RESUME",16,SignalGreen);
+            if(MenuFocus)Txt(x+8,600,360,34,usingPad?"A    SELECT      /      B    RESUME":"ENTER    SELECT      /      ESC    RESUME",16,SignalGreen);
             if(MenuItem(x,344,"RESUME",1,Mark.Play,true))Show(Page.Play);
             if(MenuItem(x,416,"SETTINGS",2,Mark.Settings)){back=Page.Pause;Show(Page.Settings);}
             if(MenuItem(x,468,"FIELD MANUAL",3,Mark.Manual)){back=Page.Pause;Show(Page.Guide);}
