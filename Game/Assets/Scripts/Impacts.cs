@@ -9,6 +9,7 @@ namespace Brassfall
         struct Hit
         {
             public V origin;
+            public bool marked;
             public string text;
             public Color tint;
             public float age,life;
@@ -26,12 +27,12 @@ namespace Brassfall
                 ref Hit last=ref hits[(ticker-1)%hits.Length];
                 if(last.life>0 && last.damage>0 && G.Ticks-last.tick<6 && last.side==hitSide){
                     last.damage+=damage;last.count++;last.text=Amount(last.damage);
-                    last.tint=tint;last.size=Math.Max(size,last.size);
+                    last.marked|=critical;last.tint=last.marked?Gold:tint;last.size=Math.Max(size,last.size);
                     return;
                 }
             }
             hits[ticker++%hits.Length]=new Hit{
-                origin=lens.WorldToViewportPoint(at),text=text,tint=tint,size=size,damage=damage,count=1,life=.75f,side=hitSide,tick=G.Ticks
+                origin=lens.WorldToViewportPoint(at),marked=damage>0 && critical,text=text,tint=tint,size=size,damage=damage,count=1,life=.75f,side=hitSide,tick=G.Ticks
             };
         }
         void AgeHits(float delta)
@@ -48,7 +49,18 @@ namespace Brassfall
             var tint=h.tint;tint.a=Mathf.Clamp01((1-u)*3);
             var old=GUI.matrix;
             GUI.matrix*=Matrix4x4.TRS(new V(x,y),Quaternion.Euler(0,0,motion?sign*9*(1-u):0),V.one*size);
-            Shadow(0,-h.size*.5f,h.text,h.size,tint,ital);
+            int pixels=h.damage>0?(h.marked?43:31):h.size;
+            Color ink=new Color(.074f,.036f,.022f,tint.a);
+            Color fire=new Color(.88f,.21f,.025f,tint.a);
+            float height=pixels*1.5f;
+            void Label(float dx,float dy,Color color)=>Center(dx,dy-height*.5f,275,height,h.text,pixels,color,titleFont);
+            Label(-2,-2,ink);Label(2,-2,ink);Label(-2,3,ink);Label(2,3,ink);
+            if(h.marked){
+                Label(0,4,fire);tint=new Color(1,.81f,.25f,tint.a);
+                Center(0,-height*.5f-15,142,24,"CRIT",17,ink,ital);
+                Center(0,-height*.5f-17,142,24,"CRIT",17,tint,ital);
+            }
+            Label(0,0,tint);
             GUI.matrix=old;
         }
         void DrawHits()
