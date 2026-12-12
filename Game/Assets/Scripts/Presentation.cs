@@ -548,7 +548,7 @@ namespace Brassfall
                 Shatter(p,c==Cue.Cache?18:critical?8:3,false);
                 if(c==Cue.Cache)Pop(p,"+$"+Fmt(amount),Mint,26);
                 else if(amount>0)Pop(p,Amount(amount),critical?Gold:Color.white,critical?29:20,amount);
-                else if(amount==0 && G.Hits%5==0)Pop(p,"HIT MARK",Gold,20);
+                else if(amount==0 && G.Hits%5==0)Pop(p,"ARMORED",Gold,20);
             }
             if(c==Cue.Fault){
                 shake=.8f;

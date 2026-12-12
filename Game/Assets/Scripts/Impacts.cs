@@ -54,7 +54,9 @@ namespace Brassfall
                 }
             }
             hits[ticker++%hits.Length]=new Hit{
-                origin=lens.WorldToViewportPoint(at),marked=damage>0 && critical,special=special,text=text,tint=tint,size=size,damage=damage,gun=G.Gun,tag=damage>0?HitTag(critical,1):null,count=1,life=burst?.625f:.82f,side=hitSide,tick=G.Ticks
+                origin=lens.WorldToViewportPoint(at),marked=damage>0 && critical,special=special,
+                text=text,tint=tint,size=size,damage=damage,gun=G.Gun,tag=damage>0?HitTag(critical,1):null,
+                count=1,life=burst?.625f:.82f,side=hitSide,tick=G.Ticks
             };
         }
         void FinishHit(bool clear)
@@ -111,6 +113,11 @@ namespace Brassfall
                 tint=h.special?new Color(1,.96f,.8f,tint.a):new Color(1,.81f,.25f,tint.a);
             }
             if(hitTags && h.tag!=null){
+                if(h.special){
+                    var back=ink;back.a*=.91f;
+                    Print(ribbon,-69,-height*.5f-16,140,25,back);
+                    Box(-67,-height*.5f-12,4,16,fire);
+                }
                 Center(0,-height*.5f-15,174,24,h.tag,18,ink,ital);
                 Center(0,-height*.5f-17,174,24,h.tag,18,tint,ital);
             }
@@ -118,7 +125,7 @@ namespace Brassfall
             GUI.matrix=old;
         }
         // Place the newest hits first. Keep the crosshair and the top and bottom HUD clear.
-        readonly Rect[] occupied=new Rect[6];
+        readonly Rect[] occupied=new Rect[4];
         int occupiedCount;
         bool Place(ref float x,ref float y,Hit hit,int sign)
         {
@@ -127,10 +134,13 @@ namespace Brassfall
             radius*=scale;
             float half=(hitTags && hit.tag!=null?48:32)*scale;
             float cx=Direct?pointer.x/pixelScale:mid,cy=Direct?720-pointer.y/pixelScale:360;
+            bool rightEdge=cx>w-inset-2*radius-40;
+            if(rightEdge || cx<inset+2*radius+40)sign=rightEdge?-1:1;
             for(int pass=0;pass<8;pass++){
                 float tx=Mathf.Clamp(x+sign*(pass/3)*(radius*2+9),inset+radius,w-inset-radius);
-                float ty=Mathf.Clamp(y-(pass%3)*97,147+half,mobile?400:528);
-                if(Mathf.Abs(ty-cy)<half+33 && Mathf.Abs(tx-cx)<radius+34)
+                float ty=Mathf.Clamp(y-(pass%3)*97,178+half,mobile?400:528);
+                if(pass==7){tx=Mathf.Clamp(cx-sign*(radius+48),inset+radius,w-inset-radius);ty=285;}
+                if(Mathf.Abs(tx-cx)<radius+34 && !hit.finish)
                     tx=Mathf.Clamp(cx+sign*(radius+34),inset+radius,w-inset-radius);
                 var area=new Rect(tx-radius,ty-half,2*radius,2*half);
                 bool clear=hit.finish || !area.Overlaps(new Rect(cx-30,cy-30,60,60));
@@ -143,15 +153,16 @@ namespace Brassfall
         {
             if(!showNumbers || Event.current.type!=EventType.Repaint)return;
             occupiedCount=0;
-            for(int age=0;age<Math.Min(ticker,hits.Length) && occupiedCount<occupied.Length;age++)
+            int max=hitStyle==2?2:mobile?3:4;
+            for(int age=0;age<Math.Min(ticker,hits.Length) && occupiedCount<max;age++)
             {
                 int j=(ticker-1-age)%hits.Length;
                 var h=hits[j];if(h.life<=0)continue;
-                if(h.origin.z<=0)continue;
+                if(h.origin.z<=0 && !h.finish)continue;
                 float u=h.age/h.life;
                 int sign=j%2==0?-1:1;
                 // Inherit the impact's screen position once. A quick turn cannot drag old hits across the sight.
-                float x=h.origin.x*w+sign*(motion && hitStyle!=1?92+90*u:120);
+                float x=h.origin.x*w+sign*(motion && hitStyle!=1?107+70*u:120);
                 float y=(1-h.origin.y)*720-(motion && hitStyle!=1?53+u*(217-146*u):99);
                 if(h.finish && G.State==Phase.Clear){x=mid;y=407-(motion?u*36:0);}
                 if(Place(ref x,ref y,h,sign))DrawHit(h,x,y,u,sign);
