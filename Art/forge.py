@@ -166,6 +166,22 @@ def shell(k):
   for j in range(3):
    piece((0,.084,.285+j*.056),(.11,.017,.039),dark,.004)
    piece((0,.094,.285+j*.056),(.06,.004,.012),accent)
+ # Salvage yard identity plates, stamped bars and nicked orange enamel.
+ badge=['e69c42','56a9a4','cdbc96','ce572c','76a9c0','c83218'][k]
+ for sign in (-1,1):
+  x=sign*(w*.5+.011)
+  piece((x,-.022,.128),(.012,.069,.106),'242321',.003)
+  for j in range(k+1):
+   piece((x+sign*.008,-.017,.09+j*.014),(.005,.039,.008),badge,.001,(16,0,0))
+  for i in range(2):
+   piece((x,.004,length*(.47+i*.13)),(.013,.067,.022),badge,.002,(-17,0,0))
+  for j in range(3):
+   piece((sign*(w*.5+.003),.051,.049+j*.024),(.011,.013,.021),steel,.002,(-5,j*3,0))
+  for j in range(5):
+   piece((sign*(w*.5+.002),-.043,-.028+j*.011),(.009,.087,.0045),'423f35',.001,(-9,0,0))
+ if k in (1,3,5):
+  for j in range(3):
+   piece((0,.082,.178+.026*j),(w*1.09,.026,.014),[black,badge,metal][j],.003,(0,0,0))
  export('gun'+str(k))
 for k in range(6):shell(k)
 # Sleeves, cuffs, gloves and knuckle pads
@@ -195,6 +211,11 @@ for i in [-1,1]:
   tube(-.183,i*.402,.057,.009,'212421',j*.402,10,.001)
   tube(-.19,i*.402,.031,.009,'7e8077',j*.402,6,.001)
 for i in [-1,1]:piece((i*.32,.005,-.181),(.007,.067,.002),'343932')
+for sign in [-1,1]:
+ for j in range(4):
+  piece((sign*(.36-.024*j),-.31,-.182),(.01,.063,.003),ink,.001,(0,0,-26))
+ for j in range(6):
+  piece(((j-2.5)*.11,sign*.464,-.178),(.077,.021,.012),'40382d',.002)
 export('tile')
 # Reinforced corners with a pair of warning lamps.
 for s in range(2):
@@ -208,13 +229,19 @@ for x,y in [(.068,.068),(.436,.073),(.073,.436)]:
 piece((.239,.074,-.143),(.222,.064,.02),black,.003)
 for i in range(3):piece((.174+i*.064,.074,-.157),(.055,.026,.01),fire)
 export('brace')
-# Recessed illuminated tracking ring.
-for i,(d,c) in enumerate([(1.98,ink),(1.87,'ddd4b5'),(1.73,'6c1c0c'),(1.63,'fe4714'),(1.24,'2d1d19'),(.98,'f63e0c'),(.71,'ff9919'),(.31,'fffbcf')]):
- tube(-.009*i,0,d,.016,c,0,48,.002)
-for j in range(12):
- a=j*pi/6;piece((.72*sin(a),.72*cos(a),-.055),(.028,.17,.017),black,0,(0,0,math.degrees(a)))
-for j in range(4):
- a=j*pi*.5;piece((.94*sin(a),.94*cos(a),-.05),(.078,.30,.026),ivory,.007,(0,0,math.degrees(a)))
+# Segmented kiln iris with a ceramic center, shrouded lamps and lobed outer rim.
+for i,(d,c) in enumerate([(2.01,black),(1.94,'82755d'),(1.86,'191715'),(1.47,'471c11'),(1.32,'ff460b'),(1.12,'ff8c15'),(.93,'251c13'),(.72,'ff4810'),(.39,'fff3bc')]):
+ tube(-.014*i,0,d,.024,c,0,48,.002)
+for j in range(16):
+ a=j*pi/8
+ def lug(radius,z,dx,dy,dz,color):
+  piece((radius*sin(a),radius*cos(a),z),(dx,dy,dz),color,.004,(0,0,math.degrees(a)))
+ lug(.846,-.054,.26,.221,.057,'534939' if j%2 else '352f29')
+ lug(.799,-.088,.22,.07,.022,'ff6520' if j%4 else 'ffeac4')
+ if j%4==0:
+  lug(.97,-.084,.108,.289,.054,black)
+  lug(.974,-.122,.055,.24,.020,ivory)
+ if j%2:tube(-.09,.89*cos(a),.055,.02,metal,.89*sin(a),8,.001)
 export('mark')
 piece((0,0,0),(1.29,.805,.83),'705134',.07)
 for i in [-1,1]:
