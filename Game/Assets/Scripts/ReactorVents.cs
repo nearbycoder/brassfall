@@ -49,6 +49,13 @@ namespace Brassfall
                         Jet(point,right*Mathf.Cos(a)+V.up*Mathf.Sin(a),16,12,HitInk);
                     }
                     break;
+                case 1:
+                    Jet(point,(G.VolleyLeft>0?-right:right)+V.up*.62f,17,9,HotSpark);
+                    break;
+                case 2:
+                    float angle=G.VolleyLeft*2.0944f+1.57f;
+                    Jet(point,right*Mathf.Cos(angle)+V.up*Mathf.Sin(angle),G.VolleyLeft==0?28:11,11,HitInk);
+                    break;
             }
         }
         void BurnCut(V point)
