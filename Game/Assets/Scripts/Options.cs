@@ -318,7 +318,7 @@ namespace Brassfall
                 for(int i=0;i<4;i++){
                     var at=new Vector2(left+161+i*19,228);
                     if(i==sightTint)Pad(at,9,Paper);
-                    Pad(at,7,Ink);Pad(at,5,i==0?Paper:i==1?Gold:i==2?Teal:Art.Hex("72cdef"));
+                    Pad(at,7,Ink);Pad(at,5,i==0?Paper:i==1?Gold:i==2?Teal:Art.Hex("87d7ff"));
                 }
                 if(FocusHud)Txt(left,584,270,48,"Fewer labels during combat",16,Teal,body);
             }

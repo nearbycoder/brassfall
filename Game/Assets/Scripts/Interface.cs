@@ -462,6 +462,13 @@ namespace Brassfall
         }
         int selectedPart;
         float purchaseGlow;
+        int lastFitted=-1;
+        string NextStock(int part)
+        {
+            for(int next=G.Level+1;next<=Last;next++)
+                if(LimitAt(part,next)>G.Rank[part])return "NEXT RANK AT CORE "+next;
+            return "FULLY FITTED";
+        }
         static readonly string[] metrics={"BASE POWER","TEMPO","MAGAZINE","MARK MULTIPLIER","PAYOUT","DRONE HITS","MARK RADIUS","OVERDRIVE"};
         string Stat(int part,int add)
         {
@@ -508,7 +515,7 @@ namespace Brassfall
             string before=Stat(i,0);
             if(!record.Command(i))return false;
             Announce(Parts[i].ToUpper()+"   MK "+G.Rank[i].ToString("00")+"     /     "+before+"  >  "+Stat(i,0),Gold);
-            purchaseGlow=Time.unscaledTime+.83f;SaveRun();
+            lastFitted=i;purchaseGlow=Time.unscaledTime+.83f;SaveRun();
             return true;
         }
         void PinPart(int i)
@@ -522,7 +529,9 @@ namespace Brassfall
             float x=mid-410,r=mid+18;
             SectionTitle(Mark.Tool,x,"WORKSHOP");
             Right(mid+409,69,375,49,"$"+Fmt(G.Cash),34,Brass,titleFont);
-            Txt(x+4,126,170,22,"ALL WEAPONS",15,Pale);
+            int readyCount=0;
+            for(int n=0;n<Parts.Length;n++)if(G.CanBuy(n))readyCount++;
+            Txt(x+4,126,170,22,readyCount>0?readyCount+" READY TO FIT":"ALL WEAPONS",15,readyCount>0?Teal:Pale);
             Center(x+211,126,76,22,"RANK",15,Pale);
             Right(x+377,126,118,22,"COST",15,Pale);
             for(int j=0;j<8;j++)
@@ -543,7 +552,11 @@ namespace Brassfall
                     int steps=Math.Min(G.Limit(j),12);
                     float interval=74f/steps;
                     for(int k=0;k<steps;k++)
-                        Box(x+174+interval*k,y+35,interval-2,4,k*G.Limit(j)<steps*G.Rank[j]?full?Teal:Brass:Rule);
+                    {
+                        float frac=Mathf.Clamp01((float)G.Rank[j]/G.Limit(j)*steps-k);
+                        Box(x+174+interval*k,y+35,interval-2,4,Rule);
+                        if(frac>0)Box(x+174+interval*k,y+35,(interval-2)*frac,4,full?Teal:Brass);
+                    }
                     if(j==G.Pinned)Icon(Mark.Pin,x+254,y+15,22,Teal);
                     if(full)Icon(Mark.Check,x+351,y+11,28,Teal);
                     else Right(x+375,y+3,101,43,"$"+Fmt(G.Cost(j)),19,buy?Teal:Pale);
@@ -560,6 +573,11 @@ namespace Brassfall
             float step=1-Settle(paperTime,5);
             GUI.matrix*=Matrix4x4.Translate(new V(50*step,12*step,0));
             Pivot(-.85f+step*4,new Vector2(r+190,373));
+            var flat=GUI.matrix;
+            Pivot(2.7f,new Vector2(r+197,383));
+            Print(chit,r+5,141,397,489,Carbon);
+            Print(chit,r+3,138,397,489,Art.Hex("8d7553"));
+            GUI.matrix=flat;
             Print(chit,r+4,136,397,489,Color.black);
             Print(chit,r,131,397,489,Ivory);
             Txt(r+25,145,230,27,"ORDER    /    BF–0"+(i+1),16,print);
@@ -568,8 +586,15 @@ namespace Brassfall
             Center(r+198,178,350,54,Parts[i].ToUpper(),38,print,titleFont);
             Plot(r+38,246,320,140,new Color(.14f,.12f,.08f,.12f),Rule);
             Print(diagrams[i],r+114,234,168,168,print);
-            bool fitted=purchaseGlow>Time.unscaledTime;
+            bool fitted=i==lastFitted && purchaseGlow>Time.unscaledTime;
+            if(i==G.Pinned)Icon(Mark.Pin,r+49,260,39,Art.Hex("176957"));
+            var stampPose=GUI.matrix;
+            if(fitted && motion){
+                float zoom=1+Mathf.Clamp01((purchaseGlow-Time.unscaledTime-.67f)*6)*.39f;
+                GUIUtility.ScaleAroundPivot(Vector2.one*zoom,new Vector2(r+322,283));
+            }
             Stamp(r+273,267,98,32,fitted?"FITTED":!available?"LOCKED":maxed?"MAX RANK":"MK   "+(G.Rank[i]+1).ToString("00"),fitted?Art.Hex("246353"):Art.Hex("ab3b1f"));
+            GUI.matrix=stampPose;
             Center(r+198,395,350,31,Descriptions[i],18,print,body);
             Box(r+28,433,342,1,print);
             Txt(r+28,438,139,49,metrics[i],16,print);
@@ -581,11 +606,12 @@ namespace Brassfall
             }
             if(available && !maxed){
                 float funding=Mathf.Clamp01((float)(G.Cash/G.Cost(i)));
-                Box(r+28,491,342,6,new Color(0,0,0,.19f));
-                if(funding>0)Box(r+28,491,342*funding,6,G.CanBuy(i)?Art.Hex("246353"):Art.Hex("b85522"));
+                Box(r+28,489,229,7,new Color(0,0,0,.21f));
+                if(funding>0)Box(r+28,489,229*funding,7,G.CanBuy(i)?Art.Hex("246353"):Art.Hex("b85522"));
+                Right(r+367,477,113,28,G.CanBuy(i)?"FUNDED":Mathf.FloorToInt(funding*100)+"% SAVED",16,print);
             }
             for(int j=0;j<24;j++)Box(r+17+15*j,510,8,1,print);
-            string caption=!available?"UNLOCKS AT CORE "+Unlock[i]:maxed?"FULLY FITTED":G.CanBuy(i)?"INSTALL    /    $"+Fmt(G.Cost(i)):"NEED $"+Fmt(G.Cost(i)-G.Cash)+" MORE";
+            string caption=!available?"UNLOCKS AT CORE "+Unlock[i]:maxed?NextStock(i):G.CanBuy(i)?"INSTALL    /    $"+Fmt(G.Cost(i)):"NEED $"+Fmt(G.Cost(i)-G.Cash)+" MORE";
             if(Button(r+26,533,346,63,caption,G.CanBuy(i),21,G.CanBuy(i)))InstallPart(i);
             GUI.matrix=parent;
             if(Button(x,605,127,46,"BACK",false,18))Show(Page.Play);
