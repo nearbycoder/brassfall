@@ -9,7 +9,7 @@ namespace Brassfall
         struct Hit
         {
             public V origin;
-            public bool marked;
+            public bool marked,special;
             public string text;
             public Color tint;
             public float age,life;
@@ -20,9 +20,12 @@ namespace Brassfall
         }
         readonly Hit[] hits=new Hit[16];
         int ticker;
+        int faultTick=-1,strikeTick=-1;
         static string Amount(double value)=>value>0 && value<1?"<1":Fmt(value);
         string HitTag(bool marked,int count)
         {
+            if(G.Ticks==strikeTick)return G.Ticks==faultTick?"STRIKE + FAULT":"AIRSTRIKE";
+            if(G.Ticks==faultTick)return "FAULT  +12";
             if(marked && G.Perfect)return "PERFECT";
             if(G.Gun==4 && G.LastCharge==120)return marked?"FULL CRIT":"CHARGED";
             if(G.Gun==3 && G.Fragments==5)return marked?"FAN CRIT":"FULL FAN";
@@ -32,13 +35,14 @@ namespace Brassfall
         void Pop(V at,string text,Color tint,int size,double damage=0)
         {
             if(!showNumbers)return;
+            bool special=damage>0 && (G.Ticks==faultTick || G.Ticks==strikeTick);
             bool volley=G.Gun==1 || G.Gun==2;
             bool burst=damage>0 && (volley || G.Tempo>=6 || G.Fury>0 || G.Event==2);
-            if(burst && ticker>0){
+            if(!special && burst && ticker>0){
                 ref Hit last=ref hits[(ticker-1)%hits.Length];
                 int interval=volley?10:G.Gun==5?9:7;
                 bool followUp=!volley || G.VolleyLeft<G.Gun;
-                if(last.life>0 && last.damage>0 && last.gun==G.Gun && last.side==hitSide &&
+                if(!last.special && last.life>0 && last.damage>0 && last.gun==G.Gun && last.side==hitSide &&
                     G.Ticks-last.tick<interval && followUp){
                     last.damage+=damage;last.count++;last.text=Amount(last.damage);
                     last.marked|=critical;last.tint=last.marked?Gold:tint;
@@ -47,7 +51,7 @@ namespace Brassfall
                 }
             }
             hits[ticker++%hits.Length]=new Hit{
-                origin=lens.WorldToViewportPoint(at),marked=damage>0 && critical,text=text,tint=tint,size=size,damage=damage,gun=G.Gun,tag=damage>0?HitTag(critical,1):null,count=1,life=burst?.625f:.82f,side=hitSide,tick=G.Ticks
+                origin=lens.WorldToViewportPoint(at),marked=damage>0 && critical,special=special,text=text,tint=tint,size=size,damage=damage,gun=G.Gun,tag=damage>0?HitTag(critical,1):null,count=1,life=burst?.625f:.82f,side=hitSide,tick=G.Ticks
             };
         }
         void AgeHits(float delta)
@@ -80,14 +84,15 @@ namespace Brassfall
             var old=GUI.matrix;
             GUI.matrix*=Matrix4x4.TRS(new V(x,y),Quaternion.Euler(0,0,motion?sign*9*(1-u):0),V.one*size);
             if(h.marked && motion && particleAmount>0 && u<.45f)Splinters(u/.45f,sign,h.text.Length);
-            int pixels=h.damage>0?(h.marked?43:31):h.size;
+            int pixels=h.damage>0?(h.special?48:h.marked?39:30):h.size;
             Color ink=new Color(.074f,.036f,.022f,tint.a);
             Color fire=new Color(.88f,.21f,.025f,tint.a);
             float height=pixels*1.5f;
             void Label(float dx,float dy,Color color)=>Center(dx,dy-height*.5f,275,height,h.text,pixels,color,titleFont);
             Label(-2,-2,ink);Label(2,-2,ink);Label(-2,3,ink);Label(2,3,ink);
             if(h.marked){
-                Label(0,4,fire);tint=new Color(1,.81f,.25f,tint.a);
+                Label(0,4,fire);
+                tint=h.special?new Color(1,.96f,.8f,tint.a):new Color(1,.81f,.25f,tint.a);
             }
             if(h.tag!=null){
                 Center(0,-height*.5f-15,174,24,h.tag,18,ink,ital);

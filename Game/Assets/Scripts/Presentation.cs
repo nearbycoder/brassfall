@@ -552,9 +552,9 @@ namespace Brassfall
             }
             if(c==Cue.Fault){
                 shake=.8f;
-                Shatter(p,28,true);Pop(p,"FAULT   +12 DRIVE",Paper,26);
+                Shatter(p,28,true);faultTick=G.Ticks;
             }
-            if(c==Cue.Strike){shake=1;Shatter(p,55,true);Pop(p,"AIRSTRIKE",Mint,31);}
+            if(c==Cue.Strike){shake=1;Shatter(p,55,true);strikeTick=G.Ticks;}
             if(c==Cue.Link || c==Cue.Open || c==Cue.Clear)
             {
                 shake=1;Shatter(p,c==Cue.Clear?130:c==Cue.Open?50:23,true);

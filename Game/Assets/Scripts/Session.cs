@@ -59,7 +59,7 @@ namespace Brassfall
         {
             record=r;G.OnCue=Effects;
             spawnLevel=0;dropTick=-1;kick=glint=aim=0;notice=null;
-            Array.Clear(hits,0,hits.Length);
+            Array.Clear(hits,0,hits.Length);ticker=0;strikeTick=faultTick=-1;
             foreach(var spot in impacts)spot.gameObject.SetActive(false);
             foreach(var f in particles){f.age=0;f.item.gameObject.SetActive(false);}
         }
