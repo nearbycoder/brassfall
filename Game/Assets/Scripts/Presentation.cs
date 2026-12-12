@@ -519,7 +519,7 @@ namespace Brassfall
             }
             if(c==Cue.Fault){
                 shake=.8f;
-                Shatter(p,28,true);faultTick=G.Ticks;
+                YardBurst(p,-inward);Shatter(p,28,true);faultTick=G.Ticks;
             }
             if(c==Cue.Strike){shake=1;Shatter(p,55,true);strikeTick=G.Ticks;}
             if(c==Cue.Link || c==Cue.Open || c==Cue.Clear)

@@ -23,6 +23,32 @@ namespace Brassfall
                     Emit(GrainKind.Smoke,start,up*.55f,scale*1.47f,2.36f,new Color(.16f,.13f,.12f,.77f));
             }
         }
+        static readonly Color[] residue={
+            new Color(.51f,.43f,.29f,.54f),new Color(.88f,.59f,.31f,.65f),
+            new Color(.79f,.9f,1,.72f),new Color(.42f,.53f,.69f,.59f),
+            new Color(.29f,.18f,.14f,.77f),new Color(.56f,.65f,.58f,.57f)
+        };
+        void YardBurst(V point,V normal)
+        {
+            if(!motion || particleAmount<=0)return;
+            int yard=G.Zone;
+            float scale=ThrowScale;
+            int count=Mathf.RoundToInt(particleAmount*55);
+            for(int i=0;i<count;i++){
+                V dir=V.Cross(normal,V.up)*Pick(-1,1)+normal*Pick(.11f,.77f)+V.up*Pick(-.86f,1.05f);
+                V at=point+dir*scale*Pick(.2f,.91f);
+                V velocity=dir*Pick(2.2f,6.8f)*scale;
+                // Ash, dust, ice, blue arcs, fire and pale signal fragments.
+                switch(yard){
+                    case 0:Emit(GrainKind.Chip,at,velocity,scale*.031f,1.1f,residue[0]);break;
+                    case 1:if(i%4==0)Emit(GrainKind.Smoke,at,velocity*.56f,scale*1.23f,.92f,residue[1]);break;
+                    case 2:Emit(GrainKind.Chip,at,velocity,scale*Pick(.034f,.1f),.84f,residue[2]);break;
+                    case 3:Emit(GrainKind.Spark,at,velocity*2,scale*.066f,.43f,new Color(.24f,.7f,1));break;
+                    case 4:Emit(GrainKind.Ember,at,velocity+V.up*4,scale*.16f,.95f,new Color(1,.24f,.02f));break;
+                    default:Emit(GrainKind.Spark,at,velocity+V.up*scale*4,scale*.076f,.62f,new Color(.47f,1,.82f));break;
+                }
+            }
+        }
         void ReleaseSteam()
         {
             if(!motion || particleAmount<=0)return;
@@ -52,7 +78,7 @@ namespace Brassfall
                 V dir=new V(Mathf.Cos(a),0,Mathf.Sin(a));
                 V p=new V(anchor.x,.17f,anchor.z)+dir*(edge*.5f);
                 V speed=dir*Pick(3,7)*ThrowScale+V.up*Pick(.27f,.92f);
-                if(i%3==0)Emit(GrainKind.Smoke,p,speed*.82f,ThrowScale*Pick(.88f,1.72f),Pick(.8f,1.43f),new Color(.51f,.44f,.35f,.7f));
+                if(i%3==0)Emit(GrainKind.Smoke,p,speed*.82f,ThrowScale*Pick(.88f,1.72f),Pick(.8f,1.43f),residue[G.Zone]);
                 Emit(GrainKind.Spark,p,speed*1.76f,.044f*ThrowScale,Pick(.28f,.67f),HotSpark);
             }
         }
