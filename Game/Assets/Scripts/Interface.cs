@@ -184,6 +184,16 @@ namespace Brassfall
                 for(int j=G.Links;j<G.LinkCount;j++)
                 {
                     V v=Ui(locks[j].position);
+                    if(j==G.Links && v.z>0)
+                    {
+                        var before=GUI.matrix;
+                        for(int k=0;k<24;k++)
+                        {
+                            Box(v.x-2,v.y-51,4,8,k*G.LockTime<G.Hold*24?Gold:Ink);
+                            GUIUtility.RotateAroundPivot(15,new Vector2(v.x,v.y));
+                        }
+                        GUI.matrix=before;
+                    }
                     if(v.z>0)Shadow(v.x,v.y-17,(j+1).ToString(),25,j==G.Links?Gold:Paper);
                 }
             }

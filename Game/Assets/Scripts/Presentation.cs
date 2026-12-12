@@ -31,6 +31,7 @@ namespace Brassfall
         readonly float[] pathAge=new float[10];
         int pathCursor;
         readonly Transform[] line=new Transform[13];
+        readonly Transform[] conduit=new Transform[5];
         Transform fins,deck,core,arm,weapon,mark,other,cache,flash,droneRay;
         Transform[] tiles=new Transform[25], locks=new Transform[6];
         V[] origins=new V[25];
@@ -133,6 +134,8 @@ namespace Brassfall
             }
             for(int i=0;i<line.Length;i++)
                 line[i]=Art.Block(null,V.zero,V.one,"ffac43",true);
+            for(int i=0;i<conduit.Length;i++)
+                conduit[i]=Art.Block(null,V.zero,V.one,"cea16a",true);
             SoundSetup();
         }
         void SetGun(int n,bool bare=false)
@@ -346,6 +349,16 @@ namespace Brassfall
                 locks[i].position=Prop(G.Lock(i));locks[i].rotation=neutral;
                 locks[i].localScale=V.one*factor*(i==G.Links?72:52);
                 locks[i].GetComponent<MeshRenderer>().sharedMaterial=i==G.Links?Art.Paint("ffffff",true):Art.Paint("74655c");
+            }
+            for(int i=0;i<conduit.Length;i++)
+            {
+                var wire=conduit[i];
+                bool visible=linking && i>=G.Links && i+1<G.LinkCount;
+                wire.gameObject.SetActive(visible);
+                if(!visible)continue;
+                var behind=neutral*V.forward*.08f;
+                RayFX(wire,locks[i].position+behind,locks[i+1].position+behind,factor*(i==G.Links?4:2));
+                wire.GetComponent<Renderer>().sharedMaterial=i==G.Links?Art.Paint("ffb445",true):Art.Paint("d5c59e");
             }
             for(int i=0;i<hits.Length;i++)hits[i].age-=dt;
             foreach(var f in particles)
