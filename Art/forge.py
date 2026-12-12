@@ -397,7 +397,23 @@ for j in range(16):
   lug(.97,-.084,.108,.289,.054,black)
   lug(.974,-.122,.055,.24,.020,ivory)
  if j%2:tube(-.09,.89*cos(a),.055,.02,metal,.89*sin(a),8,.001)
+# Ceramic vanes make the turning iris legible at a distance.
+for j in range(8):
+ a=j*pi/4
+ lug(.535,-.127,.132,.142,.027,'461d13')
+ lug(.56,-.147,.063,.107,.016,'ffc865')
+ if j%2==0:lug(.739,-.13,.028,.341,.025,ivory)
+tube(-.139,0,.377,.057,'fff4be',0,24,0)
 export('mark')
+# Interlocks use a quiet center for the numeral and a separate diamond housing.
+for size,z,c in [(1.47,0,black),(1.39,-.035,gold),(1.245,-.069,ink),(1.08,-.105,'272725')]:
+ piece((0,0,z),(size,size,.065),c,.026,(0,0,45))
+for j in range(4):
+ a=j*pi/2
+ lug(.814,-.131,.235,.162,.064,'fd8c23')
+ lug(.815,-.172,.112,.092,.032,'fff1bd')
+tube(-.155,0,1.09,.04,black,0,32,0)
+export('lock')
 piece((0,0,0),(1.29,.805,.83),'705134',.07)
 for i in [-1,1]:
  piece((i*.454,0,0),(.139,.94,.941),ink,.025)

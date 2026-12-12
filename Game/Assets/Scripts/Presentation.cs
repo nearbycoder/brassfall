@@ -121,7 +121,7 @@ namespace Brassfall
             glare=Art.Sprite(null,Art.Haze("fe4719",.95f,true));
             smoulder=Art.Sprite(null,Art.Haze("ff5510",.82f,true));
             flare=Art.Sprite(arm,Art.Haze("ff983f",.86f,true),8);
-            for(int i=0;i<6;i++){locks[i]=Art.Model("mark",deck,0,true);locks[i].localScale=V.one*.62f;}
+            for(int i=0;i<6;i++){locks[i]=Art.Model("lock",deck,0,true);locks[i].localScale=V.one*.62f;}
             flash=Art.Group("Flash",arm);
             for(int i=0;i<6;i++)
             {
