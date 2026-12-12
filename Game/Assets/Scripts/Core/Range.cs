@@ -124,6 +124,8 @@ namespace Brassfall
             if(!Landed)return false;
             SalvageTicks=0;
             Recovered++;RoundRecovered++;
+            // Taking the last canister also exposes a missed earlier drop.
+            CheckOvertime();
             double value=SalvageValue;
             Credit(value);
             Signal(Cue.Salvage,Center,value);
@@ -299,7 +301,7 @@ namespace Brassfall
                 }
                 return;
             }
-            if(SalvageTicks>0)SalvageTicks--;
+            if(SalvageTicks>0 && --SalvageTicks==0)CheckOvertime();
             if(Window>0 && --Window==0)Bridges=0;
             if(chainTime>0 && --chainTime==0) Streak=0;
             if(Free>0)Free--;

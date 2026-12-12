@@ -138,8 +138,10 @@ namespace Brassfall
                     Patrol();
                     Point p=Sight(pointer);
                     projected++;
+                    int beforeOrders=G.OrderMask;
                     record.Tick(p.X,p.Y,true,true);
                     RecoverAtFeet();
+                    CheckOrders(beforeOrders);
                     if(show && kick==1 && Live)
                     {
                         lastLevel=G.Level;DrawView(.012f);
@@ -398,8 +400,9 @@ namespace Brassfall
                 yaw=Mathf.LerpAngle(oldYaw,yaw,.31f);pitch=Mathf.Lerp(oldPitch,pitch,.31f);
                 DrawView(0);
                 var aimAt=Sight(pointer);
-                int shotsBefore=G.Shots;
+                int shotsBefore=G.Shots,mask=G.OrderMask;
                 record.Tick(aimAt.X,aimAt.Y,true,true);
+                CheckOrders(mask);
                 if(G.Shots!=shotsBefore)sounds.AppendLine(image+" "+RangeRun.Guns[G.Gun]);
                 DrawView(0);
                 yield return Exposure("frame",image++);

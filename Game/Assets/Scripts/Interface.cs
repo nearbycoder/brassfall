@@ -799,7 +799,7 @@ namespace Brassfall
         {
             if(!showHints || G.State!=Phase.Active)return;
             bool earned=G.Ticks<stampUntil;
-            int slot=earned?stampSlot:!G.Stamped(0)?0:!G.Stamped(1)?1:2;
+            int slot=earned?stampSlot:G.Overtime && !G.Stamped(2)?2:!G.Stamped(0)?0:!G.Stamped(1)?1:2;
             if(!earned && G.Stamped(slot))return;
             bool unlocked=earned && G.InkTier>InkAt(G.Stamps-1);
             int left=stampUntil-G.Ticks;
@@ -841,7 +841,7 @@ namespace Brassfall
             }
             for(int j=0;j<24;j++)Box(x+27+j*14,y+367,8,1,Ink);
             Txt(x+27,y+383,329,32,G.Stamps<90?"NEXT INK    /    "+inks[G.InkTier+2].ToUpper()+"    AT "+G.NextInk:"ALL CRITICAL INKS FILED",18,Ink);
-            Txt(x+27,y+415,330,30,"Optional. One stamp per order this core.",17,Rule,body);
+            Txt(x+27,y+415,330,30,G.Overtime?"Three drones replace one missed pickup.":"Optional. One stamp per order this core.",17,Rule,body);
             GUI.matrix=matrix;
         }
         void Paused()

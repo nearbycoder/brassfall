@@ -13,6 +13,16 @@ namespace Brassfall
         public int InkTier=>InkAt(Stamps);
         public int NextInk=>thresholds[System.Math.Min(InkTier+1,thresholds.Length-1)];
         int banked,initialFaults,initialSupplies;
+        int finalLayerSupplies;
+        int SalvageTarget=>Boss?4:Level==1?1:Zone<2?2:3;
+        // A lost drop gets one second chance. Only drones caught after the final drop expires qualify.
+        public bool Overtime { get; private set; }
+        void CheckOvertime()
+        {
+            if(Overtime || Layer!=Layers-1 || RoundRecovered+1!=SalvageTarget)return;
+            Overtime=true;
+            finalLayerSupplies=Caught;
+        }
         public int RoundDrives { get; private set; }
         public int RoundStrikes { get; private set; }
         void BeginOrders()
@@ -20,11 +30,12 @@ namespace Brassfall
             initialFaults=Faults;
             initialSupplies=Caught;
             RoundDrives=RoundStrikes=0;
+            Overtime=false;
         }
         public string OrderName(int i)
         {
             if(i==0)return "Mark streak";
-            if(i==2)return "Salvage collected";
+            if(i==2)return Overtime?"Overtime drones":"Salvage collected";
             switch(Level%5){
                 case 2:return "Supply drones";
                 case 3:return "Overdrives";
@@ -35,7 +46,7 @@ namespace Brassfall
         public int OrderTarget(int i)
         {
             if(i==0)return 10+Zone*8+(Boss?10:0);
-            if(i==2)return Boss?4:Level==1?1:Zone<2?2:3;
+            if(i==2)return Overtime?3:SalvageTarget;
             switch(Level%5){
                 case 2:return 3+Zone;
                 case 3:return 2+Zone/2;
@@ -46,7 +57,7 @@ namespace Brassfall
         public int Progress(int i)
         {
             if(i==0)return RoundBest;
-            if(i==2)return RoundRecovered;
+            if(i==2)return Overtime?Caught-finalLayerSupplies:RoundRecovered;
             switch(Level%5){
                 case 2:return Caught-initialSupplies;
                 case 3:return RoundDrives;
