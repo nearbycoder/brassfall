@@ -448,6 +448,22 @@ for j in range(3):
  piece((.246*sin(a),0,.246*cos(a)),(.077,.045,.054),'fdac34',.006,(0,-j*120,0))
 piece((0,0,0),(.146,.073,.146),ink,.009,(0,0,0),14)
 export('fan')
+# Salvage has its own modeled silhouette. Lit strips remain separate in the player.
+for y,d,h,c in [(0,.55,.634,'247261'),(.314,.636,.092,black),(-.314,.636,.092,black),(.379,.455,.051,steel),(.42,.239,.041,ink)]:
+ piece((0,y,0),(d,h,d),c,.012,(0,0,0),16)
+for j in range(8):
+ a=pi*j/4
+ def radial(r,y,w,h,depth,col):
+  piece((r*sin(a),y,r*cos(a)),(w,h,depth),col,.005,(0,-j*45,0))
+ radial(.288,0,.052,.668,.058,ink if j%2 else gold)
+ for s in [-1,1]:
+  radial(.309,s*.309,.087,.084,.032,'a38d65')
+  radial(.33,s*.31,.043,.042,.021,black)
+for h in [-1,1]:
+ piece((h*.153,.44,0),(.048,.175,.055),gold,.007)
+ piece((h*.155,.495,0),(.051,.095,.055),steel,.007,(0,0,36*h))
+piece((0,.535,0),(.303,.04,.068),ivory,.008)
+export('salvage')
 # Show an uncluttered front elevation when opening the source library.
 bpy.ops.object.select_all(action='DESELECT')
 for area in bpy.context.screen.areas:

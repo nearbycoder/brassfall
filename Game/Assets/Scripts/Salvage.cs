@@ -15,25 +15,15 @@ namespace Brassfall
         void BuildSalvage()
         {
             salvage=Art.Group("Salvage");
-            var steel=new Geometry();var lights=new Geometry();var ring=new Geometry();
-            const string paint="348576",emit="71ffcf";
-            // A ribbed pressure can with a lifting hoop, brass clamps and an illuminated collar.
-            steel.Stack(V.down*.33f,.275f,.66f,paint);
+            var lights=new Geometry();var ring=new Geometry();
+            const string emit="71ffcf";
             for(int i=-1;i<=1;i+=2)
-            {
-                steel.Stack(V.up*(.307f*i-.045f),.32f,.09f,"282b28");
-                steel.Box(V.up*(.34f*i),new V(.46f,.027f,.46f),"535550");
                 lights.Stack(V.up*(.208f*i-.024f),.29f,.048f,emit);
-                steel.Box(new V(.15f*i,.397f,0),new V(.045f,.12f,.06f),"dcc089");
-            }
-            steel.Box(V.up*.46f,new V(.34f,.05f,.06f),"dfc699");
-            steel.Box(V.up*.364f,new V(.37f,.025f,.36f),"272823");
-            for(int i=0;i<8;i++)
-            {
-                float a=45*i;
-                V outwards=Q.Euler(0,a,0)*V.forward;
-                steel.Box(outwards*.287f,new V(.048f,.68f,.055f),i%2==0?"c79146":"343832",a);
-                lights.Box(outwards*.28f+V.up*.03f,new V(.143f,.128f,.028f),emit,a);
+            for(int i=0;i<8;i++){
+                float a=45*i+22.5f;
+                V outward=Q.Euler(0,a,0)*V.forward;
+                lights.Box(outward*.28f,new V(.138f,.124f,.031f),emit,a);
+                lights.Box(outward*.28f-V.up*.099f,new V(.092f,.022f,.031f),emit,a);
             }
             for(int i=0;i<36;i++)
             {
@@ -42,7 +32,7 @@ namespace Brassfall
                 if(i%9!=8)ring.Box(d*.85f,new V(.135f,.012f,.042f),emit,a);
                 if(i%9==4)ring.Box(d*.72f,new V(.14f,.012f,.088f),emit,a);
             }
-            canister=Art.Show(steel.Build("Recovered alloy"),salvage,Art.Paint());
+            canister=Art.Model("salvage",salvage);
             Art.Show(lights.Build("Charge strips"),canister,Art.Paint("ffffff",true));
             signalRing=Art.Show(ring.Build("Retrieval zone"),salvage,Art.Paint("ffffff",true));
             var shadow=Art.Sprite(salvage,Art.Haze("050503",.95f));
@@ -105,6 +95,7 @@ namespace Brassfall
             canister.position=motion?V.Lerp(launch,end,u)+V.up*(7*u*(1-u)):end;
             canister.rotation=motion?Q.Euler(360*u,76*t,0):Q.identity;
             signalRing.localPosition=V.up*.059f;
+            signalRing.localRotation=motion?Q.Euler(0,t*24,0):Q.identity;
             signalRing.localScale=V.one*(1+.065f*pulse);
             glow.rotation=lens.transform.rotation;
             glow.localScale=V.one*(1.6f+.18f*pulse);
