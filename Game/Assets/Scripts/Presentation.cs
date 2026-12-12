@@ -407,6 +407,7 @@ namespace Brassfall
             AgeHits(dt);
             Rupture(dt);
             Cascade(dt);
+            TrailWreckage(dt);
             StepGrains(dt,title);
             foreach(var f in wreck)
             {
@@ -422,6 +423,7 @@ namespace Brassfall
                 if(f.item.position.y<.12f+f.item.localScale.x*.38f)
                 {
                     f.item.position+=V.up*(.12f+f.item.localScale.x*.38f-f.item.position.y);
+                    if(f.vel.y< -3 && particleAmount>0)Skid(f.item.position,f.vel);
                     f.vel=new V(f.vel.x*.56f,Mathf.Abs(f.vel.y)*.29f,f.vel.z*.56f);
                 }
             }
@@ -529,7 +531,7 @@ namespace Brassfall
                 shake=1;Shatter(p,c==Cue.Clear?130:c==Cue.Open?50:23,true);
                 if(c==Cue.Clear)
                 {
-                    intro=1.12f;bursts=0;FloorBlast();
+                    intro=1.12f;bursts=0;debrisClock=0;FloorBlast();
                     if(motion)for(int i=0;i<wreck.Length;i++){
                         var f=wreck[i];
                         f.item.SetPositionAndRotation(tiles[i+25*hitSide].position,tiles[i+25*hitSide].rotation);

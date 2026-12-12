@@ -56,6 +56,22 @@ namespace Brassfall
                 Emit(GrainKind.Spark,p,speed*1.76f,.044f*ThrowScale,Pick(.28f,.67f),HotSpark);
             }
         }
+        float debrisClock;
+        void TrailWreckage(float dt)
+        {
+            if(!motion || particleAmount<=0 || dt<=0 || intro<=0 || G.State!=Phase.Clear || page!=Page.Play)return;
+            debrisClock+=dt*particleAmount*30;
+            if(debrisClock<1)return;
+            debrisClock-=Mathf.Floor(debrisClock);
+            foreach(var slab in wreck){
+                if(slab.age<=0)continue;
+                V corner=slab.item.position+slab.item.right*slab.item.localScale.x*.4f;
+                V drift=slab.vel*.24f+V.up*Pick(-1,1);
+                Emit(GrainKind.Ember,corner,drift,ThrowScale*Pick(.053f,.138f),Pick(.15f,.43f),HotSpark);
+                if(Pick(0,1)<.14f)
+                    Emit(GrainKind.Smoke,corner,drift*.5f,ThrowScale*Pick(.45f,.93f),.66f,new Color(.16f,.14f,.12f,.62f));
+            }
+        }
         int bursts;
         void Cascade(float dt)
         {
