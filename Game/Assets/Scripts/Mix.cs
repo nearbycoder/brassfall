@@ -44,7 +44,9 @@ namespace Brassfall
                 var clip=soundBank[RangeRun.Guns[G.Gun]];
                 if(clip){
                     var voice=shots[channel++%shots.Length];
-                    voice.pitch=1f+Mathf.Sin(G.Shots*17.4f)*.047f;
+                    float lift=cue==Cue.Bull?Mathf.Min(G.Streak,40)*.002f:0;
+                    if(G.Fury>0)lift+=.035f;
+                    voice.pitch=1f+lift+Mathf.Sin(G.Shots*17.4f)*.036f;
                     voice.clip=clip;
                     voice.Play();
                 }

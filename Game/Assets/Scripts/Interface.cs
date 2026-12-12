@@ -383,7 +383,7 @@ namespace Brassfall
             if(Button(x,630,195,65,(usingPad?"UP   /   ":Buttons?"":"[ TAB ]   ")+"UPGRADES"+(affordable?"  +":""),affordable,21))Show(Page.Workshop);
             Print(ribbon,mid-152,637,310,58,G.Fury>0?Art.Hex("482316"):Shade);
             for(int i=0;i<2;i++)Stripes(mid+(i==0?-125:111),653,14,G.Fury>0?Gold:Pale);
-            Center(mid,639,280,33,G.Fury>0?"OVERDRIVE   /   "+(G.Fury/30+1)+"s":(auto?"AUTO":usingPad?"RIGHT":Buttons?"TAP":"[ E ]")+"   /   OVERDRIVE  "+G.Meter+"%",19,G.Fury>0?Gold:Paper);
+            Center(mid,639,280,33,G.Fury>0?(G.Perk(13)?"3x":"2x")+"   OVERDRIVE   /   "+((G.Fury+29)/30)+"s":(auto?"AUTO":usingPad?"RIGHT":Buttons?"TAP":"[ E ]")+"   /   OVERDRIVE  "+G.Meter+"%",19,G.Fury>0?Gold:Paper);
             Bar(mid-131,676,262,6,G.Fury>0?(float)G.Fury/G.FuryDuration:G.Meter/100f,G.Fury>0?Coral:Gold);
             if(Buttons && GUI.Button(new Rect(mid-147,637,294,58),GUIContent.none,GUIStyle.none))drive=true;
             SalvageHud();
