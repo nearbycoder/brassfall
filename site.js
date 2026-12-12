@@ -19,7 +19,7 @@ function choose(i) {
   if (viewer) viewer.select(i);
   byId('kind').textContent = kind;
   byId('description').textContent = description;
-  byId('model').src = 'media/item'+i+'.webp?v=1.6.0';
+  byId('model').src = 'media/item'+i+'.webp?v=1.7.0';
   byId('model').alt = name+' in-game model';
   Array.from(lineup.children).forEach((button,j) => button.setAttribute('aria-pressed',String(i===j)));
 }
@@ -36,7 +36,7 @@ choose(2);
 new IntersectionObserver(([entry],observer)=>{
   if(!entry.isIntersecting)return;
   observer.disconnect();
-  import('./viewer.js?v=1.6.0').then(module=>{
+  import('./viewer.js?v=1.7.0').then(module=>{
     viewer=module.init();
     viewer.select(Number(byId('serial').textContent)-1);
   }).catch(()=>{}); // The in-game still remains available without WebGL.
@@ -50,7 +50,9 @@ const chapters=[
   ['draft','Every fifth core is a Citadel. Each of the first five gives you a choice of three perks to keep for the rest of your run.'],
   ['orders','Pause to check your three work orders. Collect stamps across all 30 cores to unlock seven new colors for critical hits. Pick your favorite in Settings under Damage.'],
   ['collapse','The last hit starts a chain reaction across 25 panels. A Citadel sends up a second burst in your earned ink.'],
-  ['settings4','In Settings, open Effects to change the particle limit, smoke and metal fragments. Automatic adapts to your device and graphics preset.']
+  ['settings4','In Settings, open Effects to change the particle limit, smoke and metal fragments. Automatic adapts to your device and graphics preset.'],
+  ['map','Choose Campaign Map on the title screen to browse the six yards, see each cleared core and revisit your perk choices. Resume picks up at your last save.'],
+  ['focus','Under Settings → HUD, switch HUD layout to Focus. Compact gauges and fewer labels leave more room to see the mark.']
 ];
 function choices(selector,fn){
   const buttons=document.querySelectorAll(selector+' button');
@@ -60,7 +62,7 @@ function choices(selector,fn){
   });
 }
 choices('#chapters',(index,label)=>{
-  byId('scene').src='media/'+chapters[index][0]+'.webp?v=1.6.0';
+  byId('scene').src='media/'+chapters[index][0]+'.webp?v=1.7.0';
   byId('scene').alt=label.slice(2).trim()+' in Brassfall';
   byId('detail').textContent=chapters[index][1];
 });
@@ -85,7 +87,7 @@ function motionState(){
   if(paused || !visible || document.hidden || modal.open){loop.pause();return}
   if(loop.dataset.yard!==String(yard)){
     loop.dataset.yard=String(yard);
-    loop.src='media/yard'+yard+'.mp4?v=1.6.0';
+    loop.src='media/yard'+yard+'.mp4?v=1.7.0';
   }
   loop.play().catch(error=>{if(error.name!=='AbortError'){paused=true;motionState()}});
 }
@@ -94,7 +96,7 @@ function changeYard(diff){
   loop.pause();
   yard=(yard+diff+places.length)%places.length;
   const photo=byId('yard');
-  photo.src='media/yard'+yard+'.webp?v=1.6.0';
+  photo.src='media/yard'+yard+'.webp?v=1.7.0';
   photo.alt='Armored core in the '+places[yard]+' yard';
   byId('sector').textContent='Yard '+pad(yard+1)+' / 06';
   byId('place').textContent=places[yard];
@@ -109,7 +111,7 @@ document.addEventListener('visibilitychange',motionState);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;motionState()}).observe(loop);
 document.querySelector('.watch').onclick=()=>{
   modal.showModal();motionState();
-  if(!film.src)film.src='media/gameplay.mp4?v=1.6.0';
+  if(!film.src)film.src='media/gameplay.mp4?v=1.7.0';
   film.currentTime=0;
   film.play().catch(()=>{});
 };
@@ -127,7 +129,12 @@ const bindings=[
  ['Overdrive','D-pad right','E','Tap meter'],
  ['Pause / back','Menu / B','Esc','Pause / Back']
 ];
+const hand=byId('hand').querySelector('input');
+hand.onchange=()=>layout(2);
 function layout(i){
+  byId('hand').hidden=i!==2;
+  bindings[0][3]=hand.checked?'Right stick / push past ring':'Left stick / push past ring';
+  bindings[1][3]=hand.checked?'Swipe left side / Find':'Swipe right side / Find';
   byId('map').replaceChildren(...bindings.flatMap(row=>['dt','dd'].map((tag,j)=>{
     const el=document.createElement(tag);
     el.textContent=row[j?1+i:0];return el;
