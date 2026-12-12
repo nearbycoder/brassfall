@@ -51,7 +51,10 @@ namespace Brassfall
                 norm[i]=new V(b.ReadSingle(),b.ReadSingle(),b.ReadSingle());
                 col[i]=new Color32(b.ReadByte(),b.ReadByte(),b.ReadByte(),b.ReadByte());tri[i]=i;
             }
-            return meshes[name]=new Mesh{name=name,vertices=pos,normals=norm,colors32=col,triangles=tri};
+            var model=new Mesh{name=name,indexFormat=n>65535?IndexFormat.UInt32:IndexFormat.UInt16,
+                vertices=pos,normals=norm,colors32=col,triangles=tri};
+            model.UploadMeshData(true);
+            return meshes[name]=model;
         }
         public static Transform Model(string name,Transform parent,int layer=0,bool glow=false) =>
             Show(Load(name),parent,Paint("ffffff",glow,layer==8?1:0),layer);

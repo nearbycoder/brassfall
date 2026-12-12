@@ -26,8 +26,8 @@ def piece(p,d,c,b=0,rot=(0,0,0),sides=None):
  o.location=(p[0],p[2],p[1])
  o.rotation_euler=Euler(tuple(math.radians(v) for v in (rot[0],rot[2],rot[1])))
  o.data.materials.append(mat(c))
- if b:
-  m=o.modifiers.new('Chamfer','BEVEL');m.width=b;m.segments=2;m.affect='EDGES'
+ if b>=.003:
+  m=o.modifiers.new('Chamfer','BEVEL');m.width=b;m.segments=2 if b>=.006 else 1;m.affect='EDGES'
  objs.append((o,c))
 def tube(z,y,diam,length,c,x=0,n=12,b=.004):
  piece((x,y,z),(diam,length,diam),c,b,(90,0,0),n)
