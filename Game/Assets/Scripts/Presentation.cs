@@ -467,6 +467,7 @@ namespace Brassfall
             Sound(c);
             V p=c==Cue.Cache || c==Cue.Link || amount<0?Prop(pos):At(pos,hitSide);
             if(c==Cue.Miss)p=eye+lens.ScreenPointToRay(pointer).direction*28;
+            if(c==Cue.Open || c==Cue.Clear)Array.Clear(cuts,0,cuts.Length);
             if(c==Cue.Open || c==Cue.Clear)foreach(var spot in impacts)spot.gameObject.SetActive(false);
             if(c==Cue.Shot || c==Cue.Bull || c==Cue.Miss || c==Cue.Cache)
             {
@@ -500,7 +501,7 @@ namespace Brassfall
                 }
                 glare.position=haze.position=p-inward*.18f;
                 glint=.8f;impactTimer=.12f;critical=c==Cue.Bull;
-                if(critical && amount>0)CriticalWave(p);
+                if(critical && amount>0){CriticalWave(p);BurnCut(p);}
                 Shatter(p,c==Cue.Cache?18:critical?8:3,false);
                 if(c==Cue.Cache)Pop(p,"+$"+Fmt(amount),Mint,26);
                 else if(amount>0)Pop(p,Amount(amount),critical?Gold:Color.white,critical?29:20,amount);

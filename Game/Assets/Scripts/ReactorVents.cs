@@ -6,6 +6,33 @@ namespace Brassfall
     public partial class Session
     {
         float seamClock;
+        // Keep a few glowing cuts attached to the moving face after the mark jumps away.
+        struct Cut { public V local;public int face;public float life,carry; }
+        readonly Cut[] cuts=new Cut[8];
+        int cutHead,cutTick=-10;
+        void BurnCut(V point)
+        {
+            if(G.Ticks-cutTick<5 || !motion || particleAmount<=0)return;
+            cutTick=G.Ticks;
+            cuts[cutHead++%cuts.Length]=new Cut{local=point-anchor,face=hitSide,life=1.33f};
+        }
+        void Shed(float dt)
+        {
+            for(int i=0;i<cuts.Length;i++){
+                ref Cut cut=ref cuts[i];
+                if(cut.life<=0)continue;
+                cut.life-=dt;
+                cut.carry+=dt*cut.life*particleAmount*18;
+                V normal=sideTurn[cut.face]*V.back;
+                V p=anchor+cut.local+normal*.04f;
+                while(cut.carry>=1){
+                    cut.carry--;
+                    float t=Pick(.04f,.23f)*ThrowScale;
+                    V flow=normal*Pick(.36f,.94f)+V.down*Pick(.24f,1.67f);
+                    Emit(GrainKind.Ember,p+sideTurn[cut.face]*V.right*Pick(-t,t),flow,Pick(.032f,.074f)*ThrowScale,Pick(.4f,1.23f),HotSpark);
+                }
+            }
+        }
         int looseMask,seenLayer=-1;
         void Loosen(int index)
         {
@@ -25,6 +52,7 @@ namespace Brassfall
         void Breathe(float dt,float damage)
         {
             if(!motion || particleAmount<=0 || dt<=0 || G.State!=Phase.Active || page!=Page.Play)return;
+            Shed(dt);
             seamClock+=dt*damage*damage*particleAmount*75;
             while(seamClock>=1){
                 seamClock--;
