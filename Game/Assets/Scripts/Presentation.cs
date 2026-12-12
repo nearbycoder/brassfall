@@ -30,6 +30,7 @@ namespace Brassfall
         readonly Transform[] paths=new Transform[10];
         readonly float[] pathAge=new float[10];
         int pathCursor;
+        readonly Transform[] line=new Transform[13];
         Transform fins,deck,core,arm,weapon,mark,other,cache,flash,droneRay;
         Transform[] tiles=new Transform[25], locks=new Transform[6];
         V[] origins=new V[25];
@@ -130,6 +131,8 @@ namespace Brassfall
                 var t=Art.Block(null,V.zero,V.one,"ffcb28",true);t.gameObject.SetActive(false);
                 particles[i]=new Particle{item=t};
             }
+            for(int i=0;i<line.Length;i++)
+                line[i]=Art.Block(null,V.zero,V.one,"ffac43",true);
             SoundSetup();
         }
         void SetGun(int n,bool bare=false)
@@ -326,6 +329,7 @@ namespace Brassfall
             }
             mark.gameObject.SetActive(!linking && !gone && !title);
             other.gameObject.SetActive(!linking && !gone && G.Twin && !title);
+            FaultLine();
             mark.position=At(G.Mark);other.position=At(G.Other);
             markSize=Mathf.Clamp(unit*G.AimRadius,.34f,Mathf.Max(.73f,range*.106f));
             mark.localScale=other.localScale=V.one*markSize*(1+.036f*Mathf.Sin(7*t));
@@ -354,6 +358,25 @@ namespace Brassfall
                 if(f.item.position.y<.12f){f.vel.y=Mathf.Abs(f.vel.y)*.42f; f.item.position+=V.up*.045f;}
                 f.item.Rotate(223*dt,399*dt,201*dt);
                 f.item.localScale=f.size*Mathf.Min(1,f.age*3.5f);
+            }
+        }
+        void FaultLine()
+        {
+            bool live=G.Window>0 && G.State==Phase.Active && page!=Page.Title;
+            foreach(var piece in line)if(piece.gameObject.activeSelf!=live)piece.gameObject.SetActive(live);
+            if(!live)return;
+            V last=At(new Point(G.Previous.X+G.Center.X,G.Previous.Y+G.Center.Y))-deck.forward*unit*1.6f;
+            V target=At(G.Mark)-deck.forward*unit*1.6f;
+            V source=last, normal=V.Cross(deck.forward,(target-source).normalized);
+            for(int i=0;i<line.Length;i++)
+            {
+                float t=(i+1f)/line.Length;
+                float off=Mathf.Sin(i*43+G.Level)*Mathf.Sin(t*Mathf.PI)*unit*9;
+                V next=V.Lerp(source,target,t)+normal*off;
+                if((next-last).sqrMagnitude>.0000001f)RayFX(line[i],last,next,unit*(G.Bridges==2?1.8f:.99f));
+                else line[i].localScale=V.zero;
+                line[i].GetComponent<Renderer>().sharedMaterial=Art.Paint(i==(G.Window/2)%13?"fffdda":G.Bridges==2?"ff6327":"ffb442",true);
+                last=next;
             }
         }
         static void RayFX(Transform tr,V a,V b,float width)

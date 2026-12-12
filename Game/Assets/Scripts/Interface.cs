@@ -216,6 +216,7 @@ namespace Brassfall
             {
                 Box(x,95,142,44,Shade);
                 Txt(x+9,98,126,22,G.Window>0?"LINK NEXT MARK":"FAULT   "+G.Bridges+" / 3",15,Paper);
+                if(G.Window>0)Bar(x,138,142,3,(float)G.Window/(G.Level<6?54:36),Coral);
                 for(int i=0;i<3;i++)Box(x+9+i*42,125,39,5,G.Bridges>i?Gold:Slate);
             }
             if(G.Airstrike && Live)Shadow(mid,500,"AIRSTRIKE READY   /   HIT A MARK",20,Gold);
@@ -243,7 +244,9 @@ namespace Brassfall
             Bar(mid-131,676,262,6,G.Fury>0?(float)G.Fury/G.FuryDuration:G.Meter/100f,G.Fury>0?Coral:Gold);
             if(Direct && GUI.Button(new Rect(mid-147,637,294,58),GUIContent.none,GUIStyle.none))drive=true;
             if(mobile){Box(x,434,128,65,Shade);Center(x+64,434,126,65,"<       >",32,Paper);}
-            if(!link && Live && G.Level==1 && G.Layer==0)
+            if(!link && Live && G.Window>0 && G.Faults==0)
+                Shadow(mid,566,"CHASE THE LINE   /   LINK THREE MARKS TO BREAK ARMOR",20,Gold);
+            else if(!link && Live && G.Level==1 && G.Layer==0)
                 Shadow(mid,566,Direct?"HOLD ON THE MARK   /   TAP FOR EXTRA DAMAGE":"HOLD LMB ON THE MARK   /   TAP FOR EXTRA DAMAGE",21,Paper);
             else if(!link && Live && G.Hp<=G.MaxHp*(G.Layers-G.Layer-1)/G.Layers+1 && G.Bulls<G.Required)Shadow(mid,566,"ARMOR LOCKED   /   HIT THE BULLSEYE",21,Gold);
             else if(!link && Live && G.Level==1 && G.Layer==1)Shadow(mid,566,"SHOOT SUPPLY DRONES FOR CASH AND A REFILL",21,Paper);

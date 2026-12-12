@@ -80,7 +80,7 @@ namespace Brassfall
                     if(G.Ticks%180==0 || G.RoundTicks==0)
                         foreach(int j in new[]{0,1,3,5,4,2,6,7})while(record.Command(j)){}
                     var p=G.State==Phase.Interlock?G.Lock(G.Links):G.Mark;
-                    bool show=G.RoundTicks>110 && G.Level!=lastLevel && G.State==Phase.Active && G.Rest==0 && G.Reload==0;
+                    bool show=G.RoundTicks>110 && (G.Level!=19 || G.Window>0) && G.Level!=lastLevel && G.State==Phase.Active && G.Rest==0 && G.Reload==0;
                     spin=G.Level==1?0:(G.Level*11)%90;
                     DrawView(1f/30);
                     V dir=deck.InverseTransformDirection((G.State==Phase.Interlock?Prop(p):At(p))-lens.transform.position);
