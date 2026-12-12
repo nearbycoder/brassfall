@@ -23,7 +23,7 @@ Shader "Brassfall/Fallout" {
     float4 center=mul(UNITY_MATRIX_P,float4(0,0,-z,1));
     center.xy+=p*center.w+offset*float2(_ScreenParams.y/_ScreenParams.x,1)*1.2;
     o.pos=center;o.uv=tip;
-    o.opacity=_Dust.w*step(rnd.x,_Density)*(.5+.35*sin(t+rnd.x*21));
+    o.opacity=_Dust.w*step(frac(rnd.y*133),_Density)*(.5+.35*sin(t+rnd.x*21));
     return o;
   }
   half4 frag(Out i):SV_Target {return half4(_Dust.xyz,i.opacity*saturate(1-dot(i.uv,i.uv)));}

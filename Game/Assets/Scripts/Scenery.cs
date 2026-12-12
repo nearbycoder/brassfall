@@ -326,6 +326,69 @@ namespace Brassfall
                 p.rotation=cam.rotation*Quaternion.Euler(0,0,f*35+j*9);
             }
         }
+        // The remaining machinery tells the story of each abandoned shift.
+        void Works(Geometry g,int zone)
+        {
+            const string metal="383433", brace="51483a", cable="211f1c";
+            for(int q=0;q<8;q++)
+            {
+                float a=q*45+16;
+                V d=Dir(a),side=Dir(a+90),p=d*59;
+                V up=V.up;
+                switch(zone){
+                case 0:
+                    for(int s=-1;s<=1;s+=2)
+                    {
+                        V cap=p+side*6*s+up*26;
+                        g.Beam(p+side*s*9,cap,.91f,metal);
+                        g.Beam(p+side*s*3,cap,.61f,brace);
+                        g.Beam(cap,cap+side*18-up*10,.17f,cable);
+                    }
+                    g.Box(p+up*26,new V(16,2.7f,6),metal,a);
+                    for(int i=-3;i<=3;i++)g.Box(p+up*26+side*i*1.8f-d*3.1f,new V(1.2f,.55f,.2f),"eb9733",a);
+                    break;
+                case 1:
+                    g.Stack(p,6,21,metal);
+                    g.Peak(p+up*21,6.3f,3,brace,16);
+                    for(int i=1;i<=5;i++)g.Stack(p+up*i*4,6.1f,.47f,i==5?"af552d":"504337");
+                    g.Beam(p+up*18,p+side*39+up*11,2,brace);
+                    break;
+                case 2:
+                    for(int i=0;i<2;i++)
+                    {
+                        var b=p+side*i*14;g.Stack(b,3,35-i*7,metal);
+                        for(int k=0;k<5;k++)g.Stack(b+up*(34-i*7-k*2),3.1f,.61f,"a7b5bd");
+                        g.Beam(b+up*18,b+side*15+up*18,.78f,cable);
+                    }break;
+                case 3:
+                    g.Box(p+up*15,new V(12,32,14),cable,a);
+                    for(int i=0;i<8;i++)
+                        g.Box(p+up*(5+i*3)+side*(i%2==0?1:-1)-d*7.1f,new V(8,.35f,.1f),"d7944a",a);
+                    g.Beam(p+up*30,p+up*44,.35f,metal);
+                    break;
+                case 4:
+                    for(int i=-1;i<=1;i+=2)
+                    {
+                        var b=p+side*9*i;
+                        g.Beam(b,b+up*33,.52f,cable);
+                        g.Beam(b,b+up*33-side*18*i,.42f,brace);
+                        g.Box(b+up*33,new V(7,5,4),metal,a);
+                        for(int j=1;j<=7;j++)g.Beam(b+side*(j-4)*.83f+up*31,b+side*(j-4)*.83f+up*(22+j%3),.38f,"ff5720");
+                    }break;
+                default:
+                    V center=p+up*23;
+                    g.Beam(p,center,1.9f,cable);
+                    for(int i=0;i<29;i++){
+                        double t=i*Math.PI/16,t2=t+Math.PI/16;
+                        V u=center+side*13*(float)Math.Cos(t)+up*13*(float)Math.Sin(t);
+                        V v=center+side*13*(float)Math.Cos(t2)+up*13*(float)Math.Sin(t2);
+                        g.Beam(u,v,1.14f,metal);
+                        if(i%3==0)g.Beam(u,center-d*7,.24f,cable);
+                    }
+                    g.Beam(center+d,center-d*9,1.36f,metal);break;
+                }
+            }
+        }
         public void Set(int zone)
         {
             Shader.SetGlobalVector("_Drift",weather[zone]);
@@ -352,6 +415,7 @@ namespace Brassfall
                 if(zone%2==1)g.Stack(p,N(2,5),h,hills[zone]);
                 else for(int j=0;j<5;j++)g.Peak(p+V.up*h*j*.154f,h*(.163f-j*.022f),h*.51f,zone==2?"535c57":"1a2220");
             }
+            Works(g,zone);
             landscape=Art.Show(g.Build("Skyline"),null,Art.Paint());
         }
     }
