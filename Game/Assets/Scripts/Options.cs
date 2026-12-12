@@ -19,7 +19,8 @@ namespace Brassfall
         static readonly string[] layouts={"Burst","Compact","Totals"};
         static readonly string[] colors={"Chalk","Amber","Mint","Cyan"};
         Color SightTint=>sightTint==0?Paper:sightTint==1?Gold:sightTint==2?Teal:Art.Hex("87d7ff");
-        int tab,quality,resolution,limit,edges;
+        int tab,quality,resolution,limit,edges,particleLimit;
+        static readonly string[] particleLimits={"Automatic","640","1,500","3,200","4,800"};
         bool fullscreen,precipitation,vsync,videoDirty;
         static readonly string[] presets={"Performance","Balanced","High","Ultra"};
         static readonly string[] screens={"Native","720p","1080p","2K  /  1440p","4K  /  2160p"};
@@ -38,7 +39,7 @@ namespace Brassfall
             Application.targetFrameRate=frames[limit];
             QualitySettings.anisotropicFiltering=quality>1?AnisotropicFiltering.ForceEnable:AnisotropicFiltering.Enable;
             world.Weather=precipitation;
-            world.Density=.25f+.25f*quality;
+            world.Density=.25f+.25f*quality;UpdateLimit();
             if(!resize)return;
             videoDirty=false;
             int h=heights[resolution];
@@ -101,7 +102,8 @@ namespace Brassfall
             flashes=PlayerPrefs.GetInt("flash",1)==1;
             showSight=PlayerPrefs.GetInt("sight",1)==1;
             crossScale=PlayerPrefs.GetFloat("crossScale",1);
-            particleAmount=PlayerPrefs.GetFloat("debris",.78f);
+            particleAmount=Mathf.Clamp01(PlayerPrefs.GetFloat("debris",.78f));
+            particleLimit=Mathf.Clamp(PlayerPrefs.GetInt("particleLimit",0),0,particleLimits.Length-1);
             fov=Mathf.Clamp(PlayerPrefs.GetFloat("fieldOfView",66),52,90);
             aimSpeed=PlayerPrefs.GetFloat("aimSpeed",.66f);
             sightTint=PlayerPrefs.GetInt("tint",0);
@@ -141,6 +143,7 @@ namespace Brassfall
             PlayerPrefs.SetInt("sight",showSight?1:0);
             PlayerPrefs.SetFloat("crossScale",crossScale);
             PlayerPrefs.SetFloat("debris",particleAmount);
+            PlayerPrefs.SetInt("particleLimit",particleLimit);
             PlayerPrefs.SetFloat("aimSpeed",aimSpeed);
             PlayerPrefs.SetInt("tint",sightTint);
             PlayerPrefs.SetInt("quality",quality);
@@ -174,6 +177,7 @@ namespace Brassfall
 #endif
                 case 2:return i<6 && (i>0 || !mobile);
                 case 3:return i<7;
+                case 4:return i<5;
                 case 5:return i<6;
                 default:return i<4;
             }
@@ -323,7 +327,8 @@ namespace Brassfall
                 Switch(2,"Flash effects",ref flashes);
                 Switch(3,"Weather",ref precipitation);
                 world.Weather=precipitation;
-                Txt(left,414,516,46,"Motion affects recoil, shake and menu transitions.",18,Pale,body);
+                if(Choose(4,"Particle limit",ref particleLimit,particleLimits))UpdateLimit();
+                Txt(left,453,516,46,"Active limit    /    "+grainLimit+" particles",18,Pale,body);
             }
             if(Button(x,579,210,56,"RESET TAB",false,18))
                 ResetTab();
@@ -338,7 +343,7 @@ namespace Brassfall
                 case 3:showOrders=showSight=showNumbers=showHints=showStreak=true;crossScale=1;sightTint=0;break;
                 case 5:hitInk=hitStyle=0;hitScale=1;showNumbers=hitTags=hitSparks=true;break;
                 case 6:padSpeed=1;padDead=.16f;padZoom=.48f;padInvert=false;break;
-                default:particleAmount=.78f;motion=flashes=precipitation=true;world.Weather=true;break;
+                default:particleLimit=0;UpdateLimit();particleAmount=.78f;motion=flashes=precipitation=true;world.Weather=true;break;
             }
         }
     }

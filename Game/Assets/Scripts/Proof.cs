@@ -420,7 +420,7 @@ namespace Brassfall
             int[] samples=pass==14?new[]{1,stage,19,30,3,6}:pass==15?new[]{1,stage,19,30,10}:
                 pass==16?new[]{1,stage,19,30,14}:new[]{1,stage,19,30};
             int highWater=0;bool leaking=false,ruptured=false,steamed=false;
-            particleAmount=.78f;
+            quality=2;particleLimit=0;UpdateLimit();particleAmount=.78f;
             hitInk=0;showOrders=showNumbers=motion=showHints=showStreak=true;
             hitStyle=0;hitScale=1;hitTags=hitSparks=true;
             intro=0;Show(Page.Play);pointer=screenCenter;
@@ -471,7 +471,7 @@ namespace Brassfall
                         motion=false;hitStyle=1;yield return Shot("compact");
                         hitStyle=2;hitScale=1.35f;yield return Shot("large");
                         hitStyle=0;hitScale=1;motion=true;page=Page.Settings;tab=5;opened=0;
-                        yield return Shot("damage");page=Page.Play;tab=0;
+                        yield return Shot("damage");tab=4;yield return Shot("effects");page=Page.Play;tab=0;
                     }
                 }
                 if(G.Level==stage && !leaking && G.Layer==0 && G.Hp<G.MaxHp*(1-.89/G.Layers)){

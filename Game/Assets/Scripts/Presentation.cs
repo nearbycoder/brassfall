@@ -139,7 +139,7 @@ namespace Brassfall
                 line[i]=Art.Block(null,V.zero,V.one,"ffac43",true);
             for(int i=0;i<conduit.Length;i++)
                 conduit[i]=Art.Block(null,V.zero,V.one,"cea16a",true);
-            batch=new SpallBatch(GrainCapacity);
+            UpdateLimit();batch=new SpallBatch(GrainCapacity);
             BuildSalvage();
             SoundSetup();
         }

@@ -14,7 +14,17 @@ namespace Brassfall
             public GrainKind kind;
             public Color tint;
         }
-        const int GrainCapacity=3200;
+        const int GrainCapacity=4800;
+        static readonly int[] AutoParticles={640,1500,3200,GrainCapacity};
+        static readonly int[] Limits={0,640,1500,3200,GrainCapacity};
+        int grainLimit;
+        void UpdateLimit()
+        {
+            bool portable=Application.isMobilePlatform || Application.platform==RuntimePlatform.WebGLPlayer;
+            grainLimit=particleLimit==0?Mathf.Min(AutoParticles[quality],portable?1500:GrainCapacity):Limits[particleLimit];
+            grainCount=Mathf.Min(grainLimit,grainCount);
+            if(replaceGrain>=grainLimit)replaceGrain=0;
+        }
         readonly Grain[] grains=new Grain[GrainCapacity];
         SpallBatch batch;
         int grainCount,replaceGrain;
@@ -27,7 +37,12 @@ namespace Brassfall
         }
         void Emit(GrainKind kind,V p,V speed,float width,float life,Color tint)
         {
-            int i=grainCount<GrainCapacity?grainCount++:replaceGrain++%GrainCapacity;
+            int i;
+            if(grainCount<grainLimit)i=grainCount++;
+            else{
+                i=replaceGrain;
+                if(++replaceGrain==grainLimit)replaceGrain=0;
+            }
             grains[i]=new Grain{kind=kind,pos=p,vel=speed,width=width,life=life,tint=tint,spin=Pick(0,6.28f)};
         }
         static readonly Color HotSpark=new Color(1,.66f,.18f);
@@ -88,7 +103,7 @@ namespace Brassfall
                 float floor=.042f+g.width*.32f;
                 if(g.pos.y<floor && g.vel.y<0){
                     g.pos.y=floor;
-                    if(g.kind==GrainKind.Chip && g.bounces==0 && g.vel.y< -3 && grainCount+3<GrainCapacity)
+                    if(g.kind==GrainKind.Chip && g.bounces==0 && g.vel.y< -3 && grainCount+3<grainLimit)
                         Skid(g.pos,g.vel);
                     g.vel=new V(g.vel.x*.71f,-g.vel.y*(g.kind==GrainKind.Chip?.33f:.49f),g.vel.z*.71f);
                     if(++g.bounces>=3 || g.vel.y<.57f){
