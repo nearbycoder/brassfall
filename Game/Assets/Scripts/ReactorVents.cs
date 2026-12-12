@@ -52,6 +52,13 @@ namespace Brassfall
                 case 1:
                     Jet(point,(G.VolleyLeft>0?-right:right)+V.up*.62f,17,9,HotSpark);
                     break;
+                case 5:
+                    // The cutting stream traces a helix as the flywheel gathers speed.
+                    float turn=G.Shots*.41f;
+                    V blade=right*Mathf.Cos(turn)+V.up*Mathf.Sin(turn);
+                    Jet(point+blade*(ThrowScale*.14f),blade,G.FullSpin?15:7,5+G.Spin*.15f,new Color(1,.28f,.06f));
+                    if(G.FullSpin)Jet(point,-blade,7,8,HotSpark);
+                    break;
                 case 4:
                     // The corona scales continuously from an early release to a full charge.
                     float strength=G.LastCharge/120f;

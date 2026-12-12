@@ -417,7 +417,8 @@ namespace Brassfall
         {
             int[] focus={1,3,6,10,14,19,5,10,19,14,19,21,24,27,30,1,6,11,16,21,26,5,9,13,20,23,27,28,29,30};
             int stage=focus[pass-1],impacts=0,oldShown=0,active=0,peak=0;
-            int[] samples={1,stage,19,30,pass==14?3:pass==15?10:stage,pass==14?6:pass==16?14:stage};
+            int[] samples=pass==14?new[]{1,stage,19,30,3,6}:pass==15?new[]{1,stage,19,30,10}:
+                pass==16?new[]{1,stage,19,30,14}:new[]{1,stage,19,30};
             int highWater=0;bool leaking=false,ruptured=false;
             particleAmount=.78f;
             hitInk=0;showOrders=showNumbers=motion=showHints=showStreak=true;
