@@ -79,13 +79,25 @@ Shader "Brassfall/Weathered"
                 float ink=rect(st,float2(.843,.835),float2(.097,.036));
                 float bars=step(.32,frac(132*st.x))*step(.28,frac(85*st.x));
                 float unchipped=smoothstep(.18,.38,m.r+fine.g*.21-wear*.38);
-                paint*=.7+_Panel.z*.28;
+                // Grime follows the panel seams. Narrow vertical samples form long rain tracks.
+                float4 oil=tex2D(_Wear,float2(st.x*9+_Serial*.033,st.y*.79));
+                float ledge=max(edge.x,edge.y);
+                float bleed=smoothstep(.52,.73,oil.r)*smoothstep(.19,.92,edge.y+fine.g*.29);
+                float scale=saturate((ledge-.69)*2.3+bleed*.8+m.b*.8);
+                paint*=.61+_Panel.z*.33;
+                paint=lerp(paint,float3(.41,.175,.066),scale*smoothstep(.33,.64,m.r)*.93);
+                paint*=1-.46*bleed;
+                float ring=length(st-.5);
+                float seal=step(.267,ring)*step(ring,.277)+step(.232,ring)*step(ring,.235);
+                float bolts=step(.76,frac(atan2(st.y-.501,st.x-.501)*3.8197));
+                paint=lerp(paint,float3(.72,.57,.39),saturate(seal*(.55+.39*bolts))*unchipped*.72);
                 paint=lerp(paint,float3(.88,.824,.68),saturate(digit+ink*bars)*unchipped);
                 paint=lerp(paint,lerp(float3(.09,.085,.079),float3(.89,.38,.069),warn),stripe*unchipped);
                 float2 cuts=abs(st-.5);
                 float border=max(cuts.x,cuts.y);
                 paint=lerp(paint,float3(.76,.31,.052),rect(float2(border,0),float2(.489,0),float2(.004,.5))*unchipped);
-                float split=smoothstep(.0,.18,_Breach*.98+.06-weld.r*.81);
+                float split=smoothstep(.0,.18,_Breach*.92+.16-weld.r*.81);
+                paint*=1-.5*split*smoothstep(.52,.92,oil.r+.24*fine.g);
                 float crack=1-smoothstep(.022,.13,weld.a);
                 float crackHeat=1-smoothstep(.005,.06,weld.a);
                 heat+=float3(1,.255,.046)*(crack*.59+crackHeat*1.46+max(0,.49-weld.a)*.46)*split;
@@ -111,7 +123,11 @@ Shader "Brassfall/Weathered"
                 // Cool sky reflection and warm intermittent bounce on first-person metal.
                 color+=float3(.118,.143,.162)*pow(saturate(n.y*.73+.27),3)*(.42+rough);
                 color+=float3(1,.43,.13)*_Flash*.29*saturate(i.local.z+.20);
-                color+=float3(.24,.231,.20)*nick*.38;
+                float4 scratch=tex2D(_Wear,uv*float2(1.3,5.4));
+                float chip=saturate(scratch.b*1.7+smoothstep(.693,.8,m.r)*.53);
+                color=lerp(color,float3(.63,.55,.415)*light,chip*.77);
+                color+=float3(.24,.231,.20)*nick*.46;
+                color*=.76+fine.g*.36;
             }
             if(_Finish==3){
                 float4 fissure=tex2D(_Wear,i.world.xz*.048);
@@ -132,6 +148,7 @@ Shader "Brassfall/Weathered"
                 color*=1-.39*smoothstep(15,26,length(i.world.xz));
             }
             color*=lerp(_Filter.rgb,1,.17);
+            color=max(0,(color-.095)*1.12+.076);
             color*=ao;
             color=lerp(color,i.col.rgb*(1.09+.10*fine.r),saturate(_Glow));
             color+=heat;

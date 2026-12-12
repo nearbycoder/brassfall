@@ -142,7 +142,7 @@ namespace Brassfall
     sealed class Scenery
     {
         static readonly string[] sky={"242b30","47342b","1e3037","0c141c","2d1b1b","151d1c"};
-        static readonly string[] mist={"afa699","c79164","a8bac2","596277","bd6e4a","899887"};
+        static readonly string[] mist={"817d73","b07552","93a2a8","394761","9e5133","747e72"};
         static readonly string[] tint={"f5eee2","f7d5b7","daeff6","a1b0cc","ffc49b","cedfcf"};
         static readonly string[] light={"9a9c99","ce946d","9aabb9","545c6a","a74f33","7d9087"};
         static readonly string[] hills={"343f42","544437","66747e","212837","563834","35453e"};
@@ -308,8 +308,8 @@ namespace Brassfall
                 V d=Dir(i*137.52f);
                 float h=N(14,53); V b=d*N(69,106)-V.up*8;
                 if(zone==1||zone==5)g.Box(b,new V(N(5,25),h*1.43f,N(8,21)),hills[zone],N(-55,23),N(-9,9));
-                else g.Peak(b,N(16,38),h,hills[zone],6);
-                if(zone==2)g.Peak(b+V.up*h*.65f,h*.22f,h*.362f,"b6bdbb",6);
+                else g.Peak(b,N(26,55),h*.7f,hills[zone],9);
+                if(zone==2)g.Peak(b+V.up*h*.47f,h*.32f,h*.24f,"b6bdbb",6);
             }
             for(int i=0;i<150;i++)
             {
