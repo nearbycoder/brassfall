@@ -10,6 +10,7 @@ namespace Brassfall
         {
             public V pos,vel;
             public float time,life,width,spin;
+            public int bounces;
             public GrainKind kind;
             public Color tint;
         }
@@ -57,9 +58,19 @@ namespace Brassfall
                     grains[i]=grains[--grainCount];
                     continue;
                 }
+                if(g.bounces>0 && g.vel.sqrMagnitude<.00001f)continue;
                 g.vel*=1/(1+dt*1.22f);
                 g.vel.y-=dt*13;
                 g.pos+=g.vel*dt;
+                float floor=.042f+g.width*.32f;
+                if(g.pos.y<floor && g.vel.y<0){
+                    g.pos.y=floor;
+                    g.vel=new V(g.vel.x*.71f,-g.vel.y*(g.kind==GrainKind.Chip?.33f:.49f),g.vel.z*.71f);
+                    if(++g.bounces>=3 || g.vel.y<.57f){
+                        g.vel=V.zero;
+                        g.life=Mathf.Min(g.life,g.time+.15f);
+                    }
+                }
             }
         }
         void Fragments(V at,V normal,int count,bool large)
@@ -78,8 +89,10 @@ namespace Brassfall
         void DrawGrain(ref Grain g,V view)
         {
             float age=g.time/g.life;
+            float d2=view.sqrMagnitude;
+            if(d2<.19f)return;
             var tint=g.tint;
-            tint.a*=Mathf.Clamp01((1-age)*3);
+            tint.a*=Mathf.Clamp01((1-age)*3)*Mathf.Clamp01((d2-.19f)*.43f);
 
             if(g.kind==GrainKind.Chip){
                 float angle=g.spin+g.time*(6+g.spin*3);
