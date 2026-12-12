@@ -348,6 +348,7 @@ namespace Brassfall
             double damage=title?0:Math.Max(0,(1-G.Hp/G.MaxHp)*G.Layers-G.Layer);
             plates.SetFloat("_Breach",title?.67f:(float)damage);
             Breathe(dt,(float)damage);
+            Crown(dt,(float)damage);
             if(seenLayer!=G.Layer){seenLayer=G.Layer;looseMask=0;}
             for(int i=0;i<25;i++)
             {

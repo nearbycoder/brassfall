@@ -8,6 +8,21 @@ namespace Brassfall
         // At a layer break the two outside seams unzip from the floor up.
         float crackTime;
         int crackSide,crackRow;
+        float chimneyClock;
+        void Crown(float dt,float damage)
+        {
+            if(!G.Boss || !motion || dt<=0 || particleAmount<=0 || G.State!=Phase.Active || page!=Page.Play)return;
+            chimneyClock+=dt*particleAmount*(7+30*damage);
+            while(chimneyClock>=1){
+                chimneyClock--;
+                V start=anchor+sideTurn[nearSide]*new V(Pick(-.36f,.36f),.608f,-.42f)*edge;
+                float scale=ThrowScale;
+                V up=(V.up*Pick(2.2f,5.4f)+V.right*Pick(-1.3f,1.3f)+V.forward*Pick(-1,1))*scale;
+                Emit(GrainKind.Ember,start,up,scale*Pick(.062f,.174f),Pick(.68f,1.73f),HotSpark);
+                if(Pick(0,1)<.36f)
+                    Emit(GrainKind.Smoke,start,up*.55f,scale*1.47f,2.36f,new Color(.16f,.13f,.12f,.77f));
+            }
+        }
         void ReleaseSteam()
         {
             if(!motion || particleAmount<=0)return;
