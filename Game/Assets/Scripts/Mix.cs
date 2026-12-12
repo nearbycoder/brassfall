@@ -23,6 +23,8 @@ namespace Brassfall
         }
         void SoundSetup()
         {
+            desks[0]=Voice();desks[1]=Voice();
+            desks[0].priority=desks[1].priority=10;
             ui=Voice();noise=Voice();room=Voice();
             for(int i=0;i<shots.Length;i++)shots[i]=Voice();
             foreach(string name in cues)soundBank[name]=Resources.Load<AudioClip>("Sound/"+name);
@@ -57,9 +59,52 @@ namespace Brassfall
             if(cue==Cue.Buy){Sample("Buy",.7f,true);return;}
             Sample(cue.ToString(),cue==Cue.Clear?.89f:cue==Cue.Dry?.35f:.64f);
         }
+        readonly AudioSource[] desks=new AudioSource[2];
+        readonly float[] gains=new float[2];
+        int activeDeck,playingZone=-1;
+        float crossfade,scoreLevel;
+        static readonly string[] Songs={"Dead Weight","Kiln Road","Below Zero","Night Relay","Firebreak","Last Transmission"};
+        void Music(float level)
+        {
+#if BRASS_CAPTURE
+            if(proof && !auditAudio)return;
+#endif
+            int next=G.Zone;
+            var live=desks[activeDeck];
+            bool overlap=live.clip && live.isPlaying && live.time>=live.clip.length-4.15f;
+            if(next!=playingZone || overlap)
+            {
+                var clip=next==playingZone?live.clip:Resources.Load<AudioClip>("Sound/Shift"+next);
+                playingZone=next;
+                if(clip)
+                {
+                    activeDeck=1-activeDeck;
+                    var player=desks[activeDeck];
+                    player.Stop();player.clip=clip;player.volume=0;
+                    player.Play();
+                    crossfade=live.isPlaying?0:.72f;
+                }
+            }
+            crossfade=Mathf.MoveTowards(crossfade,1,Time.unscaledDeltaTime/4);
+            gains[activeDeck]=Mathf.Sin(crossfade*Mathf.PI*.5f);
+            gains[1-activeDeck]=Mathf.Cos(crossfade*Mathf.PI*.5f);
+            scoreLevel=Mathf.MoveTowards(scoreLevel,page==Page.Play || page==Page.Title?1:.57f,Time.unscaledDeltaTime*1.1f);
+            for(int i=0;i<desks.Length;i++)
+            {
+                var track=desks[i];
+                track.volume=level*musicVolume*scoreLevel*gains[i]*.66f;
+                if(i!=activeDeck && crossfade>=1 && track.clip)
+                {
+                    var old=track.clip;
+                    track.Stop();track.clip=null;
+                    if(old!=desks[activeDeck].clip)Resources.UnloadAsset(old);
+                }
+            }
+        }
         void LateUpdate()
         {
             float level=audioOn?master:0;
+            Music(level);
             ui.volume=level*uiVolume;
             noise.volume=level*effectsVolume;
             room.volume=noise.volume*(page==Page.Play?.12f:.055f);

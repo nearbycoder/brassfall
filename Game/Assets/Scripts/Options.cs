@@ -200,7 +200,8 @@ namespace Brassfall
                 Slide(2,"Sound effects",ref effectsVolume);
                 Slide(3,"Interface",ref uiVolume);
                 Switch(4,"Sound enabled",ref audioOn);
-                Txt(left,453,512,63,"Levels are saved on this device.",18,Pale,body);
+                Txt(left,452,511,29,"NOW PLAYING     /     0"+(G.Zone+1),15,Brass);
+                Txt(left,483,510,53,Songs[G.Zone].ToUpper(),28,Paper,titleFont);
             }
             else if(tab==1)VideoPage();
             else if(tab==2)

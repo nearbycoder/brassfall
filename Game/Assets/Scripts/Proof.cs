@@ -9,7 +9,7 @@ namespace Brassfall
     // Included only in a local QA build. All level transitions use ordinary recorded inputs.
     public partial class Session
     {
-        bool proof,clean,verifyDirect;
+        bool proof,clean,verifyDirect,auditAudio;
         int projected,occluded,missed;
         string folder;
         void StartProof()
@@ -37,6 +37,31 @@ namespace Brassfall
         }
         IEnumerator Captures()
         {
+            if(Environment.GetEnvironmentVariable("BRASS_AUDIO")=="1"){
+                auditAudio=audioOn=true;
+                foreach(string name in cues){
+                    var clip=soundBank[name];
+                    if(!clip || clip.samples==0){Debug.LogError("Missing "+name);Application.Quit(9);yield break;}
+                    Sample(name,.12f);yield return null;
+                }
+                for(int zoneIndex=0;zoneIndex<6;zoneIndex++)
+                {
+                    var score=Resources.Load<AudioClip>("Sound/Shift"+zoneIndex);
+                    if(!score || score.length<58){Debug.LogError("Missing score "+zoneIndex);Application.Quit(10);yield break;}
+                    Debug.Log("Score "+zoneIndex+" duration "+score.length);
+                }
+                for(int f=0;f<100;f++)yield return null;
+                var speaker=desks[activeDeck];
+                if(!speaker.isPlaying || speaker.time<=0){Debug.LogError("Score did not advance");Application.Quit(11);yield break;}
+                int initial=activeDeck;
+                speaker.time=speaker.clip.length-3.5f;
+                for(int f=0;f<20;f++)yield return null;
+                if(initial==activeDeck || !desks[activeDeck].isPlaying || !desks[initial].isPlaying){
+                    Debug.LogError("No score overlap");Application.Quit(12);yield break;
+                }
+                Debug.Log("MIX VERIFIED "+cues.Length+" effects and 6 songs with overlap");
+                Application.Quit();yield break;
+            }
             if(Environment.GetEnvironmentVariable("BRASS_HIRES")=="1"){
                 foreach(int output in new[]{3,4})
                 {
