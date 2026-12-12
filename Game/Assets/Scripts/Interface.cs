@@ -380,7 +380,7 @@ namespace Brassfall
             else if(!link && Live && G.Level==1 && G.Layer==0 && G.RoundTicks<535)
                 Shadow(mid,559,G.RoundTicks<210?(usingPad?"LS   MOVE     /     RS   LOOK     /     A   JUMP     /     Y   ARMORY":mobile?"LEFT STICK   /   DRAG RIGHT TO LOOK":
                     Direct?"WASD   MOVE     /     DRAG RMB   LOOK     /     F   CENTER":"WASD   MOVE     /     SHIFT   RUN     /     SPACE   JUMP     /     F   CENTER"):
-                    usingPad?"RT   FIRE     /     LT   ZOOM     /     X   RELOAD":mobile?"HOLD FIRE   /   DRAG TO AIM":"HOLD LMB ON THE MARK   /   TAP FOR EXTRA DAMAGE",mobile?18:20,Paper);
+                    usingPad?"RT   FIRE     /     LT   ZOOM     /     X   RELOAD":mobile?"HOLD FIRE   /   DRAG TO AIM":"TAP ON GREEN FOR A STRONGER MARK HIT   /   HOLD TO REPEAT",mobile?18:20,Paper);
             else if(!link && Live && G.Hp<=G.MaxHp*(G.Layers-G.Layer-1)/G.Layers+1 && G.Bulls<G.Required)Shadow(mid,566,"ARMOR LOCKED   /   HIT THE BULLSEYE",21,Gold);
             else if(!link && Live && G.Level==1 && G.Layer==1)Shadow(mid,566,"SHOOT SUPPLY DRONES FOR CASH AND A REFILL",21,Paper);
         }
@@ -443,6 +443,14 @@ namespace Brassfall
                     Box(x-1,y+23,2,6,i<16*f?Accent:Shade);
                 }
                 GUI.matrix=old;
+            }
+            if(G.State==Phase.Active && (G.Gun==0 || G.Reload>0))
+            {
+                float f=(float)G.ReadyFraction;
+                float r=G.Reload>0?20:16;
+                Box(x-r-1,y+19,2*r+2,5,Ink);
+                Color lit=G.Reload>0?Ivory:f>=1?SignalGreen:Gold;
+                Box(x-r,y+20,2*r*f,3,lit);
             }
             if(G.State==Phase.Active && G.HitsToJump==1 && G.Window==0 && showHints)
             {

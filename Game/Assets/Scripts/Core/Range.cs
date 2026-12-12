@@ -171,6 +171,8 @@ namespace Brassfall
         public double Power=>PowerAt(Rank[0]);
         public int TempoFor(int gun)=>(!oldEconomy && gun==0?2:Rate[gun])+Rank[1];
         public int Tempo => TempoFor(Gun);
+        public double ReadyFraction=>Reload>0?1.0-(double)Reload/ReloadTime:
+            Math.Max(0,Math.Min(1,1-(30-cadence)/(Gun==3?90.0:30.0)));
         public int Drone => Rank[5]+(Perk(3)?2:0);
         public double Focus => (2.6+(Gun==4?1:0)+Rank[3]*.28)*(Perk(5)?1.4:1);
         public int Limit(int i) => i==0 ? Level*2 : Math.Min(12,(Level+3)/3+1);
