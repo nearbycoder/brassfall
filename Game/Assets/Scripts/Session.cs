@@ -99,6 +99,8 @@ namespace Brassfall
             Cursor.visible=!playing;
             if(!playing || Direct)yaw=pitch=0;
             drive=pendingFire=false;
+            if(next==Page.Workshop && !G.CanBuy(selectedPart))
+                for(int i=0;i<8;i++)if(G.CanBuy(i)){selectedPart=i;break;}
             if(next==Page.Locker)previewGun=G.Gun;
         }
         void Advance(int id)

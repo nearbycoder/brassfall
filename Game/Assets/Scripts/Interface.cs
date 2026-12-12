@@ -334,22 +334,66 @@ namespace Brassfall
             Stripes(mid-390,82,25,Gold);Txt(mid-349,61,485,66,text,40,Paper,titleFont);
             Right(mid+399,74,322,48,sub,25,Gold);
         }
+        int selectedPart;
+        float purchaseGlow;
+        static readonly string[] metrics={"BASE POWER","TEMPO","MAGAZINE","MARK MULTIPLIER","PAYOUT","DRONE HITS","MARK RADIUS","OVERDRIVE"};
+        string Stat(int part,int add)
+        {
+            switch(part){
+                case 0:return Fmt(Math.Round(G.Power*Math.Pow(1.51,add),2));
+                case 1:return (G.Tempo+add).ToString();
+                case 2:return (G.Capacity+5*add).ToString();
+                case 3:return (G.Focus+add*.28*(G.Perk(5)?1.4:1)).ToString("0.00")+"x";
+                case 4:return "+"+11*(G.Rank[4]+add)+"%";
+                case 5:return (G.Drone+add).ToString();
+                case 6:return (G.AimRadius+add).ToString();
+                default:return ((G.FuryDuration+add*12)/30f).ToString("0.0")+" s";
+            }
+        }
         void Shop()
         {
-            Panel(863,632);Header("UPGRADES","$"+Fmt(G.Cash));
-            for(int i=0;i<8;i++)
+            Panel(900,638);
+            float x=mid-410,r=mid+18;
+            Txt(x,67,385,62,"WORKSHOP",47,Paper,titleFont);
+            Right(mid+409,69,375,49,"$"+Fmt(G.Cash),34,Brass,titleFont);
+            Txt(x,126,245,22,"FIELD UPGRADES     /     ALL GUNS",15,Pale);
+            Right(x+377,126,118,22,"COST",15,Pale);
+            for(int j=0;j<8;j++)
             {
-                float x=mid-404+(i%2)*411,y=149+(i/2)*99;
-                Box(x,y,397,87,Slate);
-                bool can=G.CanBuy(i),open=G.Level>=Unlock[i],full=G.Rank[i]>=G.Limit(i);
-                Txt(x+14,y+7,260,36,Parts[i].ToUpper()+"   "+G.Rank[i]+"/"+G.Limit(i),23,open?Paper:Pale);
-                Txt(x+14,y+43,254,31,Descriptions[i],16,Pale,body);
-                if(Button(x+268,y+16,117,54,!open?"STAGE "+Unlock[i]:full?"MAX":"$"+Fmt(G.Cost(i)),can,19,can))
-                {record.Command(i);SaveRun();}
+                float y=157+j*54;
+                var rect=new Rect(x-9,y,399,51);
+                if(Press(rect)){selectedPart=j;purchaseGlow=0;}
+                bool picked=selectedPart==j,full=G.Rank[j]>=G.Limit(j);
+                bool open=G.Level>=Unlock[j],buy=G.CanBuy(j);
+                if(picked || Hot(rect))Print(ribbon,x-10,y,405,51,picked?Brass:Metal);
+                Box(x,y+52,379,1,Metal);
+                Color fg=picked?Ink:open?Paper:Pale;
+                Print(diagrams[j],x+2,y+6,38,38,picked?Ink:open?Ivory:Rule);
+                Txt(x+50,y+2,176,44,Parts[j].ToUpper(),21,fg);
+                Right(x+238,y+3,80,43,open?G.Rank[j]+" / "+G.Limit(j):"–",16,picked?Ink:Pale);
+                Right(x+375,y+3,124,43,!open?"CORE "+Unlock[j]:full?"MAX":"$"+Fmt(G.Cost(j)),19,picked?Ink:buy?Teal:Pale);
             }
-            Txt(mid-402,554,560,30,"DAMAGE  "+Fmt(G.Power)+"      /      RATE  "+G.Tempo+"      /      MARK  x"+G.Focus.ToString("0.0"),20,Mint);
-            Txt(mid-402,589,564,37,"Clear more stages to raise rank limits.",17,Pale,body);
-            if(Button(mid+199,570,202,63,"BACK",true))Show(Page.Play);
+            int i=selectedPart;
+            bool available=G.Level>=Unlock[i],maxed=G.Rank[i]>=G.Limit(i);
+            Color print=Art.Hex("312f27");
+            Print(chit,r+4,136,397,489,Color.black);
+            Print(chit,r,131,397,489,Ivory);
+            Txt(r+25,145,230,27,"ORDER    /    BF–0"+(i+1),16,print);
+            Right(r+370,145,174,27,"RANK   "+G.Rank[i].ToString("00"),16,print);
+            Box(r+25,174,345,2,print);
+            Center(r+198,178,350,54,Parts[i].ToUpper(),38,print,titleFont);
+            Print(diagrams[i],r+116,237,165,165,print);
+            Stamp(r+244,349,119,31,purchaseGlow>Time.unscaledTime?"FITTED":!available?"LOCKED":maxed?"MAX RANK":"MK   "+(G.Rank[i]+1).ToString("00"),Art.Hex("ab3b1f"));
+            Center(r+198,402,350,31,Descriptions[i],18,print,body);
+            Box(r+28,442,342,1,print);
+            Txt(r+28,448,163,49,metrics[i],16,print);
+            Right(r+366,449,202,46,Stat(i,0)+(maxed?"":"   >   "+Stat(i,1)),22,print);
+            for(int j=0;j<24;j++)Box(r+17+15*j,510,8,1,print);
+            string caption=!available?"UNLOCKS AT CORE "+Unlock[i]:maxed?"RANK LIMIT":G.CanBuy(i)?"INSTALL    /    $"+Fmt(G.Cost(i)):"NEED $"+Fmt(G.Cost(i)-G.Cash)+" MORE";
+            if(Button(r+26,533,346,63,caption,G.CanBuy(i),21,G.CanBuy(i)) && record.Command(i))
+            {purchaseGlow=Time.unscaledTime+.83f;SaveRun();}
+            if(Button(x,605,127,46,"BACK",false,18))Show(Page.Play);
+            Txt(x+146,606,253,43,"SELECT A PART TO INSPECT",15,Pale);
         }
         void Locker()
         {
