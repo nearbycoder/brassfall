@@ -60,6 +60,13 @@ class Check
                 if(g.State==Phase.Draft) Require(a.Command(8+(mode==0?0:rng.Next(3))),"draft");
                 continue;
             }
+            if(mode==0 && g.Level==3 && g.RoundTicks==0)
+            {
+                var pair=Record.Read(a.Save());
+                var p0=pair.Game.Mark;int initial=pair.Game.Shots;
+                pair.Tick(p0.X,p0.Y,true,false);pair.Tick(p0.X,p0.Y,false,false);
+                Require(pair.Game.Shots==initial+2,"Jackal echo");
+            }
             if(g.Ticks% (mode==0?30:300)==0 || g.RoundTicks==0)
             {
                 foreach(int j in buys)while(a.Command(j))decisions++;

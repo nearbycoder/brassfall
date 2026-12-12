@@ -46,6 +46,9 @@ namespace Brassfall
         public int Gun { get; private set; }
         internal bool Classic;
         bool trigger;
+        int follow, spacing;
+        public int VolleyLeft=>follow;
+        void ResetTrigger(){trigger=Perfect=false;follow=spacing=0;}
         public bool Perfect { get; private set; }
         public int Reload { get; private set; }
         public int ReloadTime => (Perk(4)?15:30)+Gun%2*4;
@@ -53,12 +56,12 @@ namespace Brassfall
         public bool Equip(int i)
         {
             if(i<0 || i>MaxGun || i==Gun || State!=Phase.Active || Reload>0)return false;
-            Gun=i; Ammo=0; Reload=ReloadTime; return true;
+            ResetTrigger();Gun=i; Ammo=0; Reload=ReloadTime; return true;
         }
         public bool Refill()
         {
             if(Ammo>=Capacity || Reload>0 || State!=Phase.Active)return false;
-            Reload=ReloadTime; return true;
+            ResetTrigger();Reload=ReloadTime; return true;
         }
         public readonly int[] Rank = new int[8];
         public readonly int[] PerksTaken = {-1,-1,-1,-1,-1};
@@ -158,7 +161,7 @@ namespace Brassfall
             MaxHp=Health(Level);
             Hp=MaxHp;
             if(Level==Issue[MaxGun]) Gun=MaxGun;
-            trigger=Perfect=false;
+            ResetTrigger();
             Reload=0; Ammo=Capacity; cadence=30; angle=Level*67; shield=0;
             Event=-1; Forecast=480; cacheAge=-90;
             Locate();
@@ -252,12 +255,30 @@ namespace Brassfall
             if(Reload>0){cadence=30; if(--Reload==0) Ammo=Capacity;}
             bool press=held && !trigger;
             trigger=held;
-            if(!held || Reload>0)return;
-            if(cadence<30 || (Ammo==0 && !Unlimited))return;
+            if(Reload>0 || (Ammo==0 && !Unlimited))return;
+            if(!Classic && Gun==1)
+            {
+                // Complete a pair on release. Spend the time budget of both shots up front.
+                if(follow>0)
+                {
+                    if(--spacing>0)return;
+                    follow--;
+                }
+                else
+                {
+                    if(!held || cadence<30)return;
+                    follow=1;spacing=1;cadence-=60;
+                }
+            }
+            else
+            {
+                if(!held || cadence<30)return;
+                cadence-=30;
+            }
             // Accurate individual taps reward timing without bypassing cadence.
-            Perfect=!Classic && Gun==0 && press && cadence>=30;
-            cadence-=30; Shots++;
-            if(!Unlimited && --Ammo==0){Reload=ReloadTime; Signal(Cue.Dry,Center);}
+            Perfect=!Classic && Gun==0 && press;
+            Shots++;
+            if(!Unlimited && --Ammo==0){ResetTrigger(); Reload=ReloadTime; Signal(Cue.Dry,Center);}
             var pos=new Point(x,y);
             bool star=Mark.Near(x,y,AimRadius) || (Twin && Other.Near(x,y,AimRadius));
             if(!star && (Math.Abs(x-Center.X)>153 || Math.Abs(y-Center.Y)>153)) { Signal(Cue.Miss,pos);return; }
@@ -285,7 +306,7 @@ namespace Brassfall
             Signal(star?Cue.Bull:Cue.Shot,pos,dealt);
             if(Hp<=gate+.01 && Bulls>=Required)
             {
-                Hp=gate; Streak=0; Rest=10; Reload=0;
+                ResetTrigger(); Hp=gate; Streak=0; Rest=10; Reload=0;
                 if(Layer==Layers-1)
                 {
                     State=Phase.Clear; Credit(MaxHp*.18); Signal(Cue.Clear,Center);
