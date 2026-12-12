@@ -27,6 +27,7 @@ namespace Brassfall
         }
         void SetupType()
         {
+            dial=Resources.Load<Texture2D>("Type/Dial");
             ribbon=Resources.Load<Texture2D>("Type/Ribbon");
             plate=Resources.Load<Texture2D>("Type/Plate");
             chit=Resources.Load<Texture2D>("Type/Chit");
@@ -237,38 +238,9 @@ namespace Brassfall
         void Hud()
         {
             float x=inset;
-            GUI.DrawTexture(new Rect(0,0,w,166),falloff);
-            GUI.DrawTextureWithTexCoords(new Rect(0,557,w,163),falloff,new Rect(0,1,1,-1));
-            Stripes(x+7,28,14,Gold);
-            Txt(x+34,18,189,31,"CREDITS",16,Paper);
-            Txt(x,45,199,41,"$"+Fmt(G.Cash),32,Paper,titleFont);
-            float hw=Mathf.Min(238,w*.219f);
-            Print(ribbon,mid-hw-14,12,hw*2+38,62,Shade);
-            Txt(mid-hw,16,hw*1.5f,24,"CORE "+G.Level.ToString("00")+"   /   "+Zones[G.Zone].ToUpper(),18,Paper);
-            Right(mid+hw,16,136,24,edge.ToString("0.0")+" M   "+Classes[(G.Level-1)%5].ToUpper(),16,Gold);
-            Bar(mid-hw,43,hw*2,6,trailing,Ivory);
-            Box(mid-hw,43,hw*2*(float)(G.Hp/G.MaxHp),6,G.Boss?Coral:Gold);
-            for(int i=1;i<G.Layers;i++)Box(mid-hw+i*hw*2/G.Layers-1,42,3,8,Ink);
-            Txt(mid-hw,50,246,22,Fmt(G.Hp)+" / "+Fmt(G.MaxHp),15,Paper,body);
-            Right(mid+hw,50,154,22,"MARKS   "+Math.Min(G.Bulls,G.Required)+" / "+G.Required,16,G.Bulls>=G.Required?Gold:Paper);
-            if(Buttons)
-            {
-                if(Button(w-x-139,22,83,44,"ARMORY",false,17))Show(Page.Locker);
-                if(Button(w-x-48,22,48,44,"II"))Pause();
-            }
-            else Right(w-x,18,180,34,usingPad?"MENU   /   PAUSE":"[ ESC ]   PAUSE",17,Paper);
-            if(showStreak && G.Streak>1)
-            {
-                float sy=(Buttons?79:53)-(motion?kick*4:0);
-                Right(w-x+1,sy+2,204,38,G.Streak+"  STREAK",29,Ink,ital);
-                Color streakColor=G.Streak>=40?SignalGreen:Gold;
-                Right(w-x,sy,204,38,G.Streak+"  STREAK",29,streakColor,ital);
-                float bar=w-x-144;
-                Print(ribbon,bar-9,sy+38,162,33,Shade);
-                Txt(bar,sy+38,90,26,"+"+(100*G.ChainBonus).ToString("0.#")+"% DMG",16,streakColor);
-                Right(w-x,sy+38,51,26,G.Streak>=40?"MAX":G.Streak+"/40",15,Paper);
-                Bar(bar,sy+64,144,3,(float)G.StreakLeft/G.StreakLife,G.StreakLeft<18?Coral:streakColor);
-            }
+            GUI.DrawTexture(new Rect(0,0,w,207),falloff);
+            GUI.DrawTextureWithTexCoords(new Rect(0,500,w,220),falloff,new Rect(0,1,1,-1));
+            TargetPanel(x);
             bool link=G.State==Phase.Interlock;
             if(link)
             {

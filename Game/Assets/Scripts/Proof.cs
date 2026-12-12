@@ -431,6 +431,17 @@ namespace Brassfall
         // remainder headlessly, and verify the final state by replaying the entire campaign.
         IEnumerator ImpactPass(int pass)
         {
+            if(Environment.GetEnvironmentVariable("BRASS_UI")=="1"){
+                motion=false;opened=0;
+                Show(Page.Title);DrawView(0);yield return Shot("title");
+                Show(Page.Play);DrawView(0);
+                Show(Page.Settings);
+                for(tab=0;tab<tabs.Length;tab++)yield return Shot("settings"+tab);
+                tab=0;Show(Page.Guide);yield return Shot("guide");
+                Show(Page.Locker);previewGun=2;yield return Shot("rack");
+                Show(Page.Pause);yield return Shot("pause");
+                Show(Page.Play);
+            }
             int[] focus={1,3,6,10,14,19,5,10,19,14,19,21,24,27,30,1,6,11,16,21,26,5,9,13,20,23,27,28,29,30};
             int stage=focus[pass-1],impacts=0,oldShown=0,active=0,peak=0;
             int[] samples=pass==14?new[]{1,stage,19,30,3,6}:pass==15?new[]{1,stage,19,30,10}:
@@ -454,7 +465,10 @@ namespace Brassfall
                         intro=0;DrawView(0);yield return Shot("summary");
                     }
                     Advance(0);
-                    if(G.State==Phase.Draft)Advance(0);
+                    if(G.State==Phase.Draft){
+                        if(G.Level==5){opened=0;yield return Shot("draft");}
+                        Advance(0);
+                    }
                     continue;
                 }
                 int t=G.RoundTicks;
