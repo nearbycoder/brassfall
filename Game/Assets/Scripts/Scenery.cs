@@ -155,6 +155,31 @@ namespace Brassfall
         readonly List<Transform> smoke=new List<Transform>(),bulbs=new List<Transform>();
         readonly List<V> vents=new List<V>();
         static V Dir(float degrees)=>Quaternion.Euler(0,degrees,0)*V.forward;
+        readonly Vector4[] weather={
+            new Vector4(.042f,-.036f,.022f,.013f),new Vector4(.26f,-.043f,.057f,.008f),
+            new Vector4(-.064f,-.102f,.027f,.034f),new Vector4(.12f,-.83f,.01f,.31f),
+            new Vector4(.057f,.11f,.022f,.046f),new Vector4(-.04f,.035f,.028f,.018f)
+        };
+        readonly string[] motes={"dec8a3","fbbe7c","f0f7ff","bacee2","ff7520","adffce"};
+        public float Density=1;
+        public bool Weather=true;
+        Transform fallout;
+        void BuildFallout()
+        {
+            const int n=1400;
+            var p=new V[n*4];var uv=new Vector2[p.Length];var faces=new int[n*6];
+            var r=new System.Random(85);
+            for(int i=0;i<n;i++)
+            {
+                var a=new V((float)r.NextDouble(),(float)r.NextDouble(),(float)r.NextDouble());
+                for(int j=0;j<4;j++){p[4*i+j]=a;uv[4*i+j]=new Vector2(j%2,j/2);}
+                int k=i*6;
+                faces[k]=4*i;faces[k+1]=4*i+1;faces[k+2]=4*i+2;
+                faces[k+3]=4*i+2;faces[k+4]=4*i+1;faces[k+5]=4*i+3;
+            }
+            var m=new Mesh{name="Yard fallout",vertices=p,uv=uv,triangles=faces,bounds=new Bounds(V.zero,V.one*400)};
+            fallout=Art.Show(m,null,new Material(Resources.Load<Shader>("Fallout")));
+        }
         public Scenery()
         {
             var data=new Texture2D(1024,1024,TextureFormat.RGBA32,true,true);
@@ -163,6 +188,7 @@ namespace Brassfall
             data.Apply(true,true);
             Shader.SetGlobalTexture("_Wear",data);
             Shader.SetGlobalVector("_SunVector",new V(-.52f,.394f,.87f).normalized);
+            BuildFallout();
             RenderSettings.skybox=new Material(Resources.Load<Shader>("Sky"));
             var floor=new Geometry();var g=new Geometry();var lamps=new Geometry();
             for(int i=-13;i<=13;i++)for(int j=-13;j<=13;j++)
@@ -288,6 +314,8 @@ namespace Brassfall
         }
         public void Animate(Transform cam,float time)
         {
+            if(Weather!=fallout.gameObject.activeSelf)fallout.gameObject.SetActive(Weather);
+            Shader.SetGlobalFloat("_Density",Density);
             foreach(var b in bulbs)b.rotation=cam.rotation;
             for(int j=0;j<smoke.Count;j++)
             {
@@ -300,6 +328,9 @@ namespace Brassfall
         }
         public void Set(int zone)
         {
+            Shader.SetGlobalVector("_Drift",weather[zone]);
+            Color dust=Art.Hex(motes[zone]);dust.a=zone==3?.42f:zone==4?1:.67f;
+            Shader.SetGlobalColor("_Dust",dust);
             Shader.SetGlobalColor("_Zenith",Art.Hex(sky[zone]));
             Shader.SetGlobalColor("_Haze",Art.Hex(mist[zone]));
             Shader.SetGlobalColor("_Filter",Art.Hex(tint[zone]));
