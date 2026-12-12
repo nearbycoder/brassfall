@@ -129,12 +129,15 @@ namespace Brassfall
                 if(d.z<0 && Mathf.Abs(d.x)<2)dot.x+=dx*.59f;
                 var frame=GUI.matrix;
                 Pivot(angle*Mathf.Rad2Deg-90,new Vector2(dot.x,dot.y));
-                Shadow(dot.x,dot.y-20,">",32,SignalGreen);
+                Pad(new Vector2(dot.x,dot.y),16,Carbon);
+                Icon(Mark.Next,dot.x-13,dot.y-13,26,SignalGreen);
                 GUI.matrix=frame;
                 dot.y-=61;
             }
             else dot.y-=44;
             if(Mathf.Abs(dot.x-mid)<102 && Mathf.Abs(dot.y-340)<50)dot.y=253;
+            if(supplyLabel.width>0 && supplyLabel.Overlaps(new Rect(dot.x-85,dot.y-26,170,75)))
+                dot.y=Mathf.Min(488,supplyLabel.yMax+30);
             float x=dot.x-79,y=dot.y;
             Color tint=G.SalvageTicks<3*Hz?Brass:SignalGreen;
             Print(ribbon,x,y,162,43,Shade);

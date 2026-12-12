@@ -247,12 +247,14 @@ namespace Brassfall
             bool link=G.State==Phase.Interlock;
             if(link)
             {
-                Shadow(mid,85,"HOLD FIRE ON LOCK "+(G.Links+1)+"  /  "+G.LinkCount,21,Paper);
-                Bar(mid-84,116,168,6,(float)G.Hold/G.LockTime,Mint);
+                SideFade(mid-166,86,166,51,true);SideFade(mid,86,166,51);
+                Icon(Mark.Lock,mid-106,91,24,Brass);
+                Center(mid+13,85,190,34,"HOLD ON LOCK "+(G.Links+1)+"  /  "+G.LinkCount,19,Paper);
                 float step=168f/G.LinkCount;
                 for(int j=0;j<G.LinkCount;j++){
                     float px=mid-84+j*step;
-                    Box(px,126,step-3,5,j<G.Links?SignalGreen:j==G.Links?Gold:Shade);
+                    Box(px,121,step-3,6,j<G.Links?SignalGreen:Rule);
+                    if(j==G.Links)Box(px,121,(step-3)*G.Hold/G.LockTime,6,Gold);
                 }
                 for(int j=G.Links;j<G.LinkCount;j++)
                 {
@@ -262,7 +264,9 @@ namespace Brassfall
                         var before=GUI.matrix;
                         for(int k=0;k<24;k++)
                         {
-                            Box(v.x-2,v.y-51,4,8,k*G.LockTime<G.Hold*24?Gold:Ink);
+                            bool progress=k*G.LockTime<G.Hold*24;
+                            Box(v.x-3,v.y-54,6,12,Carbon);
+                            Box(v.x-2,v.y-53,4,10,progress?SignalGreen:k%6==0?Brass:Rule);
                             Pivot(15,new Vector2(v.x,v.y));
                         }
                         GUI.matrix=before;
@@ -297,7 +301,8 @@ namespace Brassfall
                     Vector2 at=new Vector2(mid,360)+direction*Mathf.Min((mid-86)/(Mathf.Abs(direction.x)+.01f),223/(Mathf.Abs(direction.y)+.01f));
                     var old=GUI.matrix;
                     Pivot(Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg,at);
-                    Shadow(at.x,at.y-24,">",38,Gold);
+                    Pad(at,21,Carbon);
+                    Icon(Mark.Double,at.x-15,at.y-15,30,Gold);
                     GUI.matrix=old;
                     if(showHints && hint.z<=0)Shadow(at.x-direction.x*55,at.y-12,usingPad?"RS   CORE":mobile?"FIND":"F   CORE",18,Paper);
                 }
@@ -307,10 +312,14 @@ namespace Brassfall
             {
                 V p=Ui(cache.position);
                 if(p.z>0 && p.y>154 && p.y<630){
-                    supplyLabel=new Rect(p.x-47,p.y-59,94,61);
-                    Color tint=G.SupplyLeft<=45?Coral:G.Jackpot?Gold:Mint;
-                    Shadow(p.x,p.y-58,G.Jackpot?"AIRSTRIKE":"+ SUPPLY",17,G.Jackpot?Gold:Mint);
-                    Bar(p.x-36,p.y-29,72,3,(float)G.SupplyLeft/SupplyLife,tint);
+                    float l=Mathf.Clamp(p.x-61,inset,w-inset-122);
+                    float top=p.y-70;
+                    supplyLabel=new Rect(l,top,122,74);
+                    Color tint=G.SupplyLeft<=45?Coral:G.Jackpot?Gold:Ivory;
+                    SideFade(l-16,top,77,32,true);SideFade(l+61,top,77,32);
+                    Icon(Mark.Drone,l+8,top+4,24,tint);
+                    Txt(l+37,top,87,30,G.Jackpot?"AIRSTRIKE":"SUPPLY",17,tint);
+                    Bar(l+13,top+30,96,3,(float)G.SupplyLeft/SupplyLife,tint);
                 }
             }
             DrawHits();
