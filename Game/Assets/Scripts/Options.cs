@@ -194,7 +194,9 @@ namespace Brassfall
         void Row(int i,string name)
         {
             float y=144+i*57;
-            if(Focused(i))FocusFrame(new Rect(left-9,y,535,54));
+            var area=new Rect(left-9,y,535,54);
+            if(Focused(i)||Hot(area))Box(area.x,y,535,54,Metal);
+            if(Focused(i))FocusFrame(area);
             Txt(left,y,226,54,name,19,Paper,body);
             Box(left,y+55,519,1,Metal);
         }
@@ -262,7 +264,7 @@ namespace Brassfall
             {
                 float y=148+i*59;
                 var area=new Rect(x-7,y,242,56);
-                if(Press(area))tab=i;
+                if(Press(area)){tab=i;menuRow=0;adjust=0;}
                 bool current=tab==i;
                 ListHighlight(area,current);
                 Icon((Mark)((int)Mark.Sound+i),x+11,y+14,28,current?Brass:Pale);
@@ -276,14 +278,15 @@ namespace Brassfall
                 Slide(2,"Sound effects",ref effectsVolume);
                 Slide(3,"Interface",ref uiVolume);
                 Switch(4,"Sound enabled",ref audioOn);
-                bool audible=audioOn && master*musicVolume>0 && desks[0] && (desks[0].isPlaying||desks[1].isPlaying);
-                Txt(left,454,511,29,(audible?"NOW PLAYING":"SHIFT SOUNDTRACK")+"     /     0"+(G.Zone+1),15,Brass);
-                Txt(left,481,372,53,Songs[G.Zone].ToUpper(),28,Paper,titleFont);
-                for(int i=0;i<24;i++){
-                    float t=motion && audible?Time.unscaledTime*6:0;
-                    float h=audible?6+Mathf.Abs(Mathf.Sin(i*1.24f+t)*Mathf.Cos(i*.37f+t*.29f))*46:5;
-                    Box(left+368+i*6,522-h,4,h,audible?Teal:Rule);
-                }
+                var track=desks[activeDeck];
+                bool loaded=track && track.clip;
+                bool audible=loaded && audioOn && master*musicVolume>0 && track.isPlaying;
+                float time=loaded?track.time:0,duration=loaded?track.clip.length:0;
+                Landscape(G.Zone,left,460,168,79);
+                Txt(left+188,452,332,29,(audible?"NOW PLAYING":"SHIFT SOUNDTRACK")+"     /     0"+(G.Zone+1),15,Brass);
+                Txt(left+188,478,331,46,Songs[G.Zone].ToUpper(),26,Paper,titleFont);
+                if(loaded)Right(left+519,452,143,29,ClockText(time)+"  /  "+ClockText(duration),15,Pale);
+                Bar(left+189,533,330,4,duration>0?time/duration:0,Teal);
             }
             else if(tab==1)VideoPage();
             else if(tab==2)
@@ -333,10 +336,12 @@ namespace Brassfall
                 Slide(1,"Zoom speed",ref padZoom,.1f,1);
                 Slide(2,"Stick dead zone",ref padDead,.04f,.4f);
                 Switch(3,"Invert stick look",ref padInvert);
-                Txt(left,389,520,38,"LS   MOVE / SPRINT      RS   LOOK / CENTER      A   JUMP",18,Ivory);
-                Txt(left,431,520,38,"LT   ZOOM       RT   FIRE       LB / RB   CYCLE       X   RELOAD",18,Ivory);
-                Txt(left,473,520,38,"UP   WORKSHOP       DOWN   FIT       RIGHT   OVERDRIVE",18,Ivory);
-                Txt(left,515,520,38,"Y   ARMORY       MENU   PAUSE       B   BACK",18,Ivory);
+                StickMeter(new Vector2(left+48,454),rawMove,"LS");
+                StickMeter(new Vector2(left+167,454),rawLook,"RS");
+                Txt(left+246,389,276,36,padOnline?"CONTROLLER CONNECTED":"NO CONTROLLER",18,padOnline?Teal:Pale);
+                Txt(left+246,427,279,32,"Orange ring   /   Dead zone",17,Ivory,body);
+                Txt(left+246,462,279,32,"LS    MOVE        RS    LOOK",18,Paper);
+                Txt(left+246,497,279,32,"LT    ZOOM        RT    FIRE",18,Paper);
             }
             else
             {
@@ -352,7 +357,7 @@ namespace Brassfall
             }
             if(Button(x,579,210,56,"RESET TAB",false,18))
                 ResetTab();
-            if(Button(mid+167,581,237,58,"DONE",true))Show(back);
+            if(Button(mid+167,581,237,58,"SAVE & BACK",true))Show(back);
         }
         void ResetTab()
         {

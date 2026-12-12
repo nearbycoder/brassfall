@@ -16,7 +16,8 @@ namespace Brassfall
             public bool Held(KeyPad key)=>(keys & (1<<(int)key))!=0;
         }
         PadFrame pad;
-        bool usingPad,padInvert;
+        bool usingPad,padInvert,padOnline;
+        Vector2 rawMove,rawLook;
         float padSpeed,padDead,padZoom,nextRepeat;
         int padPressed,menuRow,repeatAxis,adjust,openingAxis;
         bool Down(KeyPad key)=>(padPressed & (1<<(int)key))!=0;
@@ -60,8 +61,8 @@ namespace Brassfall
             int mask=BrassReadPad(sticks);
             if(mask<0)return false;
             state.keys=mask;
-            state.move=Stick(new Vector2(sticks[0],-sticks[1]));
-            state.look=Stick(new Vector2(sticks[2],-sticks[3]));
+            state.move=Stick(rawMove=new Vector2(sticks[0],-sticks[1]));
+            state.look=Stick(rawLook=new Vector2(sticks[2],-sticks[3]));
 #else
             if(activePad!=null && (!activePad.added || !activePad.enabled)){
                 activePad=null;
@@ -70,8 +71,8 @@ namespace Brassfall
             var p=Gamepad.current;
             if(p==null || !p.enabled)return false;
             activePad=p;
-            state.move=Stick(p.leftStick.ReadUnprocessedValue());
-            state.look=Stick(p.rightStick.ReadUnprocessedValue());
+            state.move=Stick(rawMove=p.leftStick.ReadUnprocessedValue());
+            state.look=Stick(rawLook=p.rightStick.ReadUnprocessedValue());
             state.Set(KeyPad.South,p.buttonSouth.isPressed);state.Set(KeyPad.East,p.buttonEast.isPressed);
             state.Set(KeyPad.West,p.buttonWest.isPressed);state.Set(KeyPad.North,p.buttonNorth.isPressed);
             state.Set(KeyPad.LB,p.leftShoulder.isPressed);state.Set(KeyPad.RB,p.rightShoulder.isPressed);
@@ -92,7 +93,7 @@ namespace Brassfall
         void ReadPad()
         {
             int last=pad.keys;
-            bool connected=SamplePad(out pad);
+            bool connected=padOnline=SamplePad(out pad);
             padPressed=pad.keys & ~last;
             if(!connected && usingPad){Pause();PadMode(false);}
             bool mouseMoved=usingPad && Mouse.current!=null && Mouse.current.delta.ReadValue().sqrMagnitude>4;

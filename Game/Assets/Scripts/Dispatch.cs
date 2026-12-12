@@ -137,6 +137,20 @@ namespace Brassfall
             }
             if(Button(mid+185,581,218,58,"BACK",true))Show(back);
         }
+        void StickMeter(Vector2 at,Vector2 raw,string label)
+        {
+            Vector2 value=padOnline?Vector2.ClampMagnitude(raw,1):Vector2.zero;
+            Pad(at,42,Rule);Pad(at,40,Carbon);
+            Box(at.x-36,at.y,72,1,Rule);Box(at.x,at.y-36,1,72,Rule);
+            Pad(at,39*padDead,Art.Hex("c9783b"));Pad(at,Mathf.Max(.8f,39*padDead-1.5f),Ink);
+            Pad(at+new Vector2(value.x,-value.y)*39,4.5f,value.magnitude>padDead?Teal:Paper);
+            Center(at.x,at.y+43,116,29,label+"    "+(padOnline?Mathf.RoundToInt(value.magnitude*100)+"%":"—"),16,Paper);
+        }
+        string ClockText(float seconds)
+        {
+            int s=Mathf.Max(0,(int)seconds);
+            return (s/60)+":"+(s%60).ToString("00");
+        }
         void Ticket(float x,float y)
         {
             var matrix=GUI.matrix;
