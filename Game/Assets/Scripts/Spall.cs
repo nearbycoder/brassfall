@@ -5,7 +5,7 @@ namespace Brassfall
 {
     public partial class Session
     {
-        enum GrainKind { Spark }
+        enum GrainKind { Spark, Chip }
         struct Grain
         {
             public V pos,vel;
@@ -62,13 +62,37 @@ namespace Brassfall
                 g.pos+=g.vel*dt;
             }
         }
+        void Fragments(V at,V normal,int count,bool large)
+        {
+            float scale=ThrowScale;
+            V right=V.Cross(normal,V.up).normalized;
+            for(int j=0;j<count;j++){
+                V dir=right*Pick(-1,1)+normal*Pick(.15f,.87f)+V.up*Pick(-.51f,1.17f);
+                float size=scale*Pick(.017f,.07f)*(large?2.15f:1);
+                V start=at;
+                if(large)start+=(right*Pick(-.42f,.42f)+V.up*Pick(-.42f,.42f))*edge;
+                Color metal=j%4==0?new Color(.65f,.44f,.22f):new Color(.31f,.285f,.24f);
+                Emit(GrainKind.Chip,start,dir*(scale*Pick(2,large?9:5)),size,Pick(.51f,1.34f),metal);
+            }
+        }
         void DrawGrain(ref Grain g,V view)
         {
             float age=g.time/g.life;
             var tint=g.tint;
             tint.a*=Mathf.Clamp01((1-age)*3);
-            tint.g*=1-.7f*age;
-            tint.b*=1-age;
+
+            if(g.kind==GrainKind.Chip){
+                float angle=g.spin+g.time*(6+g.spin*3);
+                V side=lens.transform.right*Mathf.Cos(angle)+lens.transform.up*Mathf.Sin(angle);
+                V down=V.Cross(side,view.normalized);
+                float facet=Mathf.Sin(angle*1.53f);
+                float scale=g.width*Mathf.Clamp01((1-age)*6);
+                float light=.48f+.6f*Mathf.Max(0,facet);
+                tint.r*=light;tint.g*=light;tint.b*=light;
+                batch.Quad(g.pos,side*scale,down*(scale*(.21f+.56f*Mathf.Abs(facet))),tint,1);
+                return;
+            }
+            tint.g*=1-.7f*age;tint.b*=1-age;
             V half=g.vel*(.003f+.002f*g.spin)*(1-.5f*age);
             V axis=V.Cross(half,view).normalized*(g.width*3.65f);
             batch.Quad(g.pos-half,half,axis,tint,0);

@@ -30,6 +30,13 @@ Shader "Brassfall/Spall" {
      half3 head=lerp(color*.35,color+half3(.07,.22,.23),t*t);
      return half4((head*spine*1.45+color*corona*corona*.39)*opacity*sqrt(t)*saturate((1-t)*17),0);
     }
+    if(shape<1.5){
+     half edge=max(abs(q.x+.24*q.y),abs(q.y-.21*q.x)+.17*q.x);
+     half cut=max(edge,dot(q,float2(.61,-.94)));
+     opacity*=saturate((.89-cut)*16);
+     color*=lerp(.55,1.3,step(q.y,q.x*.43+.16));
+     color+=half3(.43,.32,.17)*step(.71,cut);
+    }
     return half4(color*opacity,opacity);
    }
    ENDCG

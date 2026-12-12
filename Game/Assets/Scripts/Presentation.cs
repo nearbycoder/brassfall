@@ -52,8 +52,7 @@ namespace Brassfall
         {
             public Transform item; public V vel; public float age,life; public V size;
         }
-        readonly Particle[] particles=new Particle[172];
-        int cursor,puff;
+        int puff;
         float trailing=1;
         readonly Particle[] cinders=new Particle[18];
         void CreateView()
@@ -142,11 +141,6 @@ namespace Brassfall
             {
                 var plume=Art.Sprite(null,Art.Haze(i%2==0?"342d28":"948471",.47f));
                 plume.gameObject.SetActive(false);cinders[i]=new Particle{item=plume};
-            }
-            for(int i=0;i<particles.Length;i++)
-            {
-                var t=Art.Block(null,V.zero,V.one,"ffcb28",true);t.gameObject.SetActive(false);
-                particles[i]=new Particle{item=t};
             }
             for(int i=0;i<line.Length;i++)
                 line[i]=Art.Block(null,V.zero,V.one,"ffac43",true);
@@ -442,18 +436,6 @@ namespace Brassfall
                     f.vel=new V(f.vel.x*.56f,Mathf.Abs(f.vel.y)*.29f,f.vel.z*.56f);
                 }
             }
-            foreach(var f in particles)
-            {
-                if(f.age<=0)continue;
-                f.age-=dt;
-                if(f.age<=0){f.item.gameObject.SetActive(false);continue;}
-                f.vel.y-=13*dt;
-                f.item.position+=f.vel*dt;
-                if(f.item.position.y<.12f){f.vel.y=Mathf.Abs(f.vel.y)*.42f; f.item.position+=V.up*.045f;}
-                if(f.size.x<.04f && f.vel.sqrMagnitude>.001f)f.item.rotation=Q.LookRotation(f.vel);
-                else f.item.Rotate(223*dt,399*dt,201*dt);
-                f.item.localScale=f.size*Mathf.Min(1,f.age*3.5f);
-            }
         }
         void FaultLine()
         {
@@ -491,21 +473,7 @@ namespace Brassfall
                 cloud.life=cloud.age=big?1.16f:.74f;
                 cloud.vel=V.up*R.Range(1.4f,2.6f)+across*R.Range(-1.6f,1.6f)-inward*1.02f;
             }
-            for(int i=0;i<count;i++)
-            {
-                var f=particles[cursor++%particles.Length];
-                f.item.position=at;
-                f.item.gameObject.SetActive(true);
-                f.age=f.life=R.Range(.55f,1.55f)*(big?2.5f:1);
-                f.vel=R.insideUnitSphere*(big?Mathf.Min(15,edge+3):4)+V.up*(big?4:1)-inward*2.1f;
-                if(big && count>35)f.item.position+=(across*R.Range(-.44f,.44f)+V.up*R.Range(-.39f,.39f))*edge;
-                bool spark=i%2==0;
-                if(spark){
-                    f.vel*=1.6f;f.vel.y+=2.5f;f.age=f.life=R.Range(.19f,.53f);
-                }
-                f.size=spark?new V(.021f,.021f,R.Range(.12f,.38f)):new V(1,.46f,.76f)*R.Range(.045f,big?Mathf.Min(.94f,.125f*edge):.16f);
-                f.item.GetComponent<Renderer>().sharedMaterial=spark?Art.Paint(i%4==0?"ffd477":"ff7221",true):Art.Paint(i%2==0?"2d2a26":"64605a");
-            }
+            Fragments(at,-inward,Mathf.CeilToInt(count*.7f),big && count>35);
         }
         void Effects(Cue c,Point pos,double amount)
         {
