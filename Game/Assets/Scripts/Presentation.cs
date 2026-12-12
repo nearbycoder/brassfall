@@ -45,7 +45,7 @@ namespace Brassfall
         Material plates;
         int currentGun=-1,zone=-1;
         float kick,glint,shake,bob,aim;
-        float impactTimer, intro;
+        float impactTimer, intro, supportTime;
         bool critical;
         string[] palette={"f6f4e7","e5c090","dfe8ee","cae0e5","d29f82","bdd2bd"};
         class Particle
@@ -349,7 +349,8 @@ namespace Brassfall
                 pathAge[i]-=dt;
                 if(pathAge[i]<=0 || title)paths[i].gameObject.SetActive(false);
             }
-            droneRay.gameObject.SetActive(kick>.44f && G.Drone>0 && G.Hits%5==0 && !title);
+            supportTime=Mathf.Max(0,supportTime-dt);
+            droneRay.gameObject.SetActive(supportTime>0 && !title);
             bool gone=G.State==Phase.Clear || G.State==Phase.Complete || G.State==Phase.Draft;
             core.gameObject.SetActive(title||!gone);
             fins.gameObject.SetActive(!title && G.Boss);
@@ -534,7 +535,10 @@ namespace Brassfall
                     if(i>0 && Math.Abs(pos.X+dx-G.Center.X)<=153 && Math.Abs(pos.Y+Math.Abs(dx)/5-G.Center.Y)<=153)
                         Shatter(end,5,false);
                 }
-                RayFX(droneRay,p+V.up*6+across*4,p,.04f);
+                if((c==Cue.Bull || c==Cue.Shot) && amount>0 && G.Drone>0 && G.Hits%5==0){
+                    RayFX(droneRay,p+V.up*6+across*4,p,.04f);
+                    supportTime=.082f;
+                }
                 if(c==Cue.Miss)return;
                 if((c==Cue.Bull || c==Cue.Shot) && amount>=0){
                     var spot=impacts[scorch++%impacts.Length];

@@ -9,7 +9,7 @@ namespace Brassfall
         struct Hit
         {
             public V origin;
-            public bool marked,special,finish;
+            public bool marked,special,finish,supported;
             public string text;
             public Color tint;
             public float age,life;
@@ -38,6 +38,7 @@ namespace Brassfall
             double gate=G.MaxHp*(G.Layers-1-G.Layer)/G.Layers;
             bool closing=damage>0 && G.Bulls>=G.Required && G.Hp<=gate+.01;
             bool special=damage>0 && (G.Ticks==faultTick || G.Ticks==strikeTick);
+            bool support=damage>0 && G.Drone>0 && G.Hits%5==0;
             bool totals=hitStyle==2;
             bool volley=G.Gun==1 || G.Gun==2;
             bool burst=damage>0 && (totals || volley || G.Tempo>=6 || G.Fury>0 || G.Event==2);
@@ -48,13 +49,13 @@ namespace Brassfall
                 if(!last.special && last.life>0 && last.damage>0 && last.gun==G.Gun && last.side==hitSide &&
                     G.Ticks-last.tick<interval && followUp){
                     last.damage+=damage;last.count++;last.text=Amount(last.damage);
-                    last.marked|=critical;last.tint=last.marked?Gold:tint;
+                    last.supported|=support;last.marked|=critical;last.tint=last.marked?Gold:tint;
                     last.tag=HitTag(last.marked,last.count);last.pulse=.095f;
                     return;
                 }
             }
             hits[ticker++%hits.Length]=new Hit{
-                origin=lens.WorldToViewportPoint(at),marked=damage>0 && critical,special=special,
+                origin=lens.WorldToViewportPoint(at),marked=damage>0 && critical,special=special,supported=support,
                 text=text,tint=tint,size=size,damage=damage,gun=G.Gun,tag=damage>0?HitTag(critical,1):null,
                 count=1,life=burst?.625f:.82f,side=hitSide,tick=G.Ticks
             };
@@ -122,6 +123,17 @@ namespace Brassfall
                 }
                 Center(0,-height*.5f-15,174,24,h.tag,18,ink,ital);
                 Center(0,-height*.5f-17,174,24,h.tag,18,tint,ital);
+            }
+            if(hitTags && !compact && h.supported && !h.special){
+                // Light the corners only on totals that actually include a fifth-hit drone bonus.
+                Color tip=new Color(.55f,1,.83f,tint.a);
+                float d=Mathf.Min(88,10+h.text.Length*pixels*.223f);
+                for(int side=-1;side<=1;side+=2){
+                    float x0=side*d;
+                    Box(x0-6,6,12,5,ink);
+                    Box(x0-5,7,10,3,tip);
+                    Box(x0-4,13,8,3,tip);
+                }
             }
             Label(0,0,tint);
             GUI.matrix=old;

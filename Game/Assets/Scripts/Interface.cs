@@ -338,6 +338,12 @@ namespace Brassfall
                 Print(ribbon,x,150,158,36,Shade);
                 Txt(x+9,150,149,36,"HEAT   /   +"+G.HeatBonus+"% DMG",17,Gold);
             }
+            if(G.Drone>0 && Live && !link && showHints){
+                float row=G.HeatBonus>0?192:151;
+                Print(ribbon,x,row,142,42,Shade);
+                Txt(x+9,row,124,25,"SUPPORT   +"+G.Drone,15,Teal);
+                for(int i=0;i<5;i++)Box(x+9+25*i,row+28,21,4,i<G.Hits%5?Teal:i==4?Gold:Rule);
+            }
             if(G.Airstrike && Live)Shadow(mid,500,"AIRSTRIKE READY   /   HIT A MARK",20,Gold);
             if(showSight && Live)
             {
