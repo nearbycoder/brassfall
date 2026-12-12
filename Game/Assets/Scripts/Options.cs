@@ -15,7 +15,7 @@ namespace Brassfall
         int InkIndex=>hitInk==0?G.InkTier:Mathf.Min(hitInk-1,G.InkTier);
         Color HitInk=>hues[InkIndex];
         float hitScale;
-        bool hitTags,hitSparks,showOrders;
+        bool hitTags,hitSparks,showOrders,smokeOn,metalOn;
         static readonly string[] layouts={"Burst","Compact","Totals"};
         static readonly string[] colors={"Chalk","Amber","Mint","Cyan"};
         Color SightTint=>sightTint==0?Paper:sightTint==1?Gold:sightTint==2?Teal:Art.Hex("87d7ff");
@@ -103,6 +103,8 @@ namespace Brassfall
             showSight=PlayerPrefs.GetInt("sight",1)==1;
             crossScale=PlayerPrefs.GetFloat("crossScale",1);
             particleAmount=Mathf.Clamp01(PlayerPrefs.GetFloat("debris",.78f));
+            smokeOn=PlayerPrefs.GetInt("clouds",1)==1;
+            metalOn=PlayerPrefs.GetInt("flakes",1)==1;
             particleLimit=Mathf.Clamp(PlayerPrefs.GetInt("particleLimit",0),0,particleLimits.Length-1);
             fov=Mathf.Clamp(PlayerPrefs.GetFloat("fieldOfView",66),52,90);
             aimSpeed=PlayerPrefs.GetFloat("aimSpeed",.66f);
@@ -144,6 +146,8 @@ namespace Brassfall
             PlayerPrefs.SetFloat("crossScale",crossScale);
             PlayerPrefs.SetFloat("debris",particleAmount);
             PlayerPrefs.SetInt("particleLimit",particleLimit);
+            PlayerPrefs.SetInt("clouds",smokeOn?1:0);
+            PlayerPrefs.SetInt("flakes",metalOn?1:0);
             PlayerPrefs.SetFloat("aimSpeed",aimSpeed);
             PlayerPrefs.SetInt("tint",sightTint);
             PlayerPrefs.SetInt("quality",quality);
@@ -177,7 +181,7 @@ namespace Brassfall
 #endif
                 case 2:return i<6 && (i>0 || !mobile);
                 case 3:return i<7;
-                case 4:return i<5;
+                case 4:return i<7;
                 case 5:return i<6;
                 default:return i<4;
             }
@@ -328,7 +332,9 @@ namespace Brassfall
                 Switch(3,"Weather",ref precipitation);
                 world.Weather=precipitation;
                 if(Choose(4,"Particle limit",ref particleLimit,particleLimits))UpdateLimit();
-                Txt(left,453,516,46,"Active limit    /    "+grainLimit+" particles",18,Pale,body);
+                Switch(5,"Smoke and steam",ref smokeOn);
+                Switch(6,"Metal fragments",ref metalOn);
+                if(particleLimit==0)Center(left+365,414,187,16,grainLimit+" MAX",12,Teal);
             }
             if(Button(x,579,210,56,"RESET TAB",false,18))
                 ResetTab();
@@ -343,7 +349,7 @@ namespace Brassfall
                 case 3:showOrders=showSight=showNumbers=showHints=showStreak=true;crossScale=1;sightTint=0;break;
                 case 5:hitInk=hitStyle=0;hitScale=1;showNumbers=hitTags=hitSparks=true;break;
                 case 6:padSpeed=1;padDead=.16f;padZoom=.48f;padInvert=false;break;
-                default:particleLimit=0;UpdateLimit();particleAmount=.78f;motion=flashes=precipitation=true;world.Weather=true;break;
+                default:smokeOn=metalOn=true;particleLimit=0;UpdateLimit();particleAmount=.78f;motion=flashes=precipitation=true;world.Weather=true;break;
             }
         }
     }

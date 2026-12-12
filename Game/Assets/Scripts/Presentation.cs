@@ -323,7 +323,7 @@ namespace Brassfall
             flare.localScale=V.one*(kick*.46f);
             flare.rotation=lens.transform.rotation;
             flare.gameObject.SetActive(flashes && !title && kick>.1f);
-            haze.gameObject.SetActive(!title && glint>.04f);
+            haze.gameObject.SetActive(!title && glint>.04f && particleAmount>0 && smokeOn && motion);
             haze.rotation=lens.transform.rotation;haze.localScale=V.one*Mathf.Min(4,edge*.28f)*(1-glint);
             glare.gameObject.SetActive(flashes && !title && glint>.1f);
             glare.rotation=haze.rotation;glare.localScale=V.one*glint*Mathf.Min(4,edge*.32f);

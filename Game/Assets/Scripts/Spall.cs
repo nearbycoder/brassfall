@@ -37,6 +37,11 @@ namespace Brassfall
         }
         void Emit(GrainKind kind,V p,V speed,float width,float life,Color tint)
         {
+            if(particleAmount<=0 || kind==GrainKind.Smoke && !smokeOn || kind==GrainKind.Chip && !metalOn)return;
+            if(!motion){
+                if(kind!=GrainKind.Spark || Pick(0,1)>.19f)return;
+                life=Mathf.Min(life,.22f);speed*=.55f;
+            }
             int i;
             if(grainCount<grainLimit)i=grainCount++;
             else{
@@ -151,8 +156,9 @@ namespace Brassfall
                 Mathf.Abs(V.Dot(view,camUp))>halfHeight*depth+margin)return;
             float age=g.time/g.life;
             float d2=view.sqrMagnitude;
-            if(d2<.19f)return;
+            if(d2<.19f || g.kind==GrainKind.Smoke && !smokeOn || g.kind==GrainKind.Chip && !metalOn)return;
             var tint=g.tint;
+            if(!flashes && (g.kind==GrainKind.Spark || g.kind==GrainKind.Ember))tint.a*=.44f;
             tint.a*=Mathf.Clamp01((1-age)*3)*Mathf.Clamp01((d2-.19f)*.43f);
 
             // Fade the centers of large fragments crossing the sight. Leave their outer arcs intact.

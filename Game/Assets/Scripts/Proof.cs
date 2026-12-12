@@ -420,7 +420,7 @@ namespace Brassfall
             int[] samples=pass==14?new[]{1,stage,19,30,3,6}:pass==15?new[]{1,stage,19,30,10}:
                 pass==16?new[]{1,stage,19,30,14}:new[]{1,stage,19,30};
             int highWater=0;bool leaking=false,ruptured=false,steamed=false;
-            quality=2;particleLimit=0;UpdateLimit();particleAmount=.78f;
+            smokeOn=metalOn=true;quality=2;particleLimit=0;UpdateLimit();particleAmount=.78f;
             hitInk=0;showOrders=showNumbers=motion=showHints=showStreak=true;
             hitStyle=0;hitScale=1;hitTags=hitSparks=true;
             intro=0;Show(Page.Play);pointer=screenCenter;
