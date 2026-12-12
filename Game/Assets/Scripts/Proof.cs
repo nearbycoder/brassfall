@@ -579,6 +579,17 @@ namespace Brassfall
             Ensure(menuRow==5 && hitInk<=G.InkTier+1,"earned inks");
             yield return Tap(GamepadButton.West);
             Ensure(hitInk==0 && hitStyle==0 && hitTags && hitSparks,"damage reset");
+            yield return Tap(GamepadButton.LeftShoulder);
+            int savedLimit=particleLimit;
+            for(int j=0;j<4;j++)yield return Tap(GamepadButton.DpadDown);
+            yield return Tap(GamepadButton.DpadRight);
+            Ensure(tab==4 && particleLimit==(savedLimit+1)%particleLimits.Length,"particle budget");
+            yield return Tap(GamepadButton.DpadDown);
+            bool oldSmoke=smokeOn;
+            yield return Tap(GamepadButton.South);
+            Ensure(oldSmoke!=smokeOn,"smoke control");
+            yield return Tap(GamepadButton.West);
+            Ensure(smokeOn && metalOn && particleLimit==0,"effects reset");
             yield return Tap(GamepadButton.East);
             yield return Tap(GamepadButton.South);
             Ensure(page==Page.Play && !freeLook && !mobile,"enter yard");

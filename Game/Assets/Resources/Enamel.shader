@@ -22,7 +22,7 @@ Shader "Brassfall/Weathered"
             float3 world:TEXCOORD0; float3 local:TEXCOORD1;
             float3 n:TEXCOORD2; float2 uv:TEXCOORD3;
         };
-        float4 _Tint, _Haze, _Filter, _Panel, _SunVector, _FlashPos, _Target;
+        float4 _Afterglow, _Tint, _Haze, _Filter, _Panel, _SunVector, _FlashPos, _Target;
         float _Glow, _Finish, _Breach, _Serial, _Flash, _Radius;
         float4x4 _ShadowFrame;
         sampler2D _Wear;
@@ -145,6 +145,11 @@ Shader "Brassfall/Weathered"
                 color=lerp(color,color*.64+_Haze.rgb*(.057+.24*fres),wet);
                 color*=1-saturate(shadow);
                 color+=float3(1,.28,.033)*exp(-abs(edge)*3.6)*.5*step(.01,_Radius);
+                // The blast races out from the old footprint across wet patches of concrete.
+                float trail=length(i.world.xz-_Afterglow.xy)-_Afterglow.z;
+                float wave=trail-(1-_Afterglow.w)*min(14,4+_Afterglow.z);
+                float lightFalloff=1/(1+wave*wave*.84);
+                color+=float3(1,.32,.067)*_Afterglow.w*lightFalloff*(.19+.32*wet+.18*fissure.r);
                 color*=1-.39*smoothstep(15,26,length(i.world.xz));
             }
             color*=lerp(_Filter.rgb,1,.17);

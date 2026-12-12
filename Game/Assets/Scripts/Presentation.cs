@@ -260,9 +260,11 @@ namespace Brassfall
             }
             world.Animate(cam,t);
             Shader.SetGlobalMatrix("_ShadowFrame",core.worldToLocalMatrix);
-            Shader.SetGlobalFloat("_Radius",core.gameObject.activeSelf?2.28f:0);
+            Shader.SetGlobalFloat("_Radius",title || Live?2.28f:0);
             Shader.SetGlobalFloat("_Flash",flashes?kick:0);
             Shader.SetGlobalVector("_FlashPos",flashUV);
+            float spill=!title && motion && flashes && particleAmount>0?Mathf.Clamp01(intro/1.12f):0;
+            Shader.SetGlobalVector("_Afterglow",new Vector4(anchor.x,anchor.z,edge*.51f,spill));
             Shader.SetGlobalVector("_Target",title||linking?new V(-1,-1):new V(.5f+(G.Mark.X-G.Center.X)/306f,.5f+(G.Mark.Y-G.Center.Y)/306f));
             plates.SetFloat("_Serial",title?30:G.Level);
         }
@@ -329,7 +331,7 @@ namespace Brassfall
             glare.rotation=haze.rotation;glare.localScale=V.one*glint*Mathf.Min(4,edge*.32f);
             smoulder.position=deck.TransformPoint(new V(anchor.x,.22f,0)+(title?Q.identity:sideTurn[nearSide])*V.forward*(front-.09f));
             smoulder.rotation=haze.rotation;smoulder.localScale=new V(edge*1.26f,.86f,1);
-            smoulder.gameObject.SetActive(core.gameObject.activeSelf);
+            smoulder.gameObject.SetActive(title || Live);
             flash.localRotation=Q.Euler(0,0,t*990);
             for(int i=0;i<paths.Length;i++)
             {
