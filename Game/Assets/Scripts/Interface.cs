@@ -141,6 +141,13 @@ namespace Brassfall
             if(hasSave && Button(x+5,533,318,52,"NEW CAMPAIGN")){back=page;Show(Page.Reset);}
             Txt(x+5,649,580,36,"V 1.1.0      /      NEARBYCODER",16,Pale);
         }
+        static readonly string[] Modes={"TAP","DOUBLE","BURST","FAN","CHARGE","SPIN"};
+        static readonly string[] Tactics={
+            "Tap for extra mark damage","A tap sends two hits","Steer a three-hit volley",
+            "Five hits across the face","Hold to charge or release early","Hold for full speed"
+        };
+        static readonly string[] Glows={"ffbc61","9ed9d2","f3e1b3","ff8041","8fdaff","ff5027"};
+        Color Accent=>Art.Hex(Glows[G.Gun]);
         void Hud()
         {
             float x=inset;
@@ -213,7 +220,10 @@ namespace Brassfall
             }
             float ax=w-x-211;
             Box(ax,610,211,85,Shade);Box(ax,610,3,85,Gold);
-            Txt(ax+14,612,194,27,(G.Gun+1).ToString("00")+"  /  "+Guns[G.Gun].ToUpper(),20,Pale);
+            Txt(ax+14,612,116,27,Guns[G.Gun].ToUpper(),20,Paper);
+            Right(ax+198,612,80,27,Modes[G.Gun],18,Accent);
+            if(!link && (G.Gun==4 || G.Gun==5))
+                Bar(ax,603,211,5,G.Gun==4?G.Charge/120f:G.Spin/45f,Accent);
             Txt(ax+12,634,193,46,link?"FREE FIRE":G.Reload>0?"RELOADING":G.Unlimited?"UNLIMITED":G.Ammo.ToString("00")+"  /  "+G.Capacity,link||G.Reload>0||G.Unlimited?28:36,Paper);
             Bar(ax+13,680,185,6,G.Reload>0?1-(float)G.Reload/G.ReloadTime:(float)G.Ammo/G.Capacity,Gold);
             for(int i=1;i<16;i++)Box(ax+13+185f*i/16,679,2,8,Ink);
@@ -228,7 +238,7 @@ namespace Brassfall
             if(Direct && GUI.Button(new Rect(mid-147,637,294,58),GUIContent.none,GUIStyle.none))drive=true;
             if(mobile){Box(x,434,128,65,Shade);Center(x+64,434,126,65,"<       >",32,Paper);}
             if(!link && Live && G.Level==1 && G.Layer==0)
-                Shadow(mid,566,Direct?"HOLD ON THE BULLSEYE TO FIRE":"HOLD LMB TO FIRE   /   AIM AT THE BULLSEYE",21,Paper);
+                Shadow(mid,566,Direct?"HOLD ON THE MARK   /   TAP FOR EXTRA DAMAGE":"HOLD LMB ON THE MARK   /   TAP FOR EXTRA DAMAGE",21,Paper);
             else if(!link && Live && G.Hp<=G.MaxHp*(G.Layers-G.Layer-1)/G.Layers+1 && G.Bulls<G.Required)Shadow(mid,566,"ARMOR LOCKED   /   HIT THE BULLSEYE",21,Gold);
             else if(!link && Live && G.Level==1 && G.Layer==1)Shadow(mid,566,"SHOOT SUPPLY DRONES FOR CASH AND A REFILL",21,Paper);
         }
@@ -236,6 +246,21 @@ namespace Brassfall
         void Cross(float x,float y,Color c)
         {
             var old=GUI.matrix;
+            if(G.State==Phase.Active)
+            {
+                int n=G.Gun==1?2:G.Gun==2?3:G.Gun==3?5:0;
+                for(int i=0;i<n;i++)
+                {
+                    float offset=(i-(n-1)*.5f)*(G.Gun==3?20:9);
+                    Box(x+offset-3,y+24,6,3,G.VolleyLeft>i?Paper:Accent);
+                }
+                float f=G.Gun==4?G.Charge/120f:G.Gun==5?G.Spin/45f:0;
+                if(f>0)for(int i=0;i<16;i++){
+                    GUIUtility.RotateAroundPivot(22.5f,new Vector2(x,y));
+                    Box(x-1,y+23,2,6,i<16*f?Accent:Shade);
+                }
+                GUI.matrix=old;
+            }
             if(impactTimer>0)GUIUtility.RotateAroundPivot(45,new Vector2(x,y));
             for(int j=0;j<4;j++)
             {
@@ -286,8 +311,8 @@ namespace Brassfall
                 int j=i;float x=mid-401+(i%2)*411,y=145+(i/2)*121;
                 bool open=j<=G.MaxGun;
                 Box(x,y,392,109,j==previewGun?Art.Hex("584731"):Slate);
-                Txt(x+15,y+7,270,37,(i+1).ToString("00")+"  "+Guns[j].ToUpper(),26,open?Paper:Pale);
-                Txt(x+15,y+43,230,29,RangeRun.Types[j],17,Pale,body);
+                Txt(x+15,y+7,270,37,Guns[j].ToUpper()+"    /    "+Modes[j],22,open?Art.Hex(Glows[j]):Pale);
+                Txt(x+15,y+43,230,29,Tactics[j],16,open?Paper:Pale,body);
                 Txt(x+15,y+71,318,28,open?(G.Gun==j?"EQUIPPED":"AVAILABLE"):"UNLOCKS AT STAGE "+Issue[i],16,open?Mint:Pale);
                 if(open && G.Gun!=j && Button(x+266,y+28,111,52,"EQUIP",true,19,G.State==Phase.Active && G.Reload==0))
                 { if(record.Command(12+j)){SaveRun();Show(Page.Play);} }
