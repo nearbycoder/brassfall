@@ -47,6 +47,7 @@ namespace Brassfall
         }
         public bool Stamped(int i)=>Progress(i)>=OrderTarget(i);
         public int RoundStamps=>(Stamped(0)?1:0)+(Stamped(1)?1:0)+(Stamped(2)?1:0);
+        public int OrderMask=>(Stamped(0)?1:0)|(Stamped(1)?2:0)|(Stamped(2)?4:0);
         public int Stamps=>banked+RoundStamps;
     }
 }

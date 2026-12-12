@@ -58,7 +58,7 @@ namespace Brassfall
         void SetRecord(Record r)
         {
             record=r;G.OnCue=Effects;
-            spawnLevel=0;dropTick=-1;kick=glint=aim=0;notice=null;
+            spawnLevel=0;dropTick=-1;kick=glint=aim=0;notice=null;stampUntil=0;
             Array.Clear(hits,0,hits.Length);ticker=0;strikeTick=faultTick=-1;
             foreach(var spot in impacts)spot.gameObject.SetActive(false);
             foreach(var f in particles){f.age=0;f.item.gameObject.SetActive(false);}
@@ -145,7 +145,7 @@ namespace Brassfall
         void Advance(int id)
         {
             if(!record.Command(8+id))return;
-            intro=0;Array.Clear(hits,0,hits.Length);SaveRun();Show(Page.Play);
+            stampUntil=0;intro=0;Array.Clear(hits,0,hits.Length);SaveRun();Show(Page.Play);
             if(G.State==Phase.Complete)Sample("Victory",.9f);
         }
         static bool Pressed(Key key)=>Keyboard.current!=null && Keyboard.current[key].wasPressedThisFrame;
@@ -208,6 +208,7 @@ namespace Brassfall
                 for(int i=0;i<6;i++)if(Pressed((Key)((int)Key.Digit1+i)))record.Command(12+i);
                 DrawView(dt);
                 Point p=Sight(pointer);
+                int orders=G.OrderMask;
                 accum+=dt;
                 while(accum>=1f/30 && Live)
                 {
@@ -215,6 +216,7 @@ namespace Brassfall
                     record.Tick(p.X,p.Y,fire||pendingFire,drive||auto);drive=pendingFire=false;
                 }
                 if(Live)RecoverAtFeet();
+                CheckOrders(orders);
                 if(!Live){Show(Page.Play);SaveRun();}
                 if((saveTimer+=dt)>15)SaveRun();
             }

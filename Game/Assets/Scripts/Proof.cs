@@ -440,10 +440,11 @@ namespace Brassfall
                     LookAt(G.State==Phase.Interlock?locks[G.Links].position:mark.position);
                     DrawView(1f/30);pointer=screenCenter;p=Sight(pointer);
                 }
-                int hitsBefore=G.Hits;
+                int hitsBefore=G.Hits,orders=G.OrderMask;
                 double before=G.Hp;
                 record.Tick(p.X,p.Y,true,true);
                 if(G.Landed)record.Command(Record.Collect);
+                CheckOrders(orders);
                 if(G.Hits>hitsBefore && before>G.Hp){
                     impacts++;
                     if(G.Tempo<8 || G.Hits%4==0)oldShown++;

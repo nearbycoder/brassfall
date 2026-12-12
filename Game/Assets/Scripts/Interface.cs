@@ -386,6 +386,7 @@ namespace Brassfall
             Center(mid,639,280,33,G.Fury>0?(G.Perk(13)?"3x":"2x")+"   OVERDRIVE   /   "+((G.Fury+29)/30)+"s":(auto?"AUTO":usingPad?"RIGHT":Buttons?"TAP":"[ E ]")+"   /   OVERDRIVE  "+G.Meter+"%",19,G.Fury>0?Gold:Paper);
             Bar(mid-131,676,262,6,G.Fury>0?(float)G.Fury/G.FuryDuration:G.Meter/100f,G.Fury>0?Coral:Gold);
             if(Buttons && GUI.Button(new Rect(mid-147,637,294,58),GUIContent.none,GUIStyle.none))drive=true;
+            OrderHud();
             SalvageHud();
             NoticeHud();
             if(mobile && Live)ThumbPads();
@@ -776,6 +777,31 @@ namespace Brassfall
                 if(Button(x,504,285,66,"WORKSHOP"))Show(Page.Workshop);
                 if(Button(mid-35,504,392,66,G.Level==30?"FINISH":G.Boss?"CHOOSE PERK":"NEXT CORE     >",true))Advance(0);
             }
+        }
+        // Use play ticks so checking a work order in the pause menu never consumes its reveal.
+        int stampUntil,stampSlot;
+        void CheckOrders(int previous)
+        {
+            int added=G.OrderMask & ~previous;
+            if(added==0)return;
+            stampUntil=G.Ticks+83;
+            stampSlot=(added&4)!=0?2:(added&2)!=0?1:0;
+            Sample("Click",.48f,true);
+        }
+        void OrderHud()
+        {
+            if(!showHints || G.State!=Phase.Active)return;
+            bool earned=G.Ticks<stampUntil;
+            int slot=earned?stampSlot:!G.Stamped(0)?0:!G.Stamped(1)?1:2;
+            if(!earned && G.Stamped(slot))return;
+            int left=stampUntil-G.Ticks;
+            float x=w-inset-180+(motion && earned?Mathf.Pow(Mathf.Max(0,left-74)/9f,2)*35:0);
+            float y=Buttons?158:131;
+            Print(ribbon,x-6,y,191,52,earned?Teal:Shade);
+            Color text=earned?Ink:Ivory;
+            Txt(x+6,y+1,171,24,earned?"STAMP  +1    /    "+G.Stamps+" OF 90":"ORDER  0"+(slot+1)+"   /   "+G.Progress(slot)+" OF "+G.OrderTarget(slot),15,earned?Ink:Teal);
+            Txt(x+6,y+20,171,27,G.OrderName(slot).ToUpper(),17,text);
+            if(earned)Box(x,y+46,176f*left/83f,2,Ink);
         }
         void WorkOrders(float x)
         {
