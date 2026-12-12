@@ -21,6 +21,7 @@ def piece(p,d,c,b=0,rot=(0,0,0),sides=None):
   bpy.ops.mesh.primitive_cylinder_add(vertices=sides,radius=.5,depth=1)
  else:bpy.ops.mesh.primitive_cube_add(size=1)
  o=bpy.context.object
+ if sides:o['roundPart']=True
  for v in o.data.vertices:
   v.co.x*=d[0];v.co.y*=d[2];v.co.z*=d[1]
  o.location=(p[0],p[2],p[1])
@@ -43,17 +44,27 @@ def export(name):
   for tri in mesh.loop_triangles:
    norm=trans.to_3x3()@tri.normal
    # Store bevel wear in vertex alpha. Large surfaces keep the base coat.
-   edge=max(abs(q) for q in tri.normal)<.995 and len(mesh.polygons[tri.polygon_index].vertices)<=4
+   # Do not mistake a radial wall for a bare metal bevel.
+   components=sorted(abs(q) for q in tri.normal)
+   edge=components[1]>.04 and (o.get('roundPart') is None or components[0]>.02 or abs(tri.normal.z)>.02)
    for idx in reversed(tri.vertices):
     p=trans@mesh.vertices[idx].co
     verts.extend(struct.pack('<6f',p.x,p.z,p.y,norm.x,norm.z,norm.y)+bytes.fromhex(c)+bytes([65 if edge else 255]))
+  # Join the evaluated surfaces. Otherwise Blender reuses the first object's
+  # bevel on every part, and the editable library disagrees with the game.
+  if o.modifiers:
+   original=o.data
+   o.data=bpy.data.meshes.new_from_object(obj)
+   o.modifiers.clear()
+   if not original.users:bpy.data.meshes.remove(original)
   obj.to_mesh_clear()
  with open(os.path.join(out,name+'.bytes'),'wb') as f:f.write(verts)
  print(name,len(verts)//84,'triangles',flush=True)
  bpy.ops.object.select_all(action='DESELECT')
  for ob,_ in objs:ob.select_set(True)
  bpy.context.view_layer.objects.active=objs[0][0];bpy.ops.object.join()
- o=bpy.context.object;o.name=name;o.location.x+=len(bpy.context.scene.objects)*2.6
+ o=bpy.context.object;o.name=name;o.data.name=name;slot=len(bpy.context.scene.objects)-1
+ o.location+=Vector(((slot%3-1)*2.8,0,-(slot//3)*2.6))
  o.select_set(False)
  objs=[]
 def shell(k):
@@ -260,6 +271,17 @@ for y in [-.34,.34]:
 piece((0,0,-.45),(.57,.55,.044),ink,.015)
 for a in [0,90]:piece((0,0,-.49),(.134,.39,.046),'fff4c2',.005,(0,0,a))
 export('cache')
+# Show an uncluttered front elevation when opening the source library.
+bpy.ops.object.select_all(action='DESELECT')
+for area in bpy.context.screen.areas:
+ if area.type=='VIEW_3D':
+  space=area.spaces.active
+  space.shading.color_type='MATERIAL'
+  space.overlay.show_floor=False
+  space.region_3d.view_distance=12
+  space.region_3d.view_location=(0,0,-3.7)
+  space.region_3d.view_rotation=Euler((pi/2,0,0)).to_quaternion()
+  space.region_3d.view_perspective='ORTHO'
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(root,'Brassfall.blend'),compress=True)
 import runpy
 runpy.run_path(os.path.join(root,'surface.py'))['bake'](os.path.join(root,'../Game/Assets/Resources'))

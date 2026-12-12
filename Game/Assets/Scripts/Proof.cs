@@ -441,7 +441,11 @@ namespace Brassfall
                 Show(Page.Settings);
                 for(tab=0;tab<tabs.Length;tab++)yield return Shot("settings"+tab);
                 tab=0;Show(Page.Guide);yield return Shot("guide");
-                Show(Page.Locker);previewGun=2;yield return Shot("rack");
+                Show(Page.Locker);
+                for(int item=0;item<6;item++){
+                    previewGun=item;yield return Shot("rack"+item);
+                }
+                previewGun=2;yield return Shot("rack");
                 Show(Page.Pause);yield return Shot("pause");
                 Show(Page.Play);
             }
