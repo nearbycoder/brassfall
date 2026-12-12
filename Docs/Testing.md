@@ -1,6 +1,6 @@
-# Testing Brassfall 1.6
+# Testing Brassfall 1.7
 
-[Read the visual pass log and particle stress results](Spall.md).
+[Read the 30 Anvil passes and model checks](Anvil.md) · [Earlier effects and stress tests](Spall.md)
 
 The bot plays the same 30 Hz simulation as the Unity player. It submits aim coordinates, firing state, overdrive requests and shop choices. It does not set damage, money or levels. The test clock counts simulated play and excludes shopping and menus.
 
@@ -39,23 +39,24 @@ The local save records aim, trigger state, overdrive and accepted transactions. 
 
 Run `bash Tools/proof.sh` on macOS with Unity installed. The QA player builds with BRASS_CAPTURE, saves images and logs to Local/Captures, and disables campaign saves. The movement check walks forward, strafes, sprints backward, checks diagonal speed, jumps, lands and turns through 540°. It pauses facing away, resumes, runs into the perimeter, reorients without moving, checks core collision and aims at all four faces. It also checks the optional cursor mode.
 
-The camera bot walks a square route around each core with detours to collect salvage. It aims at the visible mark or active lock and casts a ray through the crosshair. The 2560 × 1440 player cleared the campaign in 125,488 ticks (69.7 active minutes) with 62,517 shots, 102 pickups, 87 stamps and 244 full laps. Its first purchase came after 66 seconds and its last purchase came at 68.3 minutes. The [30 earlier passes](BlackIron.md) used the four original tracking policies.
+The camera bot walks a square route around each core with detours to collect salvage. It aims at the visible mark or active lock and casts a ray through the crosshair. The 2560 × 1440 player cleared the campaign in 125,512 ticks (69.7 active minutes) with 62,459 shots, 102 pickups, 88 stamps and 245 full laps. Its first purchase came after 66 seconds and its last purchase came at 68.3 minutes. The [30 earlier passes](BlackIron.md) used the four original tracking policies.
 
 The touch bot feeds simultaneous movement and Fire gestures through the finger handlers and aims by supplying drag deltas. For each frame it checks the target projection, the active fire finger and the result of the crosshair ray. An intervening supply drone also counts as a valid hit. This tests the handlers with ideal tracking. It cannot judge how aiming feels on a physical screen.
 
-| Requested player size | Checks | Full laps | Blocked centers | Missed projections |
-| --- | ---: | ---: | ---: | ---: |
-| 1024 × 768 | 125,494 | 344 | 0 | 0 |
-| 1366 × 768 | 125,840 | 346 | 0 | 0 |
-| 1860 × 768 | 125,796 | 345 | 0 | 0 |
+| Requested player size | Fire side | Checks | Full laps | Blocked centers | Missed projections |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1024 × 768 | Right | 126,197 | 344 | 0 | 0 |
+| 1366 × 768 | Right | 125,379 | 346 | 0 | 0 |
+| 1860 × 768 | Right | 125,742 | 346 | 0 | 0 |
+| 1600 × 720 | Left | 125,853 | 346 | 0 | 0 |
 
 ![Numbered interlock after a layer breaks](../site/media/locks.webp)
 
 ## Controller checks
 
-The macOS QA player queues input on a virtual Unity gamepad. It tests drift below the dead zone, title navigation, tuning a slider, switching damage styles, selecting an unlocked ink, resetting the Damage tab, changing the particle limit and smoke switch, moving and aiming together, jumping, zooming, firing, opening the Workshop with a held D-pad direction, pinning a rank, inspecting another model, pausing, resuming and unplugging the pad. A separate test walks to a canister and verifies that standing too far away and returning for a second payout both fail.
+The macOS QA player queues input on a virtual Unity gamepad. It tests drift below the dead zone, previewing the last yard from the title and returning to the opening core, tuning a slider, switching damage styles, selecting an unlocked ink, resetting the Damage tab, changing the particle limit and smoke switch, moving and aiming together, jumping, zooming, firing, opening the Workshop with a held D-pad direction, pinning a rank, inspecting another model, pausing, resuming and unplugging the pad. A separate test walks to a canister and verifies that standing too far away and returning for a second payout both fail.
 
-The Chrome test supplies a standard pad through the browser Gamepad API. It checked menu navigation, movement, firing, the Workshop, the Armory, pausing and disconnecting without capturing the pointer. Keyboard testing in Chrome changed the pinned rank with the arrows and X and verified pointer capture after closing the Workshop. The marketing site showed simultaneous trigger and stick input. Its eight gameplay chapters loaded and the layout fit 13 widths from 320 to 1920 pixels. These were virtual devices. Physical controller compatibility and feel still need hands-on testing.
+The Chrome test supplies a standard pad through the browser Gamepad API. It checked menu navigation, movement, firing, the Workshop, the Armory, pausing and disconnecting without capturing the pointer. Keyboard testing in Chrome changed the pinned rank with the arrows and X and verified pointer capture after closing the Workshop. Previewing the locked sixth yard with the keyboard returned to the first core on starting play. The marketing site showed simultaneous trigger and stick input. Its ten gameplay chapters loaded and the layout fit 13 widths from 320 to 1920 pixels. These were virtual devices. Physical controller compatibility and feel still need hands-on testing.
 
 ## Display and sound checks
 
@@ -63,4 +64,4 @@ The macOS QA build can also be run with BRASS_PROOF set to an absolute output di
 
 ## Platform coverage
 
-The macOS QA player completed the campaign. Chrome WebGL and an Android 16 ARM64 emulator handled aiming, firing and opening upgrades. An earlier Android test also changed the music slider to 36%, closed the process, and verified that it came back at 36%. The Apple silicon Simulator app reached the title on an iPhone 17 simulator. Xcode compiled the device build. Windows and Linux were cross-built on macOS and checked for executable format, compiled shader programs and archive integrity. Physical iOS, physical Android, Windows and Linux play remain unverified.
+The macOS QA player completed the campaign. Chrome WebGL and an Android 16 ARM64 emulator handled aiming, firing and opening upgrades. The emulator retained the opening credits and mirrored touch layout across an APK update. An earlier Android test also changed the music slider to 36%, closed the process, and verified that it came back at 36%. The Apple silicon Simulator app reached the title on an iPhone 17 simulator. Xcode compiled the device build. Windows and Linux were cross-built on macOS and checked for executable format, compiled shader programs and archive integrity. Physical iOS, physical Android, Windows and Linux play remain unverified.

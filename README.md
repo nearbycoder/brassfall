@@ -6,9 +6,21 @@ A single-player incremental FPS built in Unity and Blender. Start at Pine Ridge 
 
 **[Watch the 24-second gameplay reel](https://nearbycoder.github.io/brassfall/media/gameplay.mp4)** · [Test your controller](https://nearbycoder.github.io/brassfall/#controls) · [Turn the models](https://nearbycoder.github.io/brassfall/#armory)
 
-## Spall · 1.6
+## Anvil · 1.7
 
 ![Brassfall at Pine Ridge](site/media/title.webp)
+
+Open the illustrated ticket on the title screen to see the six yards. Each shift tracks five cores. The first five Citadels also show the perk you claimed. You can look ahead without moving your save.
+
+Turn the six rebuilt models in the Armory. Their silhouettes appear beside the names, and the inspection lights stay on even in Night Watch. Look for the mill seal on Mammoth and the copper wheel on Atlas.
+
+![The Armory with Harrier on display](site/media/armory.webp)
+
+For fewer labels in combat, set **Settings → HUD → HUD layout** to **Focus**. On phones and tablets, **Settings → Controls → Left-handed touch** moves the stick to the right and the fire, aim and jump controls to the left.
+
+[All 30 Anvil passes and playtest findings](Docs/Anvil.md)
+
+## Spall · 1.6
 
 Watch the plates buckle, vent steam and shower the yard with metal. Each of the six guns leaves a different pattern. A final hit sends a wave through 25 plates. The last second of the [gameplay reel](https://nearbycoder.github.io/brassfall/media/gameplay.mp4) shows the fall of Dead Signal.
 
@@ -147,6 +159,7 @@ For your own Android releases, set BRASS_KEYSTORE and BRASS_KEY_PASS for a signi
 | [Orders.cs](Game/Assets/Scripts/Core/Orders.cs) | Optional challenges, overtime and ink milestones |
 | [Impacts.cs](Game/Assets/Scripts/Impacts.cs) | Damage totals, typography, layout and burst effects |
 | [Interface.cs](Game/Assets/Scripts/Interface.cs) and [Instruments.cs](Game/Assets/Scripts/Instruments.cs) | HUD, menus and controls |
+| [Dispatch.cs](Game/Assets/Scripts/Dispatch.cs) | Campaign map, field manual, restart confirmation, opening hints and results |
 | [Spall.cs](Game/Assets/Scripts/Spall.cs) and [SpallBatch.cs](Game/Assets/Scripts/SpallBatch.cs) | Particle motion, impact patterns and batched mesh |
 | [ReactorVents.cs](Game/Assets/Scripts/ReactorVents.cs) and [Rupture.cs](Game/Assets/Scripts/Rupture.cs) | Worn seams, layer transitions and final collapse |
 | [Scenery.cs](Game/Assets/Scripts/Scenery.cs) | Mesh loading and procedural scenery |
@@ -155,9 +168,13 @@ For your own Android releases, set BRASS_KEYSTORE and BRASS_KEY_PASS for a signi
 
 The ready-to-use meshes are included. Run `blender -b --factory-startup -P Art/forge.py` with Blender 5.3 to regenerate the scene, mesh data and packed wear texture. This overwrites the generated scene, so preserve any hand edits separately.
 
+Open [the Blender library](Art/Brassfall.blend) to see the 16 models together. Run `blender -b Art/Brassfall.blend --python-exit-code 1 -P Tools/check_models.py` to compare triangle counts and check the exported geometry.
+
 Run `node Art/lettering.cjs` with `@resvg/resvg-js` installed to regenerate the distressed wordmark and app icon. The generator uses the copy of Anton in site/fonts. Run `node Art/dial.cjs` with the same dependency to regenerate the menu icons and perk insignias.
 
-Run `node Art/bench.cjs` with the same package for the workshop illustrations. The published games contain the finished score and effects. Source-only builds run silently until you add a local audio bank. See [the sound guide](Docs/Sound.md).
+Use the same package for `node Art/bench.cjs` to draw the Workshop illustrations and `node Art/yards.cjs` for the six panoramas. After editing the models, run `node Art/lineup.cjs` to rebuild their silhouettes from the mesh exports.
+
+The published games contain the finished score and effects. Source-only builds run silently until you add a local audio bank. See [the sound guide](Docs/Sound.md).
 
 ## License
 

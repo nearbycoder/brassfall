@@ -18,7 +18,8 @@ Shader "Brassfall/Weathered"
         #include "UnityCG.cginc"
         struct app { float4 vertex:POSITION; float3 normal:NORMAL; float4 color:COLOR; };
         struct data {
-            float4 p:SV_POSITION; half4 col:COLOR;
+            // Full precision avoids invalid mixed-precision comparisons on mobile and WebGL.
+            float4 p:SV_POSITION; float4 col:COLOR;
             float3 world:TEXCOORD0; float3 local:TEXCOORD1;
             float3 n:TEXCOORD2; float2 uv:TEXCOORD3;
         };
@@ -53,7 +54,7 @@ Shader "Brassfall/Weathered"
             float chamfer=step(abs(x-.5)+abs(y-.5)*1.6,1.16);
             return saturate(col*side+bar*(top+mid+bottom))*chamfer;
         }
-        half4 frag(data i):SV_Target {
+        float4 frag(data i):SV_Target {
             float3 n=normalize(i.n);
             float3 eye=normalize(_WorldSpaceCameraPos.xyz-i.world);
             float3 l=_SunVector.xyz;
@@ -186,7 +187,7 @@ Shader "Brassfall/Weathered"
                 color=enamel*softbox+edge*float3(.17,.21,.25)+.052*nick;
                 color+=float3(.28,.18,.09)*pow(saturate(dot(n,normalize(float3(.12,.84,-.56)))),14);
             }
-            return half4(color,1);
+            return float4(color,1);
         }
         ENDCG
     }}

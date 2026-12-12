@@ -1,6 +1,6 @@
 """Build Brassfall's stylized, nonfunctional game props. Run in Blender 5, in background."""
 import bpy, math, os, struct, random
-from mathutils import Vector, Euler
+from mathutils import Vector, Euler, Matrix
 from math import sin,cos,pi
 root=os.path.dirname(os.path.abspath(__file__))
 out=os.path.join(root,'../Game/Assets/Resources/Meshes')
@@ -28,12 +28,33 @@ def piece(p,d,c,b=0,rot=(0,0,0),sides=None):
  o.rotation_euler=Euler(tuple(math.radians(v) for v in (rot[0],rot[2],rot[1])))
  o.data.materials.append(mat(c))
  if b>=.003:
-  m=o.modifiers.new('Chamfer','BEVEL');m.width=b;m.segments=2 if b>=.006 else 1;m.affect='EDGES'
+  # Keep a flat land between bevels even after world coordinates round to float32.
+  m=o.modifiers.new('Chamfer','BEVEL');m.width=min(b,.4*min(d));m.segments=2 if b>=.006 else 1;m.affect='EDGES'
  objs.append((o,c))
 def tube(z,y,diam,length,c,x=0,n=12,b=.004):
  piece((x,y,z),(diam,length,diam),c,b,(90,0,0),n)
 def bolt(x,y,z,d=.014,c=metal):
  piece((x,y,z), (d,.007,d),c,0,(0,0,90),8)
+def exhibit(o):
+ # Arrange the editable originals in elevation, after writing the game geometry.
+ # The large crown and the two round faces each need a wider berth.
+ pos={
+  'gun0':(-2.8,2.15),'gun1':(-1.45,2.15),'gun2':(.16,2.15),'grip':(1.62,2.15),
+  'gun3':(-2.8,1.32),'gun4':(-1.18,1.32),'gun5':(.44,1.32),'support':(1.62,1.32),
+  'tile':(2.99,1.9),'brace':(2.99,.9),
+  'mark':(-2.51,-.35),'lock':(-.05,-.35),'cache':(2.42,-.35),
+  'crown':(-1.74,-2.18),'fan':(1.14,-2.18),'salvage':(2.44,-2.18)
+ }
+ turn=Matrix.Identity(4)
+ if o.name.startswith('gun') or o.name in ('grip','support'):
+  turn=Matrix.Rotation(-pi/2,4,'Z')
+ elif o.name=='fan':turn=Matrix.Rotation(pi/2,4,'X')
+ elif o.name in ('tile','brace','mark','lock','crown'):
+  turn=Matrix.Rotation(pi,4,'Z')
+ m=turn@o.matrix_world
+ center=sum((m@Vector(p) for p in o.bound_box),Vector())/8
+ x,z=pos[o.name]
+ o.matrix_world=Matrix.Translation(Vector((x,0,z))-center)@m
 def export(name):
  global objs
  g=bpy.context.evaluated_depsgraph_get()
@@ -42,6 +63,8 @@ def export(name):
   obj=o.evaluated_get(g); mesh=obj.to_mesh(); mesh.calc_loop_triangles()
   trans=obj.matrix_world
   for tri in mesh.loop_triangles:
+   if tri.normal.length_squared<.99:
+    raise ValueError(f"{name} has a collapsed triangle on {o.name}")
    norm=trans.to_3x3()@tri.normal
    # Store bevel wear in vertex alpha. Large surfaces keep the base coat.
    # Do not mistake a radial wall for a bare metal bevel.
@@ -63,8 +86,8 @@ def export(name):
  bpy.ops.object.select_all(action='DESELECT')
  for ob,_ in objs:ob.select_set(True)
  bpy.context.view_layer.objects.active=objs[0][0];bpy.ops.object.join()
- o=bpy.context.object;o.name=name;o.data.name=name;slot=len(bpy.context.scene.objects)-1
- o.location+=Vector(((slot%3-1)*2.8,0,-(slot//3)*2.6))
+ o=bpy.context.object;o.name=name;o.data.name=name
+ exhibit(o)
  o.select_set(False)
  objs=[]
 def relief(side,offset,outline,color,thickness=.006,bevel=0):
@@ -80,7 +103,7 @@ def relief(side,offset,outline,color,thickness=.006,bevel=0):
  o=bpy.data.objects.new("Enamel",mesh);bpy.context.collection.objects.link(o)
  o.data.materials.append(mat(color))
  if bevel:
-  mod=o.modifiers.new('Rolled edge','BEVEL');mod.width=bevel;mod.segments=2
+  mod=o.modifiers.new('Rolled edge','BEVEL');mod.width=min(bevel,.4*thickness);mod.segments=2
  objs.append((o,color))
 
 def medallion(side,x,y,z,d,c):
@@ -190,7 +213,8 @@ def shell(k):
   for j in range(5):
    piece((0,-.014,-.318+j*.018),(w*.88,.153,.019),['433e30','645c46','534d3b'][j%3],.006,(j-3,2,0))
  if k in [2,4]:
-  for j in range(8):tube((-.081 if k==4 else -.015)+j*.004,.144,.127,.0017,ink)
+  # The rib is thinner than the default bevel and would collapse along its rim.
+  for j in range(8):tube((-.081 if k==4 else -.015)+j*.004,.144,.127,.0017,ink,b=0)
  if k==0:
   for j in range(6):piece((0,.057,.028+j*.022),(.055,.007,.009),steel,.001)
  if k==5:
@@ -471,8 +495,8 @@ for area in bpy.context.screen.areas:
   space=area.spaces.active
   space.shading.color_type='MATERIAL'
   space.overlay.show_floor=False
-  space.region_3d.view_distance=12
-  space.region_3d.view_location=(0,0,-3.7)
+  space.region_3d.view_distance=6.7
+  space.region_3d.view_location=(0,0,-.1)
   space.region_3d.view_rotation=Euler((pi/2,0,0)).to_quaternion()
   space.region_3d.view_perspective='ORTHO'
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(root,'Brassfall.blend'),compress=True)

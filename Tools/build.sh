@@ -15,5 +15,10 @@ for item in "$@"; do
     esac
     echo "Building $item"
     "$unity" -batchmode -quit -projectPath "$PWD/Game" -buildTarget "$platform" -executeMethod Release."$item" -logFile "$PWD/Local/$item.log" || { tail -50 "Local/$item.log"; exit 1; }
+    # Unity can report a successful player build even when a shader failed.
+    if grep -i 'shader error in ' "Local/$item.log"; then
+        echo "$item has a failed shader. See Local/$item.log." >&2
+        exit 1
+    fi
     grep 'BRASSFALL BUILT' "Local/$item.log" || true
 done
