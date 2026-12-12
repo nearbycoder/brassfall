@@ -775,18 +775,24 @@ namespace Brassfall
         {
             bool done=G.State==Phase.Complete;
             Panel(816,538);float x=mid-349;
-            Txt(x,132,551,33,"SHIFT LOG    /    "+Zones[G.Zone].ToUpper(),20,Brass);
-            Stamp(mid+205,145,144,40,done?"30 OF 30":"CORE   "+G.Level.ToString("00"),Teal);
-            Txt(x,176,663,87,done?"YARD CLEARED":"CORE DOWN",66,Paper,titleFont);
-            Route(x+2,276,done?Last+1:G.Level);
+            Color tint=sectorInk[G.Zone];
+            Txt(x,126,410,33,Zones[G.Zone].ToUpper()+"    /    CORE  "+G.Level.ToString("00"),20,tint);
+            Txt(x,158,384,81,done?"YARD CLEARED":"CORE DOWN",done?55:64,Paper,titleFont);
+            Landscape(G.Zone,mid+48,136,297,110);
+            var matrix=GUI.matrix;
+            Pivot(3,new Vector2(mid+276,238));
+            Print(chit,mid+209,221,144,40,Ivory);
+            Center(mid+280,221,138,39,done?"30 / 30 CLEARED":"SHIFT  0"+(G.Zone+1),17,Ink);
+            GUI.matrix=matrix;
+            Route(x+2,271,G.Level+1);
             if(!done && G.InkTier>InkAt(G.Stamps-G.RoundStamps)){
-                Print(ribbon,mid+42,191,303,51,Metal);
-                Box(mid+49,200,5,31,hues[G.InkTier]);
-                Center(mid+197,191,276,50,"INK FILED    /    "+inks[G.InkTier+1].ToUpper(),18,hues[G.InkTier]);
+                Icon(Mark.Star,x,232,23,hues[G.InkTier]);
+                Txt(x+31,231,283,26,"INK    /    "+inks[G.InkTier+1].ToUpper(),18,hues[G.InkTier]);
             }
             int unlock=Array.IndexOf(Issue,G.Level+1);
-            string next=G.Level==30?"DEAD SIGNAL SILENCED":unlock>0?"NEXT    /    "+Guns[unlock].ToUpper()+"   +   "+Modes[unlock]:"NEXT    /    "+Zones[G.Level/5].ToUpper()+"   "+(G.Level+1).ToString("00");
-            Right(mid+349,259,397,47,next,18,Gold);
+            string next=G.Level==30?"DEAD SIGNAL SILENCED":unlock>0?"NEW    /    "+Guns[unlock].ToUpper()+"   +   "+Modes[unlock]:"NEXT    /    "+Zones[G.Level/5].ToUpper()+"   "+(G.Level+1).ToString("00");
+            if(unlock>0)Silhouette(unlock,mid+56,259,88,tint);
+            Right(mid+349,261,309,44,next,18,tint);
             Box(x,320,695,2,Rule);
             int ticks=done?G.Ticks:G.RoundTicks;
             string[] labels={done?"TOTAL EARNED":"CORE EARNINGS","BEST STREAK",done?"SALVAGED":"SALVAGE FOUND",done?"TOTAL TIME":"CORE TIME"};
@@ -800,6 +806,8 @@ namespace Brassfall
             }
             Box(x,436,695,2,Rule);
             if(done){
+                for(int i=0;i<G.PerksTaken.Length;i++)
+                    if(G.PerksTaken[i]>=0)Seal(G.PerksTaken[i],x+1+i*45,518,37,sectorInk[i]);
                 for(int i=0;i<hues.Length;i++)Box(x+4+i*12,459,9,16,i<=G.InkTier?hues[i]:Rule);
             }
             else for(int i=0;i<3;i++){
@@ -811,7 +819,7 @@ namespace Brassfall
             Txt(x+109,447,278,40,(done?inks[G.InkTier+1].ToUpper():"WORK ORDERS")+"    /    "+G.Stamps+" OF 90",18,Ivory);
             Right(mid+346,447,308,40,"BIGGEST HIT    /    "+Amount(done?G.BestHit:G.RoundPeak),19,Gold);
             if(done){
-                if(Button(mid-157,504,314,66,"MAIN MENU",true))Show(Page.Title);
+                if(Button(mid+34,504,314,66,"MAIN MENU",true))Show(Page.Title);
             }
             else{
                 if(MenuFocus)FocusFrame(menuRow==0?new Rect(x,504,285,66):new Rect(mid-35,504,392,66));
