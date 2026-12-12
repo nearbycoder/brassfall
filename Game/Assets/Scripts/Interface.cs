@@ -155,6 +155,7 @@ namespace Brassfall
                 case Page.Workshop:Shop();break;
                 case Page.Locker:Locker();break;
                 case Page.Pause:Paused();break;
+                case Page.Settings:Settings();break;
                 case Page.Guide:Guide();break;
                 case Page.Reset:
                     Panel(560,290);Center(mid,253,530,54,"RESET CAMPAIGN?",43,Paper,titleFont);
@@ -167,21 +168,51 @@ namespace Brassfall
             if(saveError)Center(mid,674,750,39,"SAVE ERROR   /   CHECK STORAGE",19,Coral);
             GUI.matrix=Matrix4x4.identity;
         }
+        bool MenuItem(float x,float y,string text,int index,bool main=false)
+        {
+            float slide=(1-Settle(opened+.034f*index))*(26+index*7);
+            x-=slide;
+            var rect=new Rect(x,y,344,main?65:52);
+            bool hot=Hot(rect);
+            Color fg=main?Ink:hot?Gold:Paper;
+            if(main)Print(ribbon,x,y,346,65,hot?Paper:Brass);
+            else Box(x+8,y+51,310,1,Rule);
+            Txt(x+18,y,41,rect.height,"0"+index,15,main?Ink:Pale);
+            Txt(x+(hot?65:58),y,242,rect.height,text,main?25:22,fg);
+            if(main || hot)Right(x+309,y,35,rect.height,">",26,fg);
+            return Press(rect);
+        }
+        void Route(float x,float y,int stage)
+        {
+            for(int i=0;i<30;i++){
+                float a=x+i*9+(i/5)*9;bool boss=i%5==4;
+                Box(a,y-(boss?4:0),6,boss?21:13,i<stage-1?Ivory:i==stage-1?Brass:Rule);
+            }
+        }
         void Title()
         {
             float x=Mathf.Max(inset+18,w*.065f);
-            GUI.DrawTexture(new Rect(0,0,w*.68f,720),gradient);
-            Stripes(x+9,104,24,Gold);
-            Txt(x+44,96,500,44,"RANGE COMMAND     /     FOUNDRY",20,Gold);
-            float size=Mathf.Min(640,w*.51f);
-            GUI.DrawTexture(new Rect(x,157,size,size*326/1460),wordmark);
-            Box(x+5,303,52,3,Coral);
-            Txt(x+5,314,550,40,"BREAK THE CORE.   BUILD YOUR ARSENAL.",24,Paper,ital);
-            if(Button(x+5,394,318,65,hasSave?(G.State==Phase.Complete?"CAMPAIGN REPORT":"RESUME    /    "+G.Level.ToString("00")):"START CAMPAIGN     +",true,26))
+            GUI.DrawTexture(new Rect(0,0,w*.71f,720),gradient);
+            x-=36*(1-Settle(opened));
+            Stripes(x+9,86,24,Gold);
+            Txt(x+45,76,500,43,"BLACK IRON      /      SHIFT  0"+(G.Zone+1),19,Gold);
+            float size=Mathf.Min(623,w*.49f);
+            GUI.DrawTexture(new Rect(x,137,size,size*326/1460),wordmark);
+            Box(x+5,292,52,3,Rust);
+            Txt(x+5,307,550,40,"BREAK THE CORE.   LEAVE A SCAR.",24,Paper,ital);
+            if(MenuItem(x+5,384,hasSave?(G.State==Phase.Complete?"CAMPAIGN REPORT":"RESUME   /   "+G.Level.ToString("00")):"START CAMPAIGN",1,true))
                 Show(Page.Play);
-            if(Button(x+5,470,318,52,"FIELD MANUAL")){back=Page.Title;Show(Page.Guide);}
-            if(hasSave && Button(x+5,533,318,52,"NEW CAMPAIGN")){back=page;Show(Page.Reset);}
-            Txt(x+5,649,580,36,"V 1.1.0      /      NEARBYCODER",16,Pale);
+            if(MenuItem(x+5,457,"FIELD MANUAL",2)){back=Page.Title;Show(Page.Guide);}
+            if(MenuItem(x+5,509,"SETTINGS",3)){back=Page.Title;Show(Page.Settings);}
+            if(hasSave && MenuItem(x+5,561,"NEW CAMPAIGN",4)){back=page;Show(Page.Reset);}
+            Txt(x+10,659,580,36,"V 1.2.0      /      NEARBYCODER",15,Pale);
+            if(hasSave){
+                float right=w-inset-341;
+                Box(right-14,607,355,88,Shade);
+                Txt(right,618,280,30,Zones[G.Zone].ToUpper(),21,Paper);
+                Right(right+312,618,118,30,G.Level.ToString("00")+" / 30",18,Gold);
+                Route(right,662,G.Level);
+            }
         }
         static readonly string[] Modes={"TAP","DOUBLE","BURST","FAN","CHARGE","SPIN"};
         static readonly string[] Tactics={
@@ -541,17 +572,30 @@ namespace Brassfall
         }
         void Paused()
         {
-            Panel(605,638);Center(mid,64,540,65,"RANGE PAUSED",42,Paper,titleFont);
-            if(Button(mid-266,149,532,57,"RESUME",true))Show(Page.Play);
-            Toggle(218,"SOUND","sound",ref audioOn);Toggle(274,"CAMERA KICK","motion",ref motion);
-            Toggle(330,"AUTO OVERDRIVE","automatic",ref auto);
-            if(!mobile)Toggle(386,"CURSOR AIM","point",ref pointMode);
-            if(Button(mid-266,443,532,48,"LOOK SPEED    /    "+sensitivity.ToString("0.0")))
+            float x=Mathf.Max(inset+25,w*.083f);
+            Box(0,0,w,720,new Color(0,0,0,.38f));
+            Print(gradient,0,0,w*.76f,720,Color.white);
+            Stripes(x+6,84,24,Brass);
+            Txt(x+44,75,420,40,"SHIFT   0"+(G.Zone+1)+"    /    "+Zones[G.Zone].ToUpper(),20,Brass);
+            Txt(x,118,450,91,"PAUSED",79,Paper,titleFont);
+            Route(x+4,238,G.Level);
+            Txt(x+3,266,450,40,"CORE  "+G.Level.ToString("00")+"    /    "+Fmt(G.Hp)+" HP    /    $"+Fmt(G.Cash),20,Ivory);
+            if(MenuItem(x,344,"RESUME",1,true))Show(Page.Play);
+            if(MenuItem(x,416,"SETTINGS",2)){back=Page.Pause;Show(Page.Settings);}
+            if(MenuItem(x,468,"FIELD MANUAL",3)){back=Page.Pause;Show(Page.Guide);}
+            if(MenuItem(x,520,"SAVE AND RETURN TO TITLE",4)){SaveRun();Show(Page.Title);}
+        }
+        void Settings()
+        {
+            Panel(605,638);Center(mid,64,540,65,"SETTINGS",42,Paper,titleFont);
+            Toggle(180,"SOUND","sound",ref audioOn);Toggle(239,"CAMERA KICK","motion",ref motion);
+            Toggle(298,"AUTO OVERDRIVE","automatic",ref auto);
+            if(!mobile)Toggle(357,"CURSOR AIM","point",ref pointMode);
+            if(Button(mid-266,418,532,48,"LOOK SPEED    /    "+sensitivity.ToString("0.0")))
             {
                 sensitivity=sensitivity>2.3f?.6f:sensitivity+.3f;PlayerPrefs.SetFloat("sensitivity",sensitivity);
             }
-            if(Button(mid-266,507,532,49,"FIELD MANUAL")){back=page;Show(Page.Guide);}
-            if(Button(mid-266,570,532,58,"SAVE AND RETURN TO TITLE")){SaveRun();Show(Page.Title);}
+            if(Button(mid-266,570,532,58,"DONE",true))Show(back);
         }
         void Guide()
         {

@@ -252,7 +252,7 @@ namespace Brassfall
         void DrawView(float dt)
         {
             float t=Time.unscaledTime;
-            bool title=page==Page.Title;
+            bool title=page==Page.Title || ((page==Page.Settings || page==Page.Guide || page==Page.Reset) && back==Page.Title);
             int z=title?0:G.Zone;
             if(zone!=z){zone=z;world.Set(zone);}
             int gun=title?2:G.Gun;
@@ -396,7 +396,7 @@ namespace Brassfall
         }
         void FaultLine()
         {
-            bool live=G.Window>0 && G.State==Phase.Active && page!=Page.Title;
+            bool live=G.Window>0 && G.State==Phase.Active && page==Page.Play;
             foreach(var piece in line)if(piece.gameObject.activeSelf!=live)piece.gameObject.SetActive(live);
             if(!live)return;
             V last=At(new Point(G.Previous.X+G.Center.X,G.Previous.Y+G.Center.Y))-deck.forward*unit*1.6f;

@@ -7,7 +7,7 @@ namespace Brassfall
 {
     public partial class Session : MonoBehaviour
     {
-        enum Page {Title, Play, Workshop, Pause, Guide, Reset, Locker}
+        enum Page {Title, Play, Workshop, Pause, Guide, Reset, Locker, Settings}
         Page page,back;
         Record record;
         RangeRun G=>record.Game;
@@ -136,7 +136,7 @@ namespace Brassfall
             }
             else if(esc || (page==Page.Workshop && shop) || (page==Page.Locker && Input.GetKeyDown(KeyCode.Q)))
             {
-                if(page==Page.Guide || page==Page.Reset)Show(back);
+                if(page==Page.Guide || page==Page.Reset || page==Page.Settings)Show(back);
                 else Show(Page.Play);
             }
             float dt=Mathf.Min(.067f,Time.unscaledDeltaTime);
