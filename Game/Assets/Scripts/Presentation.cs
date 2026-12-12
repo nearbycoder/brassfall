@@ -348,10 +348,12 @@ namespace Brassfall
             double damage=title?0:Math.Max(0,(1-G.Hp/G.MaxHp)*G.Layers-G.Layer);
             plates.SetFloat("_Breach",title?.67f:(float)damage);
             Breathe(dt,(float)damage);
+            if(seenLayer!=G.Layer){seenLayer=G.Layer;looseMask=0;}
             for(int i=0;i<25;i++)
             {
                 float loose=(i*13+5)%25/25f;
                 V p=origins[i]; float shift=loose<damage*.9f?.055f:0;
+                if(!title && shift>0)Loosen(i);
                 V at=p+new V(p.x*.028f,p.y*.028f,-1)*shift;
                 Q rotation=Q.Euler(shift*48,shift*37,shift*18);
                 for(int side=0;side<4;side++){
