@@ -371,11 +371,29 @@ namespace Brassfall
             }
             Print(disc,center.x-radius,center.y-radius,radius*2,radius*2,shade);
         }
-        void ThumbButton(Vector2 center,float radius,string label,bool down)
+        void ThumbButton(Vector2 center,float radius,string label,Mark icon,bool down)
         {
-            Pad(center,radius,down?Gold:new Color(.94f,.88f,.71f,.48f));
-            Pad(center,radius-2,down?Rust:new Color(.04f,.04f,.03f,.82f));
-            Center(center.x,center.y-radius,2*radius,2*radius,label,radius>50?26:17,Paper);
+            bool fire=icon==Mark.Damage;
+            Color active=fire?Gold:Teal;
+            Color color=down?Ink:fire?Brass:Paper;
+            Pad(center,radius,down||fire?active:Mist);
+            Pad(center,radius-(fire?3:2),down?active:Carbon);
+            if(fire){
+                Pad(center,radius-7,new Color(.95f,.46f,.16f,.14f));
+                var frame=GUI.matrix;
+                for(int i=0;i<4;i++){
+                    Pivot(90,center);
+                    Box(center.x-2,center.y-radius,4,11,down?Ink:Brass);
+                }
+                GUI.matrix=frame;
+            }
+            float side=fire?48:28;
+            var original=GUI.matrix;
+            float y=center.y-(fire?11:9);
+            if(icon==Mark.Double)Pivot(-90,new Vector2(center.x,y));
+            Icon(icon,center.x-side*.5f,y-side*.5f,side,color);
+            GUI.matrix=original;
+            Center(center.x,center.y+(fire?13:4),radius*2,26,label,fire?22:16,down?Ink:Paper);
         }
         void ThumbPads()
         {
@@ -385,16 +403,17 @@ namespace Brassfall
             for(int i=0;i<4;i++){
                 var saved=GUI.matrix;
                 Pivot(90*i,center);
-                Box(center.x-8,center.y-73,16,3,Paper);
+                Icon(Mark.Next,center.x+45,center.y-11,23,Pale);
                 GUI.matrix=saved;
             }
             Pad(center+stick*56,34,moveFinger<0?Pale:Gold);
             Pad(center+stick*56,29,Metal);
+            Icon(Mark.Compass,center.x+stick.x*56-17,center.y+stick.y*56-17,34,moveFinger<0?Ivory:Gold);
             if(stick.sqrMagnitude>1.12f)Shadow(center.x,center.y-121,"SPRINT",18,Gold);
-            ThumbButton(FirePad,63,"FIRE",fireFinger>=0);
-            ThumbButton(JumpPad,43,"JUMP",feet.y>0);
-            ThumbButton(ZoomPad,39,"ZOOM",zoomTouch);
-            ThumbButton(FindPad,39,"FIND",findCore);
+            ThumbButton(FirePad,63,"FIRE",Mark.Damage,fireFinger>=0);
+            ThumbButton(JumpPad,43,"JUMP",Mark.Double,feet.y>0);
+            ThumbButton(ZoomPad,39,"ZOOM",Mark.Full,zoomTouch);
+            ThumbButton(FindPad,39,"FIND",Mark.Compass,findCore);
         }
         V Ui(V p){V v=lens.WorldToScreenPoint(p);return new V(v.x*720/Screen.height,720-v.y*720/Screen.height,v.z);}
         void Cross(float x,float y,Color c)
@@ -454,11 +473,6 @@ namespace Brassfall
                 float y=360+(height*.5f-26)*(i<2?-1:1);
                 Box(x-3,y-3,6,6,Slate);Box(x-1,y-1,2,2,Pale);
             }
-        }
-        void Header(string text,string sub)
-        {
-            Stripes(mid-390,82,25,Gold);Txt(mid-349,61,485,66,text,40,Paper,titleFont);
-            Right(mid+399,74,322,48,sub,25,Gold);
         }
         int selectedPart;
         float purchaseGlow;
@@ -860,15 +874,29 @@ namespace Brassfall
         }
         void Guide()
         {
-            Panel(864,595);Header("FIELD MANUAL","RANGE COMMAND");
+            Panel(900,638);float x=mid-402;
+            SectionTitle(Mark.Manual,x,"FIELD MANUAL");
+            Right(mid+402,77,323,41,usingPad?"GAMEPAD":mobile?"TOUCH":"MOUSE + KEYBOARD",20,Brass);
+            Box(x,132,804,1,Rule);
+            string[] labels={"MARKS","LOCKS","DRONES","SALVAGE","OVERDRIVE","ORDERS","CITADELS"};
+            Mark[] keys={Mark.Damage,Mark.Lock,Mark.Drone,Mark.Wallet,Mark.Drive,Mark.Sheet,Mark.Core};
             string[] tips={
-                "Follow the mark when it jumps. Link three jumps in time to trigger a fault.",
-                "When armor closes, shoot the numbered locks in order. Lock shots are free.",
-                "Shoot drones for ammo and cash. Orange drones add an airstrike to your next mark.",
-                "Run to green salvage before it expires. Fit the pinned Impact rank for $796.",
-                "Overdrive doubles damage and gives free shots. It triggers automatically by default.",
-                "Pause to see work orders. Earn stamps to unlock colors in Settings > Damage.",
-                "Every fifth core is a Citadel. The first five grant a permanent field perk.",
+                "Follow the moving mark. Link three jumps in time to open a fault.",
+                "Hit the numbered locks in order. Lock shots cost no ammo.",
+                "Get supplies from drones. Orange drones add an airstrike to your next mark.",
+                "Run to green drops before they fade. Spend the cash in the workshop.",
+                "Double damage and free shots. Automatic by default.",
+                "Pause to check orders. Earn stamps for new colors in Settings / Damage.",
+                "Every fifth core is a Citadel. The first five award a permanent perk."
+            };
+            for(int i=0;i<tips.Length;i++){
+                float y=142+41*i;
+                Icon(keys[i],x,y+7,26,Brass);
+                Txt(x+38,y,118,40,labels[i],18,Ivory);
+                Txt(x+158,y,652,40,tips[i],17,Paper,body);
+            }
+            Box(x,437,804,1,Rule);
+            string[] controls={
                 usingPad?"LS   Move / Press to run      RS   Look / Press to center      A   Jump      Menu   Pause":mobile?"Move with the left stick. Push past the ring to sprint. Tap Jump to leap.":
                     "WASD   Move   /   Shift   Sprint   /   Space   Jump   /   F   Face core   /   Esc   Pause",
                 usingPad?"RT   Fire     LT   Zoom     X   Reload     Y   Armory     LB / RB   Cycle     Right   Overdrive":mobile?"Drag on the right to look around. Hold and drag Fire to shoot while aiming.":
@@ -876,8 +904,8 @@ namespace Brassfall
                 usingPad?"D-pad up   Workshop     X in shop   Pin rank     D-pad down   Fit rank     B   Back":mobile?"Find faces the nearest panel. Tap ammo to reload or the meter for overdrive.":
                     "Tab   Upgrades   /   Q   Armory   /   1–6   Equip   /   X   Fit pinned rank"
             };
-            for(int i=0;i<tips.Length;i++)Txt(mid-395,146+i*40,799,38,tips[i],18,i<7?Paper:Mint,body);
-            if(Button(mid+185,561,213,61,"BACK",true))Show(back);
+            for(int i=0;i<controls.Length;i++)Txt(x,451+i*38,805,38,controls[i],18,Paper,body);
+            if(Button(mid+185,581,218,58,"BACK",true))Show(back);
         }
     }
 }
