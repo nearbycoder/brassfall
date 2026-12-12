@@ -278,9 +278,9 @@ namespace Brassfall
         {
             float t=Time.unscaledTime;
             bool title=page==Page.Title || ((page==Page.Settings || page==Page.Guide || page==Page.Reset || page==Page.Map) && back==Page.Title);
-            int z=title?0:G.Zone;
+            int z=title && !hasSave?0:G.Zone;
             if(zone!=z){zone=z;world.Set(zone);}
-            int gun=title?2:G.Gun;
+            int gun=title && !hasSave?2:G.Gun;
             if(currentGun!=gun || bareWeapon!=title)SetGun(gun,title);
             if(!title && page!=Page.Play)dt=0;
             kick=Mathf.MoveTowards(kick,0,dt*9);shake=Mathf.MoveTowards(shake,0,dt*6);
@@ -292,7 +292,10 @@ namespace Brassfall
             DrawSalvage(title);
             if(title)
             {
-                arm.localPosition=new V(.374f,-.144f+Mathf.Sin(t*1.46f)*.009f,.77f);
+                // The title is a live portrait of the saved yard and issued item.
+                float breathe=motion?Mathf.Sin(t*1.46f)*.009f:0;
+                arm.localPosition=gun==0?new V(.335f,-.032f+breathe,.545f):
+                    new V(.374f,-.114f+breathe,gun==4?.84f:.77f);
                 arm.localRotation=Q.Euler(-19,-52,-6);
             }
             else
@@ -349,8 +352,8 @@ namespace Brassfall
             droneRay.gameObject.SetActive(supportTime>0 && !title);
             bool gone=G.State==Phase.Clear || G.State==Phase.Complete || G.State==Phase.Draft;
             core.gameObject.SetActive(title||!gone);
-            fins.gameObject.SetActive(!title && G.Boss);
-            fins.localScale=V.one*(1+.036f*Mathf.Sin(t*2));
+            fins.gameObject.SetActive(G.Boss && (!title || hasSave));
+            fins.localScale=V.one*(motion?1+.036f*Mathf.Sin(t*2):1);
             fins.localRotation=Q.identity;
             plates.SetColor("_Tint",Color.Lerp(Art.Hex(palette[zone]),new Color(1.58f,1.36f,1.1f),flashes?glint*.107f:0));
             double damage=title?0:Math.Max(0,(1-G.Hp/G.MaxHp)*G.Layers-G.Layer);
@@ -383,7 +386,7 @@ namespace Brassfall
                 float range=V.Distance(eye,At(G.Center,side));
                 float size=Mathf.Clamp(unit*G.AimRadius,.34f,Mathf.Max(.73f,range*.106f));
                 primary.rotation=secondary.rotation=sideTurn[side]*(motion?Q.Euler(0,0,12*t+kick*7):Q.identity);
-                primary.localScale=secondary.localScale=V.one*size*(1+.036f*Mathf.Sin(7*t));
+                primary.localScale=secondary.localScale=V.one*size*(motion?1+.036f*Mathf.Sin(7*t):1);
             }
             FaultLine(dt);
             cache.gameObject.SetActive(!title && !gone && !linking && G.HasCache);

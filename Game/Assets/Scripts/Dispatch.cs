@@ -218,7 +218,7 @@ namespace Brassfall
                 Box(a,y+146,7,7,i<G.Level-1||G.State==Phase.Complete?Ink:i==G.Level-1?Rust:Art.Hex("b8ab8a"));
             }
             Txt(x+18,y+157,300,27,hasSave?G.Stamps+" STAMPS    /    "+inks[G.InkTier+1].ToUpper():"FIRST SHIFT    /    ROOK",16,Slate);
-            Right(x+324,y+157,92,27,hasSave?G.State==Phase.Complete?"CLEARED":"ON FILE":"NEW",16,Art.Hex("9c301a"));
+            Silhouette(hasSave?G.Gun:0,x+264,y+155,61,Ink);
             GUI.matrix=matrix;
         }
     }

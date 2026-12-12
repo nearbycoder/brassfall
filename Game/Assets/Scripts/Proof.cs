@@ -437,6 +437,8 @@ namespace Brassfall
             if(Environment.GetEnvironmentVariable("BRASS_UI")=="1"){
                 motion=false;opened=0;
                 Show(Page.Title);DrawView(0);yield return Shot("title");
+                hasSave=true;DrawView(0);yield return Shot("rookTitle");
+                hasSave=false;
                 Show(Page.Play);DrawView(0);
                 touchSeen=true;yield return Shot("touch");
                 leftFire=true;yield return Shot("southpaw");
@@ -540,7 +542,7 @@ namespace Brassfall
                 }
             }
             yield return Shot("report");
-            hasSave=true;Show(Page.Title);opened=0;yield return Shot("resume");
+            hasSave=true;Show(Page.Title);DrawView(0);opened=0;yield return Shot("resume");
             Show(Page.Map);menuRow=3;opened=0;yield return Shot("past");
             var replay=Record.Read(record.Save());
             if(!batch.Ready || G.State!=Phase.Complete || replay==null || replay.Game.Stamps!=G.Stamps || replay.Game.BestHit!=G.BestHit || replay.Game.Shots!=G.Shots || replay.Game.Cash!=G.Cash ||

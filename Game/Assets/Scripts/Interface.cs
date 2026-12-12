@@ -238,7 +238,7 @@ namespace Brassfall
             if(hasSave && MenuItem(x+5,613,"NEW CAMPAIGN",5,Mark.New)){back=page;Show(Page.Reset);}
             Txt(x+10,674,540,30,usingPad?"A    SELECT      /      LEFT STICK    MOVE":keyboardMenu?"ARROWS    MOVE      /      ENTER    SELECT":"V 1.7.0      /      NEARBYCODER",15,Pale);
             Ticket(w-inset-374,466);
-            if(Press(new Rect(w-inset-374,466,348,197))){back=Page.Title;Show(Page.Map);}
+            if(page==Page.Title && Press(new Rect(w-inset-374,466,348,197))){back=Page.Title;Show(Page.Map);}
         }
         static readonly string[] Modes={"TAP","DOUBLE","BURST","FAN","CHARGE","SPIN"};
         static readonly string[] Tactics={
