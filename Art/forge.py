@@ -340,6 +340,15 @@ for sign in [-1,1]:
   piece((sign*(.36-.024*j),-.31,-.182),(.01,.063,.003),ink,.001,(0,0,-26))
  for j in range(6):
   piece(((j-2.5)*.11,sign*.464,-.178),(.077,.021,.012),'40382d',.002)
+# A low-profile pressed frame with dark vent pockets on the laminated plates.
+for sign in [-1,1]:
+ for h in [-1,1]:
+  piece((sign*.341,h*.343,-.184),(.156,.021,.009),'222626',0,(0,0,sign*h*45))
+  piece((sign*.339,h*.342,-.191),(.114,.009,.008),'99805b',0,(0,0,sign*h*45))
+ piece((sign*.446,0,-.182),(.056,.49,.007),'212422')
+ for j in range(5):
+  piece((sign*.446,.19-j*.095,-.19),(.035,.054,.014),'866343' if j==2 else '444848',0,(0,0,sign*15))
+ piece((0,sign*.423,-.184),(.32,.018,.006),'2f3433')
 export('tile')
 # Reinforced corners with a pair of warning lamps.
 for s in range(2):

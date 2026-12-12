@@ -22,7 +22,7 @@ Shader "Brassfall/Weathered"
             float3 world:TEXCOORD0; float3 local:TEXCOORD1;
             float3 n:TEXCOORD2; float2 uv:TEXCOORD3;
         };
-        float4 _Afterglow, _Tint, _Haze, _Filter, _Panel, _SunVector, _FlashPos, _Target;
+        float4 _Enamel, _Afterglow, _Tint, _Haze, _Filter, _Panel, _SunVector, _FlashPos, _Target;
         float _Glow, _Finish, _Breach, _Serial, _Flash, _Radius;
         float4x4 _ShadowFrame;
         sampler2D _Wear;
@@ -84,7 +84,15 @@ Shader "Brassfall/Weathered"
                 float ledge=max(edge.x,edge.y);
                 float bleed=smoothstep(.52,.73,oil.r)*smoothstep(.19,.92,edge.y+fine.g*.29);
                 float scale=saturate((ledge-.69)*2.3+bleed*.8+m.b*.8);
-                paint*=.61+_Panel.z*.33;
+                // A six-yard enamel code on every plate, kept below the number stencil.
+                float2 cut=abs(i.local.xy);
+                float inset=max(max(cut.x,cut.y),.707*(cut.x+cut.y));
+                float lip=1-smoothstep(.002,.009,abs(inset-.382));
+                paint*=.68+_Panel.z*.29;
+                paint*=1-.38*lip;
+                paint+=float3(.08,.067,.043)*(1-smoothstep(.002,.009,abs(inset-.368)));
+                float panelBand=rect(cut,float2(.256,.397),float2(.065,.015));
+                paint=lerp(paint,_Enamel.rgb,panelBand*unchipped*.93);
                 paint=lerp(paint,float3(.41,.175,.066),scale*smoothstep(.33,.64,m.r)*.93);
                 paint*=1-.46*bleed;
                 float ring=length(st-.5);

@@ -144,6 +144,7 @@ namespace Brassfall
 
     sealed class Scenery
     {
+        static readonly string[] enamel={"ffae42","e06a31","81c4ce","579fae","e13522","ded8ba"};
         static readonly string[] sky={"242b30","47342b","1e3037","0c141c","2d1b1b","151d1c"};
         static readonly string[] mist={"817d73","b07552","93a2a8","394761","9e5133","747e72"};
         static readonly string[] tint={"f5eee2","f7d5b7","daeff6","a1b0cc","ffc49b","cedfcf"};
@@ -423,6 +424,7 @@ namespace Brassfall
         }
         public void Set(int zone)
         {
+            Shader.SetGlobalColor("_Enamel",Art.Hex(enamel[zone]));
             Shader.SetGlobalVector("_Drift",weather[zone]);
             Color dust=Art.Hex(motes[zone]);dust.a=zone==3?.42f:zone==4?1:.67f;
             Shader.SetGlobalColor("_Dust",dust);
