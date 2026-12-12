@@ -106,10 +106,9 @@ namespace Brassfall
             {
                 // Crown the Citadel above all four lanes. Keep every vertical face exposed.
                 var wing=Art.Group("Shield",fins);wing.localRotation=sideTurn[i];
-                Art.Block(wing,new V(0,2.56f,-1.34f),new V(3.64f,.52f,.93f),"292b2a");
-                Art.Block(wing,new V(0,2.56f,-1.81f),new V(3.46f,.26f,.11f),"ed4515",true);
-                for(int j=-5;j<=5;j++)
-                    Art.Block(wing,new V(.289f*j,2.56f,-1.92f),new V(.128f,.44f,.16f),"6d5e4b").localRotation=Q.Euler(0,0,23);
+                var crown=Art.Model("crown",wing);
+                crown.localPosition=new V(0,2.56f,-1.34f);
+                crown.GetComponent<Renderer>().sharedMaterial=Art.Paint("ffffff",false,5);
                 marks[i]=Art.Model("mark",deck,0,true);
                 twins[i]=Art.Model("mark",deck,0,true);
             }

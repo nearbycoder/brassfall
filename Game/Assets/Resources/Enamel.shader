@@ -169,6 +169,10 @@ Shader "Brassfall/Weathered"
             color=max(0,(color-.095)*1.12+.076);
             color*=ao;
             color=lerp(color,i.col.rgb*(1.09+.10*fine.r),saturate(_Glow));
+            if(_Finish==5){
+                float lamp=step(.86,i.col.r)*step(i.col.b,.32);
+                color=lerp(color,1.28*i.col.rgb,lamp);
+            }
             color+=heat;
             float fog=1-exp(-max(0,dist-12)*.017);
             color=lerp(color,_Haze.rgb,fog*.94);
