@@ -430,7 +430,24 @@ for y in [-.34,.34]:
  for i in range(7):piece((-.29+i*.096,y,-.47),(.045,.092,.02),black,.002,(0,0,-25))
 piece((0,0,-.45),(.57,.55,.044),ink,.015)
 for a in [0,90]:piece((0,0,-.49),(.134,.39,.046),'fff4c2',.005,(0,0,a))
+# Split amber skids and protective circular cheeks on the supply carrier.
+for h in (-1,1):
+ for z in (-.3,.29):
+  piece((h*.46,-.493,z),(.177,.163,.122),steel,.018,(0,0,h*15))
+ piece((h*.482,-.581,0),(.198,.08,.879),black,.024)
+ piece((h*.482,-.615,-.08),(.171,.044,.51),gold,.01)
+ for j in [-1,1]:
+  piece((h*.268,.092*j,-.468),(.05,.087,.038),'a4f8ea',.008)
+ piece((h*.929,.23,0),(.523,.038,.531),'5e5541',.003,(0,0,0),20)
+piece((0,.484,0),(.401,.149,.212),ink,.027)
+piece((0,.55,0),(.306,.054,.129),'ffd065',.008)
 export('cache')
+for j in range(3):
+ a=2*pi*j/3
+ piece((.146*sin(a),0,.146*cos(a)),(.068,.038,.282),'999d94',.009,(0,-j*120,0))
+ piece((.246*sin(a),0,.246*cos(a)),(.077,.045,.054),'fdac34',.006,(0,-j*120,0))
+piece((0,0,0),(.146,.073,.146),ink,.009,(0,0,0),14)
+export('fan')
 # Show an uncluttered front elevation when opening the source library.
 bpy.ops.object.select_all(action='DESELECT')
 for area in bpy.context.screen.areas:

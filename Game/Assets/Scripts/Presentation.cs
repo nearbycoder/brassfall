@@ -43,6 +43,7 @@ namespace Brassfall
         Transform[] tiles=new Transform[100], locks=new Transform[6];
         V[] origins=new V[25];
         Material plates;
+        readonly Transform[] impellers=new Transform[2];
         int currentGun=-1,zone=-1;
         float kick,glint,shake,bob,aim;
         float impactTimer, intro, supportTime;
@@ -113,6 +114,10 @@ namespace Brassfall
                 twins[i]=Art.Model("mark",deck,0,true);
             }
             cache=Art.Model("cache",deck);
+            for(int i=0;i<2;i++){
+                var fan=impellers[i]=Art.Model("fan",cache);
+                fan.localPosition=new V(i==0?-.929f:.929f,.271f,0);
+            }
             for(int i=0;i<impacts.Length;i++)
             {
                 var spot=Art.Sprite(core,Art.Haze("050504",.97f,true));spot.gameObject.SetActive(false);impacts[i]=spot;
@@ -383,7 +388,10 @@ namespace Brassfall
             FaultLine(dt);
             cache.gameObject.SetActive(!title && !gone && !linking && G.HasCache);
             cache.GetComponent<Renderer>().sharedMaterial=G.Jackpot?Art.Paint("ff702b",true):Art.Paint();
-            cache.position=Prop(G.Cache);cache.rotation=neutral*Q.Euler(0,Mathf.Sin(t*3)*17,Mathf.Cos(t*2)*9);
+            cache.position=Prop(G.Cache);
+            cache.rotation=neutral*(motion?Q.Euler(13,Mathf.Sin(t*3)*17,Mathf.Cos(t*2)*9):Q.Euler(13,0,0));
+            if(cache.gameObject.activeSelf)
+                for(int i=0;i<2;i++)impellers[i].localRotation=Q.Euler(0,motion?t*(i==0?720:-720):0,0);
             float factor=propDepth*PropScale;
             cache.localScale=V.one*factor*82;
             for(int i=0;i<6;i++)
