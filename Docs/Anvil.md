@@ -6,15 +6,15 @@
 
 Select the ticket on the title screen to open the campaign map. Each illustration shows a different yard, from the sawtooth hills of Pine Ridge to the long shadows of Night Watch. Browse ahead to see the next Citadel or look back at the perks you picked. The map leaves your save alone.
 
-![Night Watch with five cleared cores and the Hot Streak perk](../site/media/map.webp)
+![Night Watch with five cleared cores and the Hot Streak perk](Archive/map.webp)
 
 The Workshop shows your current rank, the next stat and the remaining cost on the same order. A temporary rank cap now tells you when the next rank opens. The Armory shows the outline of every model. Use the turntable to compare their finishes under the same lights.
 
-![A partially funded Overclock order](../site/media/shop.webp)
+![A partially funded Overclock order](Archive/shop.webp)
 
 Perk cards carry a different ink for each family. The debrief shows the yard you cleared, your biggest hit and any newly issued equipment. Pausing puts your three orders together on a shift sheet.
 
-![The first choice of permanent perks](../site/media/draft.webp)
+![The first choice of permanent perks](Archive/draft.webp)
 
 ## What the runs showed
 
@@ -22,7 +22,7 @@ The clearest early reward is seeing the first Impact order fill, then watching b
 
 Night Watch is the hardest scene to read in the recordings. Rain, critical hits and a supply drone compete with the orange mark. Focus keeps the gauges at the edges and hides secondary labels. For a quieter view, try Focus with Compact damage numbers and smoke off. Whether the middle of a run stays fun for a full hour still needs human playtesting.
 
-![Focus layout during a rainy shift](../site/media/focus.webp)
+![Focus layout during a rainy shift](Archive/focus.webp)
 
 ## Model and display checks
 

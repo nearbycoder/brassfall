@@ -2,8 +2,8 @@ using System;
 
 namespace Brassfall
 {
-    public enum Phase { Active, Interlock, Clear, Draft, Complete }
-    public enum Cue { Shot, Bull, Miss, Cache, Link, Open, Surge, Event, Clear, Buy, Dry, Strike, Fault, Salvage }
+    public enum Phase { Active, Interlock, Clear, Draft, Complete, Shatter }
+    public enum Cue { Shot, Bull, Miss, Cache, Link, Open, Surge, Event, Clear, Buy, Dry, Strike, Fault, Salvage, Shed, Grow, Chip }
     public struct Point
     {
         public readonly int X, Y;
@@ -16,15 +16,16 @@ namespace Brassfall
     public sealed partial class RangeRun
     {
         public const int Last = 30, Hz = 30;
-        public static readonly string[] Zones = { "Pine Ridge", "Dust Basin", "Cold Snap", "Night Watch", "Afterburn", "Dead Signal" };
+        public static readonly string[] Zones = { "First light", "Dust storm", "Cold Snap", "Night Watch", "Afterburn", "Dead Signal" };
         public static readonly string[] Classes = { "Block", "Slider", "Cipher", "Cyclone", "Citadel" };
         public static readonly string[] EventNames = { "Gold rush", "Split signal", "Rapid fire" };
         public static readonly string[] Parts = { "Impact", "Overclock", "Capacity", "Deadeye", "Bounty", "Air support", "Tracker", "Adrenaline" };
         public static readonly string[] Descriptions = {
-            "+50% base damage", "+1 base tempo", "+5 rounds per reload", "+0.28x bullseye damage",
+            "+50% base damage", "Faster attacks across all weapons", "+5 rounds per reload", "+0.28x bullseye damage",
             "+11% cash per hit", "+1 drone hit every 5 hits", "Wider marks, longer streak", "+0.4s of overdrive"
         };
-        public static readonly int[] Unlock = {1,1,1,2,2,4,6,8};
+        public static readonly int[] Unlock = {1,1,1,1,1,1,1,1};
+        static readonly int[] PriorUnlock = {1,1,1,2,2,4,6,8};
         public static readonly string[] Perks = {
             "Heavy hitter","Redline","Payday", "Wingman","Quick hands","Eagle eye",
             "Last stand","Wide angle","Jet stream", "Hot streak","Smuggler","Contractor",
@@ -39,12 +40,14 @@ namespace Brassfall
         };
         public static readonly string[] Guns = { "Rook", "Jackal", "Harrier", "Mammoth", "Osprey", "Atlas" };
         public static readonly string[] Types = { "Sidearm", "Submachine gun", "Assault rifle", "Light machine gun", "Marksman rifle", "Rotary gun" };
-        public static readonly int[] Issue = {1, 3, 6, 10, 14, 19};
+        public static readonly int[] Issue = {1,1,1,2,3,5};
+        static readonly int[] PriorIssue = {1,3,6,10,14,19};
         static readonly int[] Mag = {18,32,30,65,14,90};
         static readonly int[] Rate = {5,10,8,11,4,15};
         static readonly double[] Strength = {1,.72,1.06,.94,2.2,1.36};
         public int Gun { get; private set; }
         internal bool Classic;
+        internal bool Legacy {get; private set;}
         // Older input prefixes replay with their original numbers before migrating in place.
         bool oldEconomy;
         internal void Migrate()
@@ -62,15 +65,18 @@ namespace Brassfall
         public static readonly int[] Fan={0,-32,32,-62,62};
         public int Fragments { get; private set; }
         public int VolleyLeft=>follow;
-        void ResetTrigger(){trigger=Perfect=false;follow=spacing=Charge=LastCharge=Spin=0;}
+        void ResetTrigger(){trigger=Perfect=startedFull=openerMarked=kiteArmed=false;sequenceMarks=0;follow=spacing=Charge=LastCharge=Spin=0;}
         public bool Perfect { get; private set; }
         public int Reload { get; private set; }
         public int ReloadTime => (Perk(4)?15:30)+Gun%2*4;
-        public int MaxGun { get { int i=0; while(i<5 && Level>=Issue[i+1])i++;return i; } }
+        public int MaxGun { get { int i=0; while(i<5 && (Legacy?Level>=PriorIssue[i+1]:Growth>=Issue[i+1]))i++;return i; } }
         public bool Equip(int i)
         {
-            if(i<0 || i>MaxGun || i==Gun || State!=Phase.Active || Reload>0)return false;
-            ResetTrigger();Gun=i; Ammo=0; Reload=ReloadTime; return true;
+            if(i<0 || i>MaxGun || i==Gun || State!=Phase.Active || (Legacy && Reload>0))return false;
+            ResetTrigger();Gun=i;
+            if(!Legacy && Ticks==0){ Ammo=Capacity;Reload=0; }
+            else{ Ammo=0;Reload=ReloadTime; }
+            return true;
         }
         public bool Refill()
         {
@@ -94,17 +100,17 @@ namespace Brassfall
         public int Ticks { get; private set; }
         public int RoundTicks { get; private set; }
         public int Streak { get; private set; }
-        public int StreakLife=>66+5*Rank[6];
+        public int StreakLife=>66+5*Rank[6]+Grace;
         public int StreakLeft=>chainTime;
-        public double ChainBonus=>Math.Min(Streak,40)*(oldEconomy?.013:.008)*(Perk(9)?2:1);
+        public double ChainBonus=>Math.Min(Streak,ChainCap)*(oldEconomy?.013:.008)*(Perk(9)?2:1);
         public int Best { get; private set; }
         // Each hit can bank at most the preceding fraction of a second. Waiting earns nothing.
         int heatedTicks,lastHitTick;
-        public int HeatBonus=>Math.Min(600,Math.Max(0,heatedTicks-99*Hz)/9);
+        public int HeatBonus=>Legacy?Math.Min(600,Math.Max(0,heatedTicks-99*Hz)/9):WorkingHeat;
         public int Bridges { get; private set; }
         public int Faults { get; private set; }
         public int Window { get; private set; }
-        public int LinkWindow=>Level<6?54:36;
+        public int LinkWindow=>(Level<6?54:36)+BridgeGrace;
         public int HitsToJump=>4+(Level<3?2:0)-shield;
         public Point Previous { get; private set; }
         // A new plate can shed one salvage canister. Only live simulation ticks age it.
@@ -117,17 +123,18 @@ namespace Brassfall
         public double RoundPeak { get; private set; }
         public int RoundBest { get; private set; }
         public double RoundEarned { get; private set; }
-        public double SalvageValue=>Math.Ceiling(MaxHp*.015);
+        public double SalvageValue=>Math.Ceiling(Budget*.015*SalvageBonus);
         public bool Landed=>State==Phase.Active && SalvageTicks>0 && SalvageTicks<=SalvageLife-FlightTicks;
         public bool Recover()
         {
             if(!Landed)return false;
+            double value=SalvageValue;
             SalvageTicks=0;
             Recovered++;RoundRecovered++;
             // Taking the last canister also exposes a missed earlier drop.
             CheckOvertime();
-            double value=SalvageValue;
             Credit(value);
+            if(!Legacy)PickUp(false,false);
             Signal(Cue.Salvage,Center,value);
             return true;
         }
@@ -137,20 +144,20 @@ namespace Brassfall
         public bool Airstrike { get; private set; }
         public int Caught { get; private set; }
         public int Ammo { get; private set; }
-        public int CapacityFor(int gun)=>(!oldEconomy && gun==0?8:Mag[gun])+Rank[2]*5;
+        public int CapacityFor(int gun)=>(!oldEconomy && gun==0?8:Mag[gun])+Rank[2]*5+ExtraCapacity(gun);
         public int Capacity => CapacityFor(Gun);
         public int Meter { get; private set; }
         public int Fury { get; private set; }
-        public int FuryDuration => 150 + 12*Rank[7] + (Perk(8)?120:0);
+        public int FuryDuration => 150 + 12*Rank[7] + (Perk(8)?120:0)+ExtendedDrive;
         public int Event { get; private set; } = -1;
         public int Forecast { get; private set; }
         public int Free { get; private set; }
-        public int AimRadius => 39 + Rank[6] + (Perk(7)?14:0) - Zone;
-        public bool Twin => Event == 1 || Perk(14);
+        public int AimRadius => 39 + Rank[6] + (Perk(7)?14:0) - Zone+ExtraRadius;
+        public bool Twin => Event == 1 || Perk(14) || SecondMark;
         public int LockTime => 9 + Zone + (Boss?3:0);
         public int Hold { get; private set; }
         public int Rest { get; private set; }
-        public int Required => 5 + Zone*2 + Layer + (Boss ? 3 : 0);
+        public int Required => Legacy?5 + Zone*2 + Layer + (Boss ? 3 : 0):Math.Min(Growth+1,5+Zone+Layer+(Boss?2:0));
         public int Bulls { get; private set; }
         public int Shots { get; private set; }
         public Point Center { get; private set; }
@@ -159,7 +166,7 @@ namespace Brassfall
         public Point Cache { get; private set; }
         public bool HasCache => cacheAge >= 0;
         public const int SupplyLife=201;
-        public int SupplyLeft=>HasCache?SupplyLife-cacheAge:0;
+        public int SupplyLeft=>HasCache?DroneLife-cacheAge:0;
         public bool Unlimited => Fury>0 || Free>0;
         public Action<Cue,Point,double> OnCue;
         int cacheAge, angle, chainTime, cadence, shield;
@@ -171,42 +178,44 @@ namespace Brassfall
             return a;
         }
         static int Wave(int i) => Sine[(i%360+360)%360];
-        public RangeRun():this(false) {}
-        internal RangeRun(bool old) { oldEconomy=old;Begin(); }
+        public RangeRun():this(false,false) {}
+        internal RangeRun(bool old,bool prior=true) {oldEconomy=old;Legacy=prior;Begin();}
         public bool Perk(int n) => PerksTaken[n/3] == n;
         public double PowerAt(int rank)=>BasePower(Gun,rank);
-        public double BasePower(int gun,int rank)=>Math.Round(Strength[gun]*(oldEconomy?5:1)*Math.Pow(oldEconomy?1.51:1.50,rank),2);
+        public double BasePower(int gun,int rank)=>Math.Round(Strength[gun]*(oldEconomy?5:1)*Math.Pow(oldEconomy?1.51:1.50,rank)*PowerBonus(gun),2);
         public double Power=>PowerAt(Rank[0]);
-        public int TempoFor(int gun)=>(!oldEconomy && gun==0?2:Rate[gun])+Rank[1];
+        public int TempoAt(int gun,int rank)=>(!oldEconomy && gun==0?2:Rate[gun])+rank+TempoChange(gun,rank);
+        public int TempoFor(int gun)=>TempoAt(gun,Rank[1]);
         public int Tempo => TempoFor(Gun);
         public double ReadyFraction=>Reload>0?1.0-(double)Reload/ReloadTime:
             Math.Max(0,Math.Min(1,1-(30-cadence)/(Gun==3?90.0:30.0)));
         public int Drone => Rank[5]+(Perk(3)?2:0);
         public double Focus => (2.6+(Gun==4?1:0)+Rank[3]*.28)*(Perk(5)?1.4:1);
         public static int LimitAt(int i,int level) => i==0 ? level*2 : Math.Min(12,(level+3)/3+1);
-        public int Limit(int i) => LimitAt(i,Level);
+        public int Limit(int i) => Legacy?LimitAt(i,Level):i==0?60:12;
         public double Cost(int i)
         {
             // Prices are fixed per rank, including when the player changes stage.
-            int at=i==0?Rank[i]/2+1:Math.Max(Unlock[i],Math.Max(1,Rank[i]*3-3));
+            if(!Legacy)return RankPrice(i,Rank[i]);
+            int at=i==0?Rank[i]/2+1:Math.Max(PriorUnlock[i],Math.Max(1,Rank[i]*3-3));
             double budget=Health(at);
             if(!oldEconomy && at==1)return Math.Ceiling(budget*(.204+.01*i+.018*Rank[i]));
             return Math.Ceiling(budget*(i==0?(Rank[i]%2==0?.132:.22):(.125+.009*i)));
         }
         static double Health(int level)=>Math.Round(3900*Math.Pow(2.29,level-1)*Math.Pow(1+.65*(level-1),1.94)*(level%5==0?1.42:1));
-        // Pin a single rank. The same purchase and validation apply in the yard and workshop.
+        // Pin a single rank. Current runs only change the pin at the vendor.
         public int Pinned { get; private set; }=0;
-        public bool Available(int i)=>i>=0 && i<Parts.Length && State!=Phase.Complete && State!=Phase.Draft && Level>=Unlock[i] && Rank[i]<Limit(i);
+        public bool Available(int i)=>i>=0 && i<Parts.Length && State!=Phase.Complete && State!=Phase.Draft && (!Legacy || Level>=PriorUnlock[i]) && Rank[i]<Limit(i);
         public bool Pin(int i)
         {
-            if(!Available(i))return false;
+            if(!Available(i) || !AtVendor)return false;
             Pinned=Pinned==i?-1:i;
             return true;
         }
         public bool CanBuy(int i)=>Available(i) && Cash>=Cost(i);
         public bool Buy(int i)
         {
-            if(!CanBuy(i))return false;
+            if(!CanBuy(i) || !AtVendor)return false;
             Cash-=Cost(i);
             Rank[i]++;
             if(Pinned==i)Pinned=-1;
@@ -216,6 +225,7 @@ namespace Brassfall
         }
         public bool Advance(int option)
         {
+            if(!Legacy)return false;
             if(State==Phase.Clear && option==0)
             {
                 if(Level==Last) { State=Phase.Complete; return true; }
@@ -235,10 +245,11 @@ namespace Brassfall
             Layer=Links=RoundTicks=Bulls=Hold=Rest=chainTime=Streak=Free=Fury=0;
             MaxHp=Health(Level);
             Hp=MaxHp;
-            if(Level==Issue[MaxGun]) Gun=MaxGun;
+            if(Legacy && Level==PriorIssue[MaxGun]) Gun=MaxGun;
             ResetTrigger();
             Reload=0; Ammo=Capacity; cadence=30; angle=Level*67; shield=0;
             Event=-1; Forecast=480; cacheAge=-90;
+            if(!Legacy)BeginGrowth();
             Locate();
         }
         public Point Lock(int i)
@@ -276,6 +287,12 @@ namespace Brassfall
         }
         public void Step(int x,int y,bool held,bool burst)
         {
+            if(!Legacy){
+                counter=false;
+                if(State==Phase.Shatter){Reform();return;}
+                if(State!=Phase.Active)return;
+                AgeTalents();
+            }
             if(State!=Phase.Active && State!=Phase.Interlock)return;
             Ticks++; RoundTicks++;
             Locate();
@@ -310,28 +327,31 @@ namespace Brassfall
             if(burst && Meter>=100 && Fury==0)
             {
                 RoundDrives++; Fury=FuryDuration; Meter=0; Reload=0; Ammo=Capacity;
+                if(!Legacy)OnDrive();
                 Signal(Cue.Surge,Center);
             }
             if(--Forecast<=0)
             {
-                if(Event<0) { Event=(Level+Layer+RoundTicks/90)%3; Forecast=240; Signal(Cue.Event,Center,Event); }
-                else { Event=-1; Forecast=420+(Level*41)%150; }
+                if(Event<0) { Event=(Level+Layer+RoundTicks/90)%3; Forecast=EventDuration;if(!Legacy)OnEvent(); Signal(Cue.Event,Center,Event); }
+                else { Event=-1; Forecast=EventDelay+(Level*41)%150; }
             }
-            if(++cacheAge>=SupplyLife)cacheAge=-36;
+            if(++cacheAge>=DroneLife)cacheAge=-36;
             if(held && HasCache && Cache.Near(x,y,49+Rank[6]))
             {
-                double reward=MaxHp*(Event==0?.016:.004)*(oldEconomy?1:.25)*(Perk(2)?2:1);
+                double reward=Budget*(Event==0?.016:.004)*(oldEconomy?1:.25)*(Perk(2)?2:1);
                 if(Jackpot){reward*=3;Airstrike=true;}
+                if(!Legacy){reward*=SupplyBonus;PickUp(true,Jackpot);}
                 Credit(reward); Caught++; Ammo=Capacity; Reload=0;
-                if(Perk(10))Free=90;
+                if(Perk(10))Free=Legacy?90:Math.Max(Free,90);
                 Meter=Math.Min(100,Meter+(oldEconomy?12:5));
-                Signal(Cue.Cache,Cache,reward); cacheAge=Event==0?-28:-110; return;
+                Signal(Cue.Cache,Cache,reward); cacheAge=Event==0?-28:-110;
+                if(Has(Mod.Logistics))cacheAge=Math.Min(-1,cacheAge+30); return;
             }
             int boost=oldEconomy?7:Gun==0?1:3;
-            int speed=Tempo+(Event==2?(oldEconomy?5:boost):0)+(Fury>0?boost:0);
+            int speed=Tempo+(Event==2?(oldEconomy?5:boost+RapidBonus):0)+(Fury>0?boost:0)+BonusSpeed;
             if(!Classic && Gun==5)
             {
-                Spin=Math.Min(45,Math.Max(0,Spin+(held && Reload==0?1:-2)));
+                Spin=Math.Min(45,Math.Max(0,Spin+(held && Reload==0?SpinUp:-SpinDown)));
                 speed=5+(speed-5)*Spin/45;
             }
             cadence=Math.Min(held?59:30,cadence+Math.Min(30,speed));
@@ -341,7 +361,7 @@ namespace Brassfall
             if(Reload>0 || (Ammo==0 && !Unlimited))return;
             if(!Classic && Gun==4)
             {
-                if(held)Charge=Math.Min(120,Charge+speed);
+                if(held)Charge=Math.Min(120,Charge+speed+ChargeBoost);
                 if(held && Charge<120)return;
                 if(Charge<30){Charge=0;return;}
                 LastCharge=Charge;
@@ -391,20 +411,29 @@ namespace Brassfall
                     if(Mark.Near(px,py,AimRadius) || Twin && Other.Near(px,py,AimRadius))star=true;
                 }
             }
-            if(!star && Fragments==0){Signal(Cue.Miss,pos);return;}
-            if((Classic || Gun!=3) && !star && (Math.Abs(x-Center.X)>153 || Math.Abs(y-Center.Y)>153)) { Signal(Cue.Miss,pos);return; }
+            if(!star && Fragments==0){fanRun=0;Signal(Cue.Miss,pos);return;}
+            if((Classic || Gun!=3) && !star && (Math.Abs(x-Center.X)>153 || Math.Abs(y-Center.Y)>153)) {
+                if(Gun==1)openerMarked=false;
+                if(Gun==2 && follow==2){sequenceMarks=0;startedFull=false;}
+                Signal(Cue.Miss,pos);return;
+            }
             Hits++;
             if(!oldEconomy)
             {
-                heatedTicks+=Math.Min(Gun==0?15:Gun==4?24:9,RoundTicks-lastHitTick);
-                lastHitTick=RoundTicks;
+                int gain=Math.Min(Gun==0?15:Gun==4?24:9,(Legacy?RoundTicks:GrowthTicks)-lastHitTick);
+                heatedTicks+=gain;
+                if(!Legacy){
+                    heatFraction+=gain*((Has(Mod.Kiln)?1:0)+(Event>=0 && Has(Mod.HeatWave)?2:0));
+                    heatedTicks+=heatFraction/4;heatFraction%=4;
+                }
+                lastHitTick=Legacy?RoundTicks:GrowthTicks;
             }
-            bool fault=false;
+            bool fault=false,linked=star && Window>0;
             if(star)
             {
                 Bulls++; MarkHits++; Streak++; Best=Math.Max(Best,Streak); chainTime=StreakLife;
                 RoundHits++;RoundBest=Math.Max(RoundBest,Streak);
-                if(Bulls==DropOnMark)SalvageTicks=SalvageLife;
+                if(Bulls==SalvageAt)SalvageTicks=SalvageLife;
                 if(Window>0)
                 {
                     Window=0;
@@ -416,7 +445,7 @@ namespace Brassfall
                     if(!Classic)
                     {
                         Previous=new Point(x-Center.X,y-Center.Y);
-                        Window=LinkWindow;
+                        Window=LinkWindow+(kiteArmed?18:0);kiteArmed=false;
                     }
                 }
             }
@@ -429,29 +458,41 @@ namespace Brassfall
             if(Perfect && star)amount*=1.48;
             if(Perk(0))amount*=1.25;
             if(Perk(12))amount*=1.33;
-            if(Perk(6) && Hp<=MaxHp*.25)amount*=2;
+            if(Perk(6) && (Legacy?Hp<=MaxHp*.25:Integrity<=.25))amount*=2;
             if(Fury>0)amount*=Perk(13)?(oldEconomy?4:3):2;
             if(Hits%5==0)amount*=1+Drone;
             if(HeatBonus>0)amount*=1+HeatBonus*.01;
-            if(star && Airstrike){amount+=MaxHp*(oldEconomy?.047:.003);RoundStrikes++;Airstrike=false;Signal(Cue.Strike,pos);}
+            bool strike=star && Airstrike;
+            double extra=0;
+            if(strike){extra=MaxHp*(oldEconomy?.047:.003);RoundStrikes++;Airstrike=false;Signal(Cue.Strike,pos);}
             if(fault)
             {
-                amount+=MaxHp*(oldEconomy?.018:.003)/Layers;
+                if(Legacy)amount+=extra;
+                if(Legacy)extra=0;
+                extra+=MaxHp*(oldEconomy?.018:.003)/Layers;
                 Meter=Math.Min(100,Meter+12);
                 Signal(Cue.Fault,pos);
             }
             double gate=MaxHp*(Layers-1-Layer)/Layers;
+            double income=1;
+            if(!Legacy)amount*=HitBonuses(star,linked,fault,strike,out income);
+            amount+=extra;
             // A shell cannot break without its own marks. No overkill carries into a fresh one.
-            double floor=Bulls>=Required?gate:gate+1;
+            double floor=Bulls>=Required?gate:gate+(Legacy?1:Math.Max(1,CubeMax*1e-8));
+            if(!Legacy && Skin<2)floor=Math.Max(floor,gate+CubeMax*(2-Skin)/3-CubeMax*1e-9);
             double dealt=Math.Max(0,Math.Min(Hp-floor,Math.Ceiling(amount)));
             Hp-=dealt;
             RoundPeak=Math.Max(RoundPeak,dealt);
             BestHit=Math.Max(BestHit,dealt);
-            Credit(dealt*.76*(1+.11*Rank[4])*(Perk(11)?1.65:1)*(Event==0?2:1));
+            double credit=dealt*.76*(1+.11*Rank[4])*(Perk(11)?1.65:1)*(Event==0?2:1);
+            Credit(Legacy?credit:credit*income*(Budget/MaxHp));
             Signal(star?Cue.Bull:Cue.Shot,pos,dealt);
+            if(!Legacy && dealt>0)OnDamage(pos);
             if(Hp<=gate+.01 && Bulls>=Required)
             {
+                if(!Legacy)StoreChain();
                 ResetTrigger(); Bridges=Window=SalvageTicks=0; Hp=gate; Streak=0; Rest=10; Reload=0;
+                if(!Legacy){BreakCube();return;}
                 if(Layer==Layers-1)
                 {
                     State=Phase.Clear; Credit(MaxHp*.18); Signal(Cue.Clear,Center);

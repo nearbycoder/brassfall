@@ -9,7 +9,7 @@ namespace Brassfall
 {
     public partial class Session : MonoBehaviour
     {
-        enum Page {Title, Play, Workshop, Pause, Guide, Reset, Locker, Settings, Map}
+        enum Page {Title, Starter, Play, Workshop, Pause, Guide, Reset, Locker, Settings, Map, Loadout}
         Page page,back;
         Record record;
         RangeRun G=>record.Game;
@@ -19,7 +19,8 @@ namespace Brassfall
         float sensitivity,accum,saveTimer;
         string path;
         V pointer;
-        int previewGun;
+        int previewGun,unseenGun=-1;
+        bool HasNewGun=>unseenGun>=0 && unseenGun!=G.Gun;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartGame(){new GameObject("Brassfall").AddComponent<Session>();}
         void Awake()
@@ -57,8 +58,12 @@ namespace Brassfall
         }
         void SetRecord(Record r)
         {
-            record=r;G.OnCue=Effects;ResetDebris();
-            spawnLevel=0;dropTick=-1;kick=glint=aim=0;notice=null;stampUntil=0;supportTime=0;
+            record=r;G.OnCue=Effects;ResetDebris();Settle();
+            intro=accum=chipUntil=purchaseGlow=0;guideUntil=0;stockVersion=-1;
+            unseenGun=G.MaxGun>2 && G.Gun<G.MaxGun && (G.Growth<=5 || G.Fitted==0)?G.MaxGun:-1;
+            trailing=(float)G.Integrity;lastNearby=false;
+            foreach(var f in wreck){f.age=0;f.item.gameObject.SetActive(false);}
+            spawned=false;panelOffset=null;dropTick=-1;kick=glint=aim=0;notice=null;stampUntil=0;supportTime=0;
             Array.Clear(hits,0,hits.Length);ticker=0;strikeTick=faultTick=-1;
             foreach(var spot in impacts)spot.gameObject.SetActive(false);
         }
@@ -111,10 +116,23 @@ namespace Brassfall
             if(!focused)Pause();
         }
         void Pause(){if(page==Page.Play && Live){Show(Page.Pause);SaveRun();}}
-        bool Live=>G.State==Phase.Active || G.State==Phase.Interlock;
+        bool Live=>G.State==Phase.Active || G.State==Phase.Shatter;
         void Show(Page next)
         {
+            if(next==Page.Workshop){
+                if(page!=Page.Play || !Live)return;
+                if(!InRange){LocateVendor();return;}
+                if(!AtMachine || !record.Visit(feet.x,feet.z))return;
+                OpenVendor();
+            }
+            if(page==Page.Workshop && next!=page){
+                G.Leave();EndVisit();SaveRun();
+                if(next==Page.Play)findCore=true;
+            }
+            if(next==Page.Locker && G.State!=Phase.Active)return;
+            if(page==Page.Locker && next!=page)unseenGun=-1;
             if(page==Page.Settings && next!=page)StoreOptions();
+            if(next!=Page.Play)guideUntil=0;
             if(next==Page.Workshop || next==Page.Locker)SaveRun();
             opened=Time.unscaledTime;
             page=next;
@@ -123,10 +141,8 @@ namespace Brassfall
             CapturePointer();
             ClearHands();
             drive=pendingFire=false;
-            if(next==Page.Workshop && G.Pinned>=0)selectedPart=G.Pinned;
-            else if(next==Page.Workshop && !G.CanBuy(selectedPart))
-                for(int i=0;i<8;i++)if(G.CanBuy(i)){selectedPart=i;break;}
-            if(next==Page.Locker)previewGun=G.Gun;
+            if(next==Page.Loadout)OpenLoadout();
+            if(next==Page.Locker)previewGun=HasNewGun?unseenGun:G.Gun;
         }
         void CapturePointer()
         {
@@ -138,15 +154,21 @@ namespace Brassfall
 #endif
             Cursor.visible=!playing && !usingPad;
         }
-        void ResetCampaign()
+        void StartOrResume()=>Show(hasSave?Page.Play:Page.Starter);
+        void ResetCampaign()=>Show(Page.Starter);
+        void StartWith(int gun)
         {
-            SetRecord(new Record());hasSave=true;SaveRun();Show(Page.Play);
+            if(page!=Page.Starter || gun<0 || gun>2)return;
+            SetRecord(new Record());
+            if(gun!=0)record.Command(12+gun);
+            hasSave=true;SaveRun();Show(Page.Play);
         }
-        void Advance(int id)
+        void SwitchGun(int id)
         {
-            if(!record.Command(8+id))return;
-            ResetDebris();stampUntil=0;intro=0;Array.Clear(hits,0,hits.Length);SaveRun();Show(Page.Play);
-            if(G.State==Phase.Complete)Sample("Victory",.9f);
+            if(id>=0 && id<=G.MaxGun && record.Command(12+id)){
+                if(id==unseenGun)unseenGun=-1;
+                SaveRun();
+            }
         }
         static bool Pressed(Key key)=>Keyboard.current!=null && Keyboard.current[key].wasPressedThisFrame;
         void LateUpdate()
@@ -172,9 +194,9 @@ namespace Brassfall
                 webCaptured=captured;
             }
 #endif
-            bool shop=Pressed(Key.Tab) || Pressed(Key.U);
+            bool shop=Pressed(Key.Tab) || Pressed(Key.U) || (page==Page.Play && Pressed(Key.X));
             bool locker=Pressed(Key.Q) || Down(KeyPad.North);
-            shop|=Down(KeyPad.View) || (page==Page.Play && Live && Down(KeyPad.Up));
+            shop|=Down(KeyPad.View) || (page==Page.Play && Live && (Down(KeyPad.Up) || Down(KeyPad.Down)));
             bool enter=Pressed(Key.Enter);
             if(MenuFocus && !(page==Page.Play && Live) && !esc && !shop && !locker)
             {
@@ -182,7 +204,7 @@ namespace Brassfall
                 DrawView(Mathf.Min(.067f,Time.unscaledDeltaTime));
                 return;
             }
-            if(page==Page.Title){if(enter || Down(KeyPad.Menu))Show(Page.Play);}
+            if(page==Page.Title){if(enter || Down(KeyPad.Menu))StartOrResume();}
             else if(page==Page.Play)
             {
                 if(Live)
@@ -191,29 +213,27 @@ namespace Brassfall
                     else if(shop)Show(Page.Workshop);
                     else if(locker)Show(Page.Locker);
                 }
-                else if(G.State==Phase.Clear && intro<=0)
-                {
-                    if(enter)Advance(0);
-                    else if(shop)Show(Page.Workshop);
-                }
                 else if(G.State==Phase.Complete && esc)Show(Page.Title);
             }
             else if(esc || (page==Page.Workshop && shop) || (page==Page.Locker && locker))
             {
-                if(page==Page.Guide || page==Page.Reset || page==Page.Settings || page==Page.Map)Show(back);
+                if(page==Page.Starter)Show(Page.Title);
+                else if(page==Page.Loadout)Show(Page.Pause);
+                else if(page==Page.Guide || page==Page.Reset || page==Page.Settings || page==Page.Map)Show(back);
                 else Show(Page.Play);
             }
             float dt=Mathf.Min(.067f,Time.unscaledDeltaTime);
             if(page==Page.Play && Live)
             {
-                if(spawnLevel!=G.Level)DrawView(0);
+                if(!spawned)DrawView(0);
                 PlayInput(dt,out bool fire);
-                if(Pressed(Key.X))InstallPart(G.Pinned);
+                if(fire || pendingFire || findCore)guideUntil=0;
+                if(TryArrival()){DrawView(0);return;}
                 if(Pressed(Key.R))record.Command(11);
-                for(int i=0;i<6;i++)if(Pressed((Key)((int)Key.Digit1+i)))record.Command(12+i);
+                for(int i=0;i<6;i++)if(Pressed((Key)((int)Key.Digit1+i)))SwitchGun(i);
                 DrawView(dt);
                 Point p=Sight(pointer);
-                int orders=G.OrderMask;
+                int orders=G.OrderMask,growth=G.Growth;
                 accum+=dt;
                 while(accum>=1f/30 && Live)
                 {
@@ -221,8 +241,8 @@ namespace Brassfall
                     record.Tick(p.X,p.Y,fire||pendingFire,drive||auto);drive=pendingFire=false;
                 }
                 if(Live)RecoverAtFeet();
-                CheckOrders(orders);
-                if(!Live){Show(Page.Play);SaveRun();}
+                if(G.Growth==growth)CheckOrders(orders);else SaveRun();
+                if(!Live){Show(Page.Play);SaveRun();Sample("Victory",.9f);}
                 if((saveTimer+=dt)>15)SaveRun();
             }
             else DrawView(dt);

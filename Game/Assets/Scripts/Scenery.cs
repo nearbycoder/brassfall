@@ -161,7 +161,7 @@ namespace Brassfall
             new Vector4(-.064f,-.102f,.027f,.034f),new Vector4(.12f,-.83f,.01f,.31f),
             new Vector4(.057f,.11f,.022f,.046f),new Vector4(-.04f,.035f,.028f,.018f)
         };
-        readonly string[] motes={"dec8a3","fbbe7c","f0f7ff","bacee2","ff7520","adffce"};
+        static readonly string[] motes={"dec8a3","fbbe7c","f0f7ff","bacee2","ff7520","adffce"};
         public float Density=1;
         public bool Weather=true;
         Transform fallout;
@@ -336,6 +336,7 @@ namespace Brassfall
         }
         public void Animate(Transform cam,float time)
         {
+            if(transition<1)Atmosphere(Mathf.Min(1,transition+Time.unscaledDeltaTime*.153f));
             if(Weather!=fallout.gameObject.activeSelf)fallout.gameObject.SetActive(Weather);
             Shader.SetGlobalFloat("_Density",Density);
             foreach(var b in bulbs)b.rotation=cam.rotation;
@@ -390,8 +391,8 @@ namespace Brassfall
         }
         // Keep distant meshes outside the entire walkable square, including its corners.
         static float Beyond(V d,float radius)=>46.8f*(Mathf.Abs(d.x)+Mathf.Abs(d.z))+radius;
-        // The remaining machinery tells the story of each abandoned shift.
-        void Works(Geometry g,int zone)
+        // One permanent skyline. Each side has a distinct industrial silhouette.
+        void Works(Geometry g)
         {
             const string metal="383433", brace="51483a", cable="211f1c";
             for(int q=0;q<8;q++)
@@ -399,7 +400,7 @@ namespace Brassfall
                 float a=q*45+16;
                 V d=Dir(a),side=Dir(a+90),p=d*73;
                 V up=V.up;
-                switch(zone){
+                switch(q%6){
                 case 0:
                     for(int s=-1;s<=1;s+=2)
                     {
@@ -453,22 +454,41 @@ namespace Brassfall
                 }
             }
         }
-        public void Set(int zone)
+        int from,to;
+        float transition;
+        static Color Dust(int tone)
         {
-            Shader.SetGlobalColor("_Enamel",Art.Hex(enamel[zone]));
-            Shader.SetGlobalVector("_Drift",weather[zone]);
-            Color dust=Art.Hex(motes[zone]);dust.a=zone==3?.42f:zone==4?1:.67f;
-            Shader.SetGlobalColor("_Dust",dust);
-            Shader.SetGlobalColor("_Zenith",Art.Hex(sky[zone]));
-            Shader.SetGlobalColor("_Haze",Art.Hex(mist[zone]));
-            Shader.SetGlobalColor("_Filter",Art.Hex(tint[zone]));
-            Shader.SetGlobalColor("_Cloud",Art.Hex(light[zone]));
-            if(landscape){UnityEngine.Object.Destroy(landscape.GetComponent<MeshFilter>().sharedMesh);UnityEngine.Object.Destroy(landscape.gameObject);}
+            Color result=Art.Hex(motes[tone]);
+            result.a=tone==3?.42f:tone==4?1:.67f;
+            return result;
+        }
+        void Atmosphere(float progress)
+        {
+            transition=progress;
+            float f=Mathf.SmoothStep(0,1,progress);
+            Color Blend(string[] source)=>Color.Lerp(Art.Hex(source[from]),Art.Hex(source[to]),f);
+            Shader.SetGlobalColor("_Enamel",Blend(enamel));
+            Shader.SetGlobalVector("_Drift",Vector4.Lerp(weather[from],weather[to],f));
+            Shader.SetGlobalColor("_Dust",Color.Lerp(Dust(from),Dust(to),f));
+            Shader.SetGlobalColor("_Zenith",Blend(sky));
+            Shader.SetGlobalColor("_Haze",Blend(mist));
+            Shader.SetGlobalColor("_Filter",Blend(tint));
+            Shader.SetGlobalColor("_Cloud",Blend(light));
+        }
+#if BRASS_CAPTURE
+        public void SettleWeather()=>Atmosphere(1);
+#endif
+        public void Set(int tone)
+        {
+            from=to;to=tone;
+            Atmosphere(landscape?0:1);
+            if(landscape)return;
             var g=new Geometry();
             for(int i=0;i<110;i++)
             {
                 V d=Dir(i*137.52f);
                 float h=N(14,53),distance=N(69,106);
+                int zone=i%6;
                 bool block=zone==1 || zone==5;
                 float extent=block?26:N(26,55);
                 V b=d*Mathf.Max(distance,Beyond(d,extent))-V.up*8;
@@ -480,10 +500,11 @@ namespace Brassfall
             {
                 V d=Dir(i*137.52f);V p=d*Mathf.Max(N(56,87),Beyond(d,5))-V.up*3;
                 float h=N(8,20);
+                int zone=i%6;
                 if(zone%2==1)g.Stack(p,N(2,5),h,hills[zone]);
                 else for(int j=0;j<5;j++)g.Peak(p+V.up*h*j*.154f,h*(.163f-j*.022f),h*.51f,zone==2?"535c57":"1a2220");
             }
-            Works(g,zone);
+            Works(g);
             landscape=Art.Show(g.Build("Skyline"),null,Art.Paint());
         }
     }

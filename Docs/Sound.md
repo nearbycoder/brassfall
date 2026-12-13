@@ -1,11 +1,11 @@
 # Black Iron score
 
-The browser game and release builds include a six-track instrumental score and 23 effects. The game plays local recordings without contacting an audio service. All source recordings for this release were generated with ElevenLabs in one batch. Each track has a four-second overlap at its loop point and when changing yards. The settings menu shows the current track.
+The browser game and release builds include a six-track instrumental score and 23 effects. The game plays local recordings without contacting an audio service. All source recordings for this release were generated with ElevenLabs in one batch. Each track has a four-second overlap at its loop point and as shifts change. The settings menu shows the current track.
 
-| Yard | Track | Duration |
+| Shift | Track | Duration |
 | --- | --- | ---: |
-| Pine Ridge | Dead Weight | 1m 52s |
-| Dust Basin | Kiln Road | 1m 52s |
+| First Light | Dead Weight | 1m 52s |
+| Dust Storm | Kiln Road | 1m 52s |
 | Cold Snap | Below Zero | 2m 08s |
 | Night Watch | Night Relay | 2m 08s |
 | Afterburn | Firebreak | 2m 08s |

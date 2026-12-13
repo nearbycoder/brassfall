@@ -8,11 +8,11 @@ The strongest moment is the change from the first few one-point hits to a chain 
 
 On pass 30 the bot landed 61,750 damaging hits. The old rule would have submitted 16,313 of them for display. The new rule sends every damaging hit into a readout when numbers are on. Multiple hits can share a total. The renderer limits visible groups to four on desktop, three on mobile, or two in Totals mode. It can omit a label when no clear space remains.
 
-![Critical hit settings](../site/media/settings5.webp)
+![Critical hit settings](Archive/settings5.webp)
 
 The optional work orders give players a reason to break off the mark and run for a canister. Originally the orders bot had already finished all three goals before the midpoint on 25 cores. Moving salvage targets to later layers brought that down to seven. The first stamp came 4.5 seconds in, well before the first upgrade at 66 seconds. One missing canister can be made up by catching three drones after resolving the last drop. This files the order without granting the lost salvage payout.
 
-![Live work orders and progress toward the next ink](../site/media/orders.webp)
+![Live work orders and progress toward the next ink](Archive/orders.webp)
 
 The weakest stretch is the late campaign. The order-seeking bot went as long as 172 seconds between shopping visits. A slower tracker went 252 seconds. The changing goals help, but the same sequence of mark, armor and lock repeats, especially once the last gun arrives on core 19. Human playtests should check whether players want to start another core after the fifth Citadel. These runs measure pacing and choices. They cannot measure enjoyment or retention.
 

@@ -17,13 +17,13 @@ namespace Brassfall
             GUI.DrawTextureWithTexCoords(new Rect(x,y,width,height),prints,
                 new Rect(u+.001f,v+(1-crop)/6+.001f,.498f,crop/3-.002f));
         }
-        // Browsing a yard changes the displayed route only. Progress belongs to RangeRun.
+        // The log describes changing weather and milestone rewards in the same yard.
         void CampaignMap()
         {
             Panel(900,638);float x=mid-401,r=mid-89;
-            SectionTitle(Mark.Compass,x,"CAMPAIGN MAP");
-            int cleared=G.Level-(G.State==Phase.Active || G.State==Phase.Interlock?1:0);
-            Right(mid+401,76,270,42,cleared+" / 30   CORES CLEARED",19,Teal);
+            SectionTitle(Mark.Compass,x,"GROWTH LOG");
+            int cleared=G.Cleared;
+            Right(mid+401,76,270,42,cleared+" / 102   CUBES BROKEN",19,Teal);
             Box(x,132,802,1,Rule);
             for(int i=0;i<Zones.Length;i++){
                 float y=150+i*69;
@@ -32,31 +32,33 @@ namespace Brassfall
                 bool current=menuRow==i;
                 ListHighlight(area,current);
                 Color tone=i>G.Zone?Pale:sectorInk[i];
-                Icon(cleared>=(i+1)*5?Mark.Check:i==G.Zone?Mark.Core:Mark.Lock,x+7,y+13,29,tone);
+                Icon(cleared>=(i+1)*ShiftSize?Mark.Check:i==G.Zone?Mark.Core:Mark.Lock,x+7,y+13,29,tone);
                 Txt(x+49,y+5,202,34,Zones[i].ToUpper(),22,current?Brass:Paper);
-                for(int k=0;k<5;k++){
-                    int level=i*5+k+1;
-                    Box(x+50+37*k,y+47,32,4,level<=cleared?tone:level==G.Level?Gold:Rule);
+                for(int k=0;k<ShiftSize;k++){
+                    int index=i*ShiftSize+k+1;
+                    Box(x+50+11*k,y+47,9,4,index<=cleared?tone:index==G.Growth?Gold:Rule);
                 }
             }
             int z=menuRow;
             Landscape(z,r,154,490,169);
             Txt(r,331,322,49,Zones[z].ToUpper(),29,Paper,titleFont);
             Right(r+490,334,162,41,"SHIFT  0"+(z+1),19,sectorInk[z]);
-            for(int i=0;i<5;i++){
-                int level=z*5+i+1;
-                float col=r+48+i*98;
-                Color tone=level<=cleared?Teal:level==G.Level?Brass:Pale;
-                if(i<4)Box(col+21,405,56,2,level<=cleared?Teal:Rule);
-                Icon(level<=cleared?Mark.Check:i==4?Mark.Star:Mark.Core,col-17,388,34,tone);
-                Center(col,423,96,27,level.ToString("00"),18,tone);
-                Center(col,448,96,27,Classes[i].ToUpper(),15,tone);
+            int start=z*ShiftSize+1,end=start+ShiftSize-1;
+            for(int i=0;i<ShiftSize;i++){
+                int cube=start+i;
+                float col=r+i*29;
+                Color tone=cube<=cleared?Teal:cube==G.Growth?Brass:Rule;
+                float height=18+52*HeightFor(cube)/HeightFor(end);
+                Box(col,452-height,23,height,tone);
+                Box(col,452-height,23,4,Art.Hex(coatings[Finish(cube,0)]));
             }
+            Txt(r,454,228,31,"CUBES  "+start+" – "+end,18,Paper);
+            Right(r+490,454,224,31,HeightFor(start).ToString("0.0")+" TO "+HeightFor(end).ToString("0.0")+" M",17,Ivory);
             Box(r,489,490,1,Rule);
             int perk=z<5?G.PerksTaken[z]:-1;
             Icon(perk>=0?Mark.Check:Mark.Star,r,513,34,sectorInk[z]);
-            Txt(r+50,502,440,30,perk>=0?Perks[perk].ToUpper():z==5?"FINAL CITADEL":"FIELD PERK  /  CORE "+((z+1)*5).ToString("00"),20,Paper);
-            Txt(r+50,533,440,33,perk>=0?PerkText[perk]:z==5?"End the shift at Dead Signal.":"Clear the Citadel to choose a permanent perk.",17,Ivory,body);
+            Txt(r+50,502,440,30,perk>=0?Perks[perk].ToUpper():z==5?"FINAL BREAK":"PERK    /    CUBE "+end,20,Paper);
+            Txt(r+50,533,440,33,perk>=0?PerkText[perk]:z==5?"Break the largest cube to finish the run.":cleared>=end?"Ready to claim at the vendor.":"Choose a free perk at the vendor after this shift.",17,Ivory,body);
             if(Button(mid+185,581,218,58,"BACK",true,icon:Mark.Back))Show(back);
         }
         void ConfirmRestart()
@@ -67,7 +69,7 @@ namespace Brassfall
             Txt(x+54,182,446,62,"REPLACE THIS RUN?",39,Paper,titleFont);
             Landscape(G.Zone,x,257,206,89);
             Txt(x+228,253,297,34,Zones[G.Zone].ToUpper(),23,Brass);
-            Txt(x+228,287,297,27,"CORE "+G.Level.ToString("00")+"     /     "+G.Stamps+" STAMPS",18,Ivory);
+            Txt(x+228,287,297,27,"CUBE "+G.Growth.ToString("000")+"     /     "+Quantity(G.Stamps,"STAMP"),18,Ivory);
             Txt(x+228,317,297,27,G.MaxGun+1+" OF 6 ISSUED",18,Ivory);
             Txt(x,363,556,42,"Starting over erases this campaign and its unlocks.",19,Paper,body);
             if(MenuFocus)FocusFrame(new Rect(x+(menuRow==0?0:282),442,250,61));
@@ -82,30 +84,30 @@ namespace Brassfall
             Box(x+3,y+22,98,4,Pale);
             for(int i=0;i<2;i++)Pad(new Vector2(x+12+80*i,y+14),4,Ink);
         }
-        static readonly string[] lessons={"Moving marks","Armor locks","Drones","Salvage","Overdrive","Work orders","Citadels"};
-        static readonly Mark[] subjects={Mark.Damage,Mark.Lock,Mark.Drone,Mark.Wallet,Mark.Drive,Mark.Sheet,Mark.Core};
+        static readonly string[] lessons={"The cube","The vendor","Drones","Salvage","Overdrive","Mods & modes","Milestones"};
+        static readonly Mark[] subjects={Mark.Damage,Mark.Tool,Mark.Drone,Mark.Wallet,Mark.Drive,Mark.Sheet,Mark.Core};
         static readonly string[] advice={
-            "Follow the mark as it jumps. Link three jumps",
-            "Follow the numbers. Hold on the highlighted",
+            "Follow the mark. Each color is a smaller skin.",
+            "Walk to the orange machine beside the pad.",
             "A supply drone carries ammo and cash. Orange",
-            "Eight marks in one layer dislodge a canister.",
+            "Eight marks on one cube dislodge a canister.",
             "Double your damage and spend no ammo.",
-            "Pause to check three optional goals per core.",
-            "Every fifth core is a Citadel. Clear the first five"
+            "Earn chips as you damage each cube. Fit mods",
+            "Pick a perk every 17 cubes through cube 85."
         };
         static readonly string[] details={
-            "before the meter runs down to open a fault.",
-            "diamond until it opens. These shots are free.",
+            "Shatter all three to grow the next cube.",
+            "Use cash for permanent ranks. Chips buy mods.",
             "drones add an airstrike to your next mark.",
             "Reach the green ring before time runs out.",
             "It starts automatically unless you turn it off.",
-            "Stamps unlock new colors in Settings / Damage.",
-            "to earn a permanent perk from each one."
+            "to a weapon, a mode or your whole collection.",
+            "Extra orders earn stamps and damage colors."
         };
-        static readonly string[] manualKeys={"WASD","MOUSE","LMB","RMB","R","SPACE","SHIFT","F","TAB","Q","E","X"};
-        static readonly string[] manualPad={"LS","RS","RT","LT","X","A","LS CLICK","RS CLICK","UP","Y","RIGHT","DOWN"};
-        static readonly string[] manualTouch={"STICK","DRAG","FIRE","ZOOM","AMMO","JUMP","PUSH OUT","FIND","UPGRADES","ARMORY","DIAL","PIN"};
-        static readonly string[] actions={"Move","Look","Fire","Zoom","Reload","Jump","Sprint","Face core","Workshop","Armory","Overdrive","Fit rank"};
+        static readonly string[] manualKeys={"WASD","MOUSE","LMB","RMB","R","SPACE","SHIFT","F","TAB","Q","E","1–6"};
+        static readonly string[] manualPad={"LS","RS","RT","LT","X","A","LS CLICK","RS CLICK","UP","Y","RIGHT","LB / RB"};
+        static readonly string[] manualTouch={"STICK","DRAG","FIRE","ZOOM","AMMO","JUMP","PUSH OUT","FIND","VENDOR","ARMORY","DIAL","ARMORY"};
+        static readonly string[] actions={"Move","Look","Fire","Zoom","Reload","Jump","Sprint","Find mark","Find / shop","Armory","Overdrive","Switch"};
         void Guide()
         {
             Panel(900,638);float x=mid-402,rx=mid-109;
@@ -182,17 +184,26 @@ namespace Brassfall
         void Coach()
         {
             if(!showHints || G.State!=Phase.Active)return;
-            if(G.Hp<=G.MaxHp*(G.Layers-G.Layer-1)/G.Layers+1 && G.Bulls<G.Required){
-                Hint(Mark.Lock,"HIT THE MARK TO BREAK THE LAYER",Brass);return;
+            if(Guiding && !InRange){
+                Hint(Mark.Compass,"WALK INTO THE RING TO OPEN",Teal);return;
             }
-            if(G.Level==1 && G.Rank[0]==0 && G.CanBuy(0)){
-                Hint(Mark.Tool,G.Pinned==0?(usingPad?"D-PAD DOWN    FIT IMPACT":Buttons?"TAP IMPACT TO FIT":"X    FIT IMPACT"):"OPEN UPGRADES TO FIT IMPACT",Teal);
+            if(G.CubeHp<=Math.Max(1.01,G.CubeMax*.000000011) && G.Bulls<G.Required){
+                Hint(Mark.Damage,"HIT THE MARK TO BREAK THE CUBE",Brass);return;
+            }
+            if(HasNewGun && G.GrowthTicks<210 && G.GrowthTicks>51){
+                Hint(Mark.Ammo,Guns[unseenGun].ToUpper()+(usingPad?"   /   Y TO VIEW":Buttons?"   /   TAP ARMORY":"   /   Q TO VIEW"),SignalGreen);return;
+            }
+            if(InRange){
+                Hint(Mark.Tool,usingPad?"D-PAD UP   /   OPEN VENDOR":Buttons?"TAP UPGRADE TO OPEN THE SHOP":"TAB   /   OPEN VENDOR",Teal);return;
+            }
+            if(G.Ranks==0 && G.CanBuy(0) && G.Ticks<740){
+                Hint(Mark.Tool,usingPad?"WALK TO VENDOR   /   UP TO LOCATE":Buttons?"TAP VENDOR   /   WALK TO SHOP":"WALK TO VENDOR   /   TAB TO LOCATE",Teal);
                 return;
             }
             if(G.Window>0 && G.Faults==0){
                 Hint(Mark.Fault,"LINK THREE MARKS TO OPEN A FAULT",Brass);return;
             }
-            if(G.Level!=1 || FocusHud)return;
+            if(G.Growth>3 || FocusHud)return;
             if(G.Layer==1 && G.HasCache)Hint(Mark.Drone,"HIT THE DRONE FOR CASH AND AMMO",Paper);
             if(G.Layer!=0 || G.RoundTicks>=535)return;
             int stage=G.RoundTicks/180;
@@ -200,7 +211,7 @@ namespace Brassfall
                 Direct?"WASD    MOVE         DRAG RMB    LOOK":"WASD    MOVE         MOUSE    LOOK",Paper);
             else if(stage==1)Hint(Mark.Damage,usingPad?"RT    FIRE       LT    ZOOM       X    RELOAD":mobile?"HOLD FIRE AND DRAG TO AIM":
                 "LMB    FIRE       RMB    ZOOM       R    RELOAD",Paper);
-            else Hint(Mark.Time,"TAP ON GREEN FOR A STRONGER HIT",Teal);
+            else Hint(Mark.Time,"BREAK THREE SKINS TO GROW THE CUBE",Teal);
         }
         void Ticket(float x,float y)
         {
@@ -212,12 +223,12 @@ namespace Brassfall
             Print(chit,x,y,348,197,Ivory);
             Landscape(G.Zone,x+15,y+14,318,88);
             Txt(x+18,y+106,203,36,Zones[G.Zone].ToUpper(),25,Ink,titleFont);
-            Right(x+328,y+106,117,35,"CORE "+G.Level.ToString("00")+" / 30",18,Ink);
-            for(int i=0;i<30;i++){
-                float a=x+18+i*9.7f+i/5*4;
-                Box(a,y+146,7,7,i<G.Level-1||G.State==Phase.Complete?Ink:i==G.Level-1?Rust:Art.Hex("b8ab8a"));
+            Right(x+328,y+106,136,35,"CUBE "+G.Growth.ToString("000")+" / 102",18,Ink);
+            for(int i=0;i<ShiftSize;i++){
+                int cube=G.Zone*ShiftSize+i+1;
+                Box(x+18+i*18.3f,y+146,15,7,cube<=G.Cleared?Ink:cube==G.Growth?Rust:Art.Hex("b8ab8a"));
             }
-            Txt(x+18,y+157,300,27,hasSave?G.Stamps+" STAMPS    /    "+inks[G.InkTier+1].ToUpper():"FIRST SHIFT    /    ROOK",16,Slate);
+            Txt(x+18,y+157,250,27,hasSave?InventoryLine:"3 STARTERS    /    216 MODS",16,Slate);
             Silhouette(hasSave?G.Gun:0,x+264,y+155,61,Ink);
             GUI.matrix=matrix;
         }

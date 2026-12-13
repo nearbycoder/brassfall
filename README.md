@@ -2,87 +2,63 @@
 
 **[Play now](https://nearbycoder.github.io/brassfall/play/)** · [Website](https://nearbycoder.github.io/brassfall/) · [Download a build](https://github.com/nearbycoder/brassfall/releases/latest) · [Playtest results](Docs/Testing.md)
 
-A single-player incremental FPS built in Unity and Blender. Start at Pine Ridge with a Rook and a 3,900 HP cube. Work through 30 stages in six sectors, earn six guns, and take down the last Citadel at Dead Signal.
+An incremental first-person shooter built in Unity and Blender. One concrete yard, a vending machine and a cube that keeps coming back bigger. Knock the plates off a waist-high block in the morning. By the last shift you’ll have to look up to see the top.
 
-**[Watch the 24-second gameplay reel](https://nearbycoder.github.io/brassfall/media/gameplay.mp4)** · [Test your controller](https://nearbycoder.github.io/brassfall/#controls) · [Turn the models](https://nearbycoder.github.io/brassfall/#armory)
+**[Download the Android APK](https://github.com/nearbycoder/brassfall/releases/latest/download/Brassfall-Android.apk)** · [Watch 24 seconds of gameplay](https://nearbycoder.github.io/brassfall/media/gameplay.mp4?v=1.8.0) · [See the first cube break](https://nearbycoder.github.io/brassfall/media/impact.mp4?v=1.8.0) · [Browse 216 mods](https://nearbycoder.github.io/brassfall/#exchange) · [Inspect the models](https://nearbycoder.github.io/brassfall/#armory)
 
-## Anvil · 1.7
+## Reforge · 1.8
 
-![Brassfall at Pine Ridge](site/media/title.webp)
+![A small armored cube beside the orange upgrade machine](site/media/first.webp)
 
-Open the illustrated ticket on the title screen to see the six yards. Each shift tracks five cores. The first five Citadels also show the perk you claimed. You can look ahead without moving your save.
+**Updating from 1.7 on Android?** Install the APK over your existing copy. Keep the app and its data in place. Select **Resume**. Each armor layer from the old campaign maps to a cube, so your number will change. You keep your ranks, credits, equipment, perks and stamps. The game credits chips for the ground you’ve already covered. Check **Pause → Loadout** and visit the orange machine to spend them.
 
-Turn the six rebuilt models in the Armory. Their silhouettes appear beside the names, and the inspection lights stay on even in Night Watch. Look for the mill seal on Mammoth and the copper wheel on Atlas.
+### Your first minute
 
-![The Armory with Harrier on display](site/media/armory.webp)
+1. Choose **Rook**, **Jackal** or **Harrier**. Follow the bright ring. A hit kicks the cube away from you. Clip an edge to twist it on its mounting. The first cube has 624 HP and stands 86 cm tall.
+2. Earn cash on impact. The first rank of **Impact** costs $26. Strip armor to earn chips. Each chip buys one mod.
+3. Tap **Vendor** or press **Tab** to face the orange machine. Walk along the lit route to the front counter. If you arrive without using the guide, use Vendor at the machine to open **The Exchange**.
+4. Try a card under **Picks** or choose a specific mod in **Catalog**. With Harrier, **Wingtip** adds 40% power to the first hit of each burst. Spend cash under **Ranks**. Leave the counter and use **Find** to turn back to the cube.
+5. Watch the armor fly off at two-thirds and one-third health. Each shed reveals a smaller shell in another color. Land the remaining marked hits and break the core. A larger cube forms on the same pad.
 
-For fewer labels in combat, set **Settings → HUD → HUD layout** to **Focus**. On phones and tablets, **Settings → Controls → Left-handed touch** moves the stick to the right and the fire, aim and jump controls to the left.
+| The Exchange | Your loadout |
+| --- | --- |
+| ![Three mod choices at the vending machine](site/media/shop.webp) | ![Installed ranks and active mode](site/media/loadout.webp) |
 
-[All 30 Anvil passes and playtest findings](Docs/Anvil.md)
+### Build a loadout
 
-## Spall · 1.6
+All eight cash tracks are available on the first cube. Their 144 ranks apply across the armory. Pin a rank to keep its price on the HUD. Leaving the counter, changing modes and switching equipment preserve your purchases.
 
-Watch the plates buckle, vent steam and shower the yard with metal. Each of the six guns leaves a different pattern. A final hit sends a wave through 25 plates. The last second of the [gameplay reel](https://nearbycoder.github.io/brassfall/media/gameplay.mp4) shows the fall of Dead Signal.
+The 216 mods fill 18 shelves. Six belong to individual guns, four to modes and eight apply to every build. Every fitted mod adds 0.4% base power. The specific effects of stored mods resume when you switch back to that gun or mode. Use **Pause → Loadout** to see what’s active, what’s stored and what you can buy next. Purchases and mode changes happen at the machine.
 
-The armor gauge has a segment for each layer. Look down for the overdrive dial, ammunition and pinned rank. Open the Workshop to compare the next stat with the current one and see how much cash remains. Each permanent perk has its own printed insignia.
-
-Choose **Settings → Effects** to set a limit of 640 to 4,800 particles or leave it on Automatic. Smoke and metal fragments have separate switches. Turn down Impact particles for a quieter yard.
-
-[30 effects passes, 10 interface passes and test results](Docs/Spall.md)
-
-## Aftershock · 1.5
-
-A single Rook hit kicks a number off the armor. A burst builds a running total. Follow the mark as it jumps, keep your streak alive and watch the last hit hang in the air as the core falls apart.
-
-![A burst hits the mark in Dust Basin](site/media/stage06.webp)
-
-Pause to read the three work orders for your current core. Chase a streak, complete a rotating objective and collect salvage. Each stamp counts toward a new color for critical hits. All 90 are optional. Your current campaign holds the stamps, and starting over clears them.
-
-Choose **Settings → Damage** to try Burst, Compact or Totals. Adjust size, switch labels and particles independently, and select an earned ink. The default follows the newest unlock. You can hide the order tracker under HUD.
-
-[All 30 passes and the playtest findings](Docs/Aftershock.md)
-
-## Your first hour
-
-The Rook starts at 1 base power with 8 rounds and 2 shots per second. Follow the meter above Upgrades. The first $796 buys Impact, raising base power to 1.5. Overclock adds one shot per second to the starter. Buy Capacity to extend a magazine by five rounds. Keep hitting the core to build bonus damage from heat in longer fights. Heat resets on each new core.
-
-There are 144 ranks across eight upgrade tracks. The fastest of the six test strategies bought its final rank 60.8 minutes into the campaign. Play at your own pace. There is no required wait. Loading an earlier campaign preserves its credits, ranks and progress, then applies the new equipment stats.
-
-## Black Iron
-
-[30 iterations and bot results](Docs/BlackIron.md) · [Music and sound](Docs/Sound.md)
-
-Follow the arc between marks. Catch the next mark before the line goes dark three times to send a fault through the armor. Each of the six yards has its own machinery, weather and music.
-
-| First issued | Gun | Firing rhythm |
+| Cube | Available in Armory | Play style |
 | ---: | --- | --- |
-| 01 | Rook | Hold for steady fire or tap on beat for stronger mark hits. |
-| 03 | Jackal | Each press commits a pair. |
-| 06 | Harrier | Steer through three hits. The third earns extra damage on a mark. |
-| 10 | Mammoth | A five-point fan can earn one mark per blast. |
-| 14 | Osprey | Hold to full charge or release early for a partial hit. |
-| 19 | Atlas | Continuous fire builds speed. The flywheel coasts briefly on release. |
+| 001 | Rook | Hold for steady fire or tap on beat for stronger mark hits. |
+| 001 | Jackal | Each press commits a pair. |
+| 001 | Harrier | Steer through three hits. The third earns extra damage on a mark. |
+| 002 | Mammoth | A five-point fan can earn one mark per blast. |
+| 003 | Osprey | Hold to full charge or release early for a partial hit. |
+| 005 | Atlas | Continuous fire builds speed. The flywheel coasts briefly on release. |
 
-![The illustrated upgrade work order](site/media/shop.webp)
+Choose **Blitz** for a pulse every twelfth hit, **Scout** for linking moving marks, **Salvager** for powering hits with loot or **Seismic** to hit harder when a fresh skin appears. Try all four at the counter for free.
 
-Open Settings from the title or pause screen. Video offers four presets, antialiasing, frame limits and 720p, 1080p, 1440p and 2160p modes. Choose Apply Video and check the rendering readout. Devices can constrain the actual output. Fullscreen and vertical sync controls are desktop-only. Set individual sound levels under Audio. Controls, HUD and Effects cover aim, crosshair, automatic overdrive, hit feedback, animation and weather.
+### One yard through six shifts
 
-## The range
+![A late cube towers above the stamping pad](site/media/late.webp)
 
-Each core grows taller. The first stands 2.1 meters high. The last rises 38.8 meters above the concrete. Track the rings across scorched armor as bright fractures reveal the damage. Move freely through the yard. Walk up to the armor, sprint around a corner or back up until you can see two faces. Each side has its own target ring. All four share the same health bar and mark requirements.
+There are 102 cubes. Every 17 breaks the lighting, weather and music change around you. After each of the first five shifts, the machine holds a choice of three permanent perks until you collect it. The last cube stands 38.8 meters high.
 
-| Core 01 · Pine Ridge | Core 10 · Dust Basin | Core 30 · Dead Signal |
-| --- | --- | --- |
-| ![First core](site/media/stage01.webp) | ![Second Citadel](site/media/stage10.webp) | ![Final Citadel](site/media/stage30.webp) |
+- Follow the arc to the next ring. Link three marks to send a fault through the armor. Each cube needs both damage and marked hits.
+- Collect glowing canisters and shoot supply drones for bonuses. The number above each canister shows how long you have left.
+- Pause to check work orders. Complete optional objectives to collect up to 90 stamps and unlock new colors for damage numbers.
+- Check **Growth Log** to see how far you’ve come. Starting a new campaign clears the current run.
 
-## How to play
+### Make it comfortable
 
-- Hold fire on a moving bullseye. It jumps after a few hits. Keep following it to build a streak and charge overdrive.
-- Land eight marked hits on a layer to knock loose a green canister. Run to it before the 14-second timer ends or the layer breaks. Each canister pays once.
-- Shoot supply drones for credits and a refill. Orange drones also add an airstrike to your next bullseye.
-- Open Upgrades, select the part on the left and use Install on the work order. Your eight upgrade tracks carry across the armory. Impact starts pinned. Pin another available rank to track its price and fit it from the yard. You still choose when to spend your credits.
-- Each armor layer requires damage and a minimum number of marked hits. When the locks appear, shoot them in order. Lock shots use no ammo.
-- Every fifth core has five layers. Pick one of three permanent perks after each of the first five Citadels.
+Turn **Settings → Controls → Camera shake** down to keep your view steady while the cube reacts. **Effects → World and menu motion** also lets you disable the cube’s kick and rotation. Tune smoke, flashes, weather and particle limits separately. Set **HUD layout** to **Focus** to reduce clutter. Under **Damage**, choose Burst, Compact or Totals and adjust the size, color and visibility of hit numbers.
+
+**Video** offers four presets, antialiasing, frame limits and 720p, 1080p, 1440p and 2160p modes. Choose **Apply Video** and check the actual rendering readout. Device limits apply. Fullscreen and vertical sync controls are desktop-only. **Audio** has separate volume controls. **Left-handed touch** under Controls moves the stick to the right and action buttons to the left.
+
+[Reforge changes](Docs/Reforge.md) · [Test results](Docs/Testing.md) · [Sound guide](Docs/Sound.md) · [Anvil](Docs/Anvil.md) · [Spall](Docs/Spall.md) · [Aftershock](Docs/Aftershock.md) · [Black Iron](Docs/BlackIron.md)
 
 ## Controller, keyboard and touch
 
@@ -98,16 +74,13 @@ Press a button or move a stick to take over with a gamepad. Native players use t
 | Zoom | LT | Hold right button | Toggle Zoom |
 | Face nearest panel | Press right stick | F | Find |
 | Reload | X | R | Tap ammo counter |
-| Workshop | D-pad up or View | Tab or U | Upgrades |
-| Fit pinned rank | D-pad down | X | Tap the pin |
+| Locate vendor or use counter | D-pad up, down or View | Tab, U or X | Vendor |
 | Armory | Y | Q | Armory |
 | Switch guns | LB / RB | 1–6 | Equip in Armory |
 | Manual overdrive | D-pad right | E | Tap meter |
 | Pause | Menu or B | Esc | Pause |
 
-Use the arrow keys to move through menus, Enter to select and Esc to go back. In Settings use Page Up and Page Down to change tabs and Left and Right to adjust values. In the Workshop press X to pin the highlighted upgrade.
-
-Use the D-pad or left stick to navigate, A to select and B to go back. In the Workshop use X to pin a rank and A to install it. In the Armory use the right stick to turn the model. Disconnecting the active controller pauses the yard.
+Use the D-pad, left stick or arrow keys to navigate. A or Enter selects. B or Esc goes back. Press LB / RB or Page Up / Page Down to change tabs in the Exchange, Loadout and Settings. In the Exchange, X reshuffles Picks, pins a rank in Ranks or changes shelves in Catalog. Turn the model with the right stick in the Armory. Disconnecting the active controller pauses play.
 
 In Settings use LB and RB to switch tabs, up and down to select a row, and left and right to adjust. X resets the current tab. B saves and returns. The Gamepad tab has separate look speed, zoom speed, radial dead zone and vertical inversion.
 
@@ -115,7 +88,7 @@ In Settings use LB and RB to switch tabs, up and down to select a row, and left 
 
 Desktop and browser play start with mouse look. If your browser asks, click in the game to capture the mouse. Esc pauses and releases it. In Settings → Controls, tune the field of view, look speed and zoom sensitivity. Optional cursor aim lets you point directly at targets and drag with the right button to turn.
 
-Pausing and opening menus preserve your position. Each new stage or newly loaded campaign starts at a safe distance from the core. The game saves locally every 15 seconds of active play, when opening the Workshop or Armory, on purchases, on stage changes and when paused. Pause before closing the app or browser tab to keep your latest hits. Each device or browser keeps its own campaign.
+Pausing and opening menus preserve your position. A loaded campaign starts at a safe distance from the cube. The game saves locally every 15 seconds of active play, on purchases, when opening the Exchange or Armory, when the next cube forms and when paused. Pause before closing the app or browser tab to keep your latest hits. Each device or browser keeps its own campaign.
 
 ## Get a build
 
@@ -147,19 +120,24 @@ For your own Android releases, set BRASS_KEYSTORE and BRASS_KEY_PASS for a signi
 
 | Path | Contents |
 | --- | --- |
-| [Range.cs](Game/Assets/Scripts/Core/Range.cs) | Stage rules, damage, motion, events, equipment and economy |
+| [Range.cs](Game/Assets/Scripts/Core/Range.cs) | Simulation, equipment, events and legacy campaign rules |
+| [Continuous.cs](Game/Assets/Scripts/Core/Continuous.cs) | Cube growth, prices, vendor access, chips and save migration |
+| [Designs.cs](Game/Assets/Scripts/Core/Designs.cs), [Abilities.cs](Game/Assets/Scripts/Core/Abilities.cs) and [HitEffects.cs](Game/Assets/Scripts/Core/HitEffects.cs) | The 216 mod definitions, mode rules and hit effects |
 | [Record.cs](Game/Assets/Scripts/Core/Record.cs) | Versioned input log and replay validation |
 | [Session.cs](Game/Assets/Scripts/Session.cs) | Input, session flow and persistence |
 | [Controller.cs](Game/Assets/Scripts/Controller.cs) | Gamepad input, menus and analog movement |
 | [Salvage.cs](Game/Assets/Scripts/Salvage.cs) | Landing sites, canister animation, bearing and collection |
 | [Locomotion.cs](Game/Assets/Scripts/Locomotion.cs) | Player movement, collisions, camera controls and touch gestures |
 | [Presentation.cs](Game/Assets/Scripts/Presentation.cs) | First-person view, animated equipment and debris |
+| [ImpactMotion.cs](Game/Assets/Scripts/ImpactMotion.cs) and [Cradle.cs](Game/Assets/Scripts/Cradle.cs) | Cube displacement, torque, plate ripples and rebuilding |
+| [Vendor.cs](Game/Assets/Scripts/Vendor.cs) and [Wayfinding.cs](Game/Assets/Scripts/Wayfinding.cs) | In-world machine and routes around the cube |
+| [Exchange.cs](Game/Assets/Scripts/Exchange.cs), [Stockbook.cs](Game/Assets/Scripts/Stockbook.cs) and [Loadout.cs](Game/Assets/Scripts/Loadout.cs) | The upgrade counter, mod catalog and inventory |
 | [Mix.cs](Game/Assets/Scripts/Mix.cs) | Audio channels and two-player music transitions |
 | [Options.cs](Game/Assets/Scripts/Options.cs) | Video, audio, aim, HUD and effects preferences |
 | [Orders.cs](Game/Assets/Scripts/Core/Orders.cs) | Optional challenges, overtime and ink milestones |
 | [Impacts.cs](Game/Assets/Scripts/Impacts.cs) | Damage totals, typography, layout and burst effects |
 | [Interface.cs](Game/Assets/Scripts/Interface.cs) and [Instruments.cs](Game/Assets/Scripts/Instruments.cs) | HUD, menus and controls |
-| [Dispatch.cs](Game/Assets/Scripts/Dispatch.cs) | Campaign map, field manual, restart confirmation, opening hints and results |
+| [Dispatch.cs](Game/Assets/Scripts/Dispatch.cs) | Growth log, field manual, restart confirmation, opening hints and results |
 | [Spall.cs](Game/Assets/Scripts/Spall.cs) and [SpallBatch.cs](Game/Assets/Scripts/SpallBatch.cs) | Particle motion, impact patterns and batched mesh |
 | [ReactorVents.cs](Game/Assets/Scripts/ReactorVents.cs) and [Rupture.cs](Game/Assets/Scripts/Rupture.cs) | Worn seams, layer transitions and final collapse |
 | [Scenery.cs](Game/Assets/Scripts/Scenery.cs) | Mesh loading and procedural scenery |
@@ -168,14 +146,14 @@ For your own Android releases, set BRASS_KEYSTORE and BRASS_KEY_PASS for a signi
 
 The ready-to-use meshes are included. Run `blender -b --factory-startup -P Art/forge.py` with Blender 5.3 to regenerate the scene, mesh data and packed wear texture. This overwrites the generated scene, so preserve any hand edits separately.
 
-Open [the Blender library](Art/Brassfall.blend) to see the 16 models together. Run `blender -b Art/Brassfall.blend --python-exit-code 1 -P Tools/check_models.py` to compare triangle counts and check the exported geometry.
+Open [the Blender library](Art/Brassfall.blend) to see the 17 models together. Run `blender -b Art/Brassfall.blend --python-exit-code 1 -P Tools/check_models.py` to compare triangle counts and check the exported geometry.
 
 Run `node Art/lettering.cjs` with `@resvg/resvg-js` installed to regenerate the distressed wordmark and app icon. The generator uses the copy of Anton in site/fonts. Run `node Art/dial.cjs` with the same dependency to regenerate the menu icons and perk insignias.
 
-Use the same package for `node Art/bench.cjs` to draw the Workshop illustrations and `node Art/yards.cjs` for the six panoramas. After editing the models, run `node Art/lineup.cjs` to rebuild their silhouettes from the mesh exports.
+Use the same package for `node Art/bench.cjs` to draw the rank illustrations and `node Art/yards.cjs` for the six panoramas. After editing the models, run `node Art/lineup.cjs` to rebuild their silhouettes from the mesh exports. Run `node Art/catalog.cjs` to render the printed equipment on mod cards. Run `node Tools/catalog.cjs` after editing design names or descriptions to update the website catalog. The site build checks it against the game.
 
 The published games contain the finished score and effects. Source-only builds run silently until you add a local audio bank. See [the sound guide](Docs/Sound.md).
 
 ## License
 
-The original code, artwork, models and website assets use the [MIT license](LICENSE). Anton, Barlow and Barlow Condensed use the SIL Open Font License included with the [fonts](Game/Assets/Resources/Type). Unity and its runtime retain their own terms. The ElevenLabs recordings embedded in release builds and the gameplay reel are excluded from the repository’s MIT license.
+The original code, artwork, models and website assets use the [MIT license](LICENSE). Anton, Barlow and Barlow Condensed use the SIL Open Font License included with the [fonts](Game/Assets/Resources/Type). Unity and its runtime retain their own terms. The ElevenLabs recordings embedded in release builds and gameplay videos are excluded from the repository’s MIT license.

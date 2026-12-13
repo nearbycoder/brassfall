@@ -13,7 +13,7 @@ namespace Brassfall
         const float Wall=44.8f,EyeHeight=1.68f;
         V feet,velocity;
         float yaw,pitch,lift,pace,landing,runBlend;
-        int spawnLevel;
+        bool spawned;
         bool findCore,zoomTouch;
         bool Direct=>!usingPad && !mobile && pointMode;
         bool Buttons=>mobile || Direct;
@@ -21,8 +21,8 @@ namespace Brassfall
         Vector2 screenCenter=>new Vector2(Screen.width*.5f,Screen.height*.5f);
         void Spawn()
         {
-            spawnLevel=G.Level;
-            feet=new V(1.6f,0,front-8.05f-edge*.105f);
+            spawned=true;
+            feet=new V(.3f,0,RangeRun.PadZ-5.65f);
             velocity=V.zero;
             yaw=pitch=lift=pace=landing=runBlend=bob=aim=0;
             findCore=true;
@@ -69,7 +69,8 @@ namespace Brassfall
         }
         void Constrain()
         {
-            KeepOutside(anchor.x,anchor.z,BodyRadius,BodyRadius);
+            KeepOutside(padCenter.x,padCenter.z,BodyRadius,BodyRadius);
+            KeepOutside(RangeRun.MachineX,RangeRun.MachineZ,1.35f,1.23f);
             foreach(var tower in towers)KeepOutside(tower.center.x,tower.center.z,tower.extents.x,tower.extents.z);
             feet.x=Mathf.Clamp(feet.x,-Wall,Wall);
             feet.z=Mathf.Clamp(feet.z,-Wall,Wall);
@@ -79,7 +80,8 @@ namespace Brassfall
             input=Vector2.ClampMagnitude(input,1);
             bool run=sprint && !zoom && input.sqrMagnitude>.01f;
             V goal=Q.Euler(0,yaw,0)*new V(input.x,0,input.y)*(zoom?3.6f:run?10.5f:6.1f);
-            if(jump && feet.y==0)lift=7.1f;
+            if(run)goal*=G.SprintBonus(V.Dot(goal,landingSpot-feet)>0);
+            if(jump && feet.y==0)lift=7.1f*G.JumpBonus;
             V old=feet;
             // Substeps keep the smallest core and the tower legs solid during a long frame.
             int steps=Mathf.Max(1,Mathf.CeilToInt(dt*90));
@@ -90,6 +92,10 @@ namespace Brassfall
                 lift-=21*step;feet.y+=lift*step;
                 if(feet.y<=0){if(lift< -3)landing=1;feet.y=lift=0;}
                 Constrain();
+                if(Guiding && AtMachine){
+                    // Stop within the marked circle even on a slow frame.
+                    velocity=V.zero;break;
+                }
             }
             V moved=feet-old;moved.y=0;
             float speed=moved.magnitude/Mathf.Max(.001f,dt);

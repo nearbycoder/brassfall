@@ -6,11 +6,11 @@
 
 A starter hit sends bright flecks across the first plate. Watch where they land. Metal skips on concrete, dust rolls up and hot cuts move with the panel. Worn seams keep throwing sparks when the mark moves on. Breaking the core releases the panels in a wave. A Citadel finishes with a burst in the color earned from work orders.
 
-![Dead Signal breaks apart](../site/media/collapse.webp)
+![Dead Signal breaks apart](Archive/collapse.webp)
 
 The armor gauge now has one segment per layer. The center stays open for the mark, damage and moving targets. The overdrive dial and ammunition gauge sit below the action. In the Workshop, the line on the parts order shows how close you are to paying for the rank. The stat on the right is what you will get.
 
-![Workshop with a partly funded Overclock order](../site/media/shop.webp)
+![Workshop with a partly funded Overclock order](Archive/shop.webp)
 
 ## Playtest notes
 
@@ -76,7 +76,7 @@ Each linked revision ran the six pacing policies and a separate macOS Unity camp
 
 Settings → Effects offers an automatic limit and four explicit limits. Automatic selects 640, 1,500, 3,200 or 4,800 in increasing preset order. On mobile and WebGL the automatic ceiling is 1,500. Setting Impact particles to zero clears the batch. Smoke and metal have separate controls.
 
-![Effects settings](../site/media/settings4.webp)
+![Effects settings](Archive/settings4.webp)
 
 A 1920 × 1080 stress run on the development Mac filled each budget. The table measures CPU time spent updating and submitting the mesh. GPU time and the rest of each frame are outside these measurements.
 

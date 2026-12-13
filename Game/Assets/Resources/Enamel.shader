@@ -2,6 +2,7 @@ Shader "Brassfall/Weathered"
 {
     Properties {
         _Tint ("Tint", Color) = (1,1,1,1)
+        _SkinColor ("Shell enamel",Color) = (1,.4,.1,1)
         _Glow ("Emission",Float) = 0
         _Finish ("World, equipment, armor or concrete",Float)=0
         _Panel ("Panel",Vector)=(0,0,0,0)
@@ -23,7 +24,7 @@ Shader "Brassfall/Weathered"
             float3 world:TEXCOORD0; float3 local:TEXCOORD1;
             float3 n:TEXCOORD2; float2 uv:TEXCOORD3;
         };
-        float4 _Enamel, _Afterglow, _Tint, _Haze, _Filter, _Panel, _SunVector, _FlashPos, _Target;
+        float4 _SkinColor, _Enamel, _Afterglow, _Tint, _Haze, _Filter, _Panel, _SunVector, _FlashPos, _Target;
         float _Glow, _Finish, _Breach, _Serial, _Flash, _Radius;
         float4x4 _ShadowFrame;
         sampler2D _Wear;
@@ -74,7 +75,10 @@ Shader "Brassfall/Weathered"
                 float2 edge=abs(i.local.xy)*2;
                 ao=.59+.41*smoothstep(.0,.28,1-max(edge.x,edge.y));
                 float2 tag=(st-float2(.065,.634))/float2(.150,.271);
-                float digit=stencil(tag,floor(_Serial/10))+stencil(tag-float2(1,0),fmod(_Serial,10));
+                if (_Serial>=100)tag.x=tag.x*1.38;
+                float digit=(_Serial>=100?stencil(tag,1):0);
+                tag.x-=step(100,_Serial);
+                digit+=stencil(tag,fmod(floor(_Serial/10),10))+stencil(tag-float2(1,0),fmod(_Serial,10));
                 float stripe=step(.067,st.y)*step(st.y,.137)*step(.04,st.x)*step(st.x,.96);
                 float warn=step(.46,frac((st.x-st.y*.62)*14));
                 float ink=rect(st,float2(.843,.835),float2(.097,.036));
@@ -85,7 +89,11 @@ Shader "Brassfall/Weathered"
                 float ledge=max(edge.x,edge.y);
                 float bleed=smoothstep(.52,.73,oil.r)*smoothstep(.19,.92,edge.y+fine.g*.29);
                 float scale=saturate((ledge-.69)*2.3+bleed*.8+m.b*.8);
-                // A six-yard enamel code on every plate, kept below the number stencil.
+                // Worn lacquer changes with each exposed skin. Bare edges and the
+                // little shift-colored identification strips survive the paint.
+                float lacquer=saturate(.33+unchipped*.61-.42*scale);
+                float value=dot(paint,float3(.32,.51,.17));
+                paint=lerp(paint,_SkinColor.rgb*(.46+value*.86),lacquer);
                 float2 cut=abs(i.local.xy);
                 float inset=max(max(cut.x,cut.y),.707*(cut.x+cut.y));
                 float lip=1-smoothstep(.002,.009,abs(inset-.382));
@@ -109,7 +117,7 @@ Shader "Brassfall/Weathered"
                 paint*=1-.5*split*smoothstep(.52,.92,oil.r+.24*fine.g);
                 float crack=1-smoothstep(.022,.13,weld.a);
                 float crackHeat=1-smoothstep(.005,.06,weld.a);
-                heat+=float3(1,.255,.046)*(crack*.59+crackHeat*1.46+max(0,.49-weld.a)*.46)*split;
+                heat+=lerp(float3(1,.255,.046),_SkinColor.rgb,.47)*(crack*.59+crackHeat*1.46+max(0,.49-weld.a)*.46)*split;
                 ao*=1-.45*split*(1-smoothstep(.08,.39,weld.a));
                 ao*=.70+.3*smoothstep(.0,.6,st.y);
                 float2 delta=st-_Target.xy;
@@ -168,6 +176,12 @@ Shader "Brassfall/Weathered"
             }
             color*=lerp(_Filter.rgb,1,.17);
             color=max(0,(color-.095)*1.12+.076);
+            if(_Finish==2){
+                // A low fill from the induction bed keeps the current coat legible
+                // on a shadowed face, even at the first cube's smallest scale.
+                float rim=1-smoothstep(.015,.098,.50-max(abs(i.local.x),abs(i.local.y)));
+                color+=_SkinColor.rgb*(.15+.25*rim+.055*(1-n.y))*(.48+.6*rough);
+            }
             color*=ao;
             color=lerp(color,i.col.rgb*(1.09+.10*fine.r),saturate(_Glow));
             if(_Finish==5){

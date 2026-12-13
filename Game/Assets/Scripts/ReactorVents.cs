@@ -85,7 +85,7 @@ namespace Brassfall
         {
             if(G.Ticks-cutTick<5 || !motion || particleAmount<=0)return;
             cutTick=G.Ticks;
-            cuts[cutHead++%cuts.Length]=new Cut{local=point-anchor,face=hitSide,life=1.33f};
+            cuts[cutHead++%cuts.Length]=new Cut{local=core.InverseTransformPoint(point),face=hitSide,life=1.33f};
         }
         void Shed(float dt)
         {
@@ -94,13 +94,13 @@ namespace Brassfall
                 if(cut.life<=0)continue;
                 cut.life-=dt;
                 cut.carry+=dt*cut.life*particleAmount*18;
-                V normal=sideTurn[cut.face]*V.back;
-                V p=anchor+cut.local+normal*.04f;
+                V normal=Face(cut.face)*V.back;
+                V p=core.TransformPoint(cut.local)+normal*.04f;
                 while(cut.carry>=1){
                     cut.carry--;
                     float t=Pick(.04f,.23f)*ThrowScale;
                     V flow=normal*Pick(.36f,.94f)+V.down*Pick(.24f,1.67f);
-                    Emit(GrainKind.Ember,p+sideTurn[cut.face]*V.right*Pick(-t,t),flow,Pick(.032f,.074f)*ThrowScale,Pick(.4f,1.23f),HotSpark);
+                    Emit(GrainKind.Ember,p+Face(cut.face)*V.right*Pick(-t,t),flow,Pick(.032f,.074f)*ThrowScale,Pick(.4f,1.23f),HotSpark);
                 }
             }
         }
@@ -112,9 +112,9 @@ namespace Brassfall
             looseMask|=bit;
             if(!motion || particleAmount<=0 || G.State!=Phase.Active || page!=Page.Play)return;
             int face=nearSide;
-            V normal=sideTurn[face]*V.back;
+            V normal=Face(face)*V.back;
             V corner=origins[index]+new V(index%2==0?.43f:-.43f,index%3==0?.43f:-.43f,-.27f);
-            V source=anchor+sideTurn[face]*corner*(edge/4.56f);
+            V source=anchor+Face(face)*corner*(edge/4.56f);
             Spray(source,normal,Mathf.RoundToInt(27*particleAmount),.74f);
             Fragments(source,normal,Mathf.RoundToInt(6*particleAmount),false);
             Vent(source,normal,1,ThrowScale*.86f);
@@ -128,13 +128,13 @@ namespace Brassfall
             while(seamClock>=1){
                 seamClock--;
                 int face=nearSide;
-                V normal=sideTurn[face]*V.back;
+                V normal=Face(face)*V.back;
                 float seam=(Mathf.Floor(Pick(0,4))-1.5f)*.2f;
                 V point=new V(seam,Pick(-.48f,.48f));
                 if(Pick(0,1)>.5f)point=new V(point.y,point.x);
-                V source=anchor+normal*(-front+.025f)+sideTurn[face]*point*edge;
+                V source=anchor+normal*(-front+.025f)+Face(face)*point*edge;
                 float scale=ThrowScale;
-                V speed=(V.up*Pick(.71f,2.4f)+normal*Pick(.33f,1.87f)+sideTurn[face]*V.right*Pick(-.69f,.69f))*scale;
+                V speed=(V.up*Pick(.71f,2.4f)+normal*Pick(.33f,1.87f)+Face(face)*V.right*Pick(-.69f,.69f))*scale;
                 Emit(GrainKind.Ember,source,speed,Pick(.025f,.074f)*scale,Pick(.61f,1.42f),HotSpark);
                 if(Pick(0,1)<.12f)Vent(source,normal,1,scale*.68f);
             }

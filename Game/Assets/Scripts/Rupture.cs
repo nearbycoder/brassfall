@@ -15,7 +15,7 @@ namespace Brassfall
             chimneyClock+=dt*particleAmount*(7+30*damage);
             while(chimneyClock>=1){
                 chimneyClock--;
-                V start=anchor+sideTurn[nearSide]*new V(Pick(-.36f,.36f),.608f,-.42f)*edge;
+                V start=anchor+Face(nearSide)*new V(Pick(-.36f,.36f),.608f,-.42f)*edge;
                 float scale=ThrowScale;
                 V up=(V.up*Pick(2.2f,5.4f)+V.right*Pick(-1.3f,1.3f)+V.forward*Pick(-1,1))*scale;
                 Emit(GrainKind.Ember,start,up,scale*Pick(.062f,.174f),Pick(.68f,1.73f),HotSpark);
@@ -55,9 +55,9 @@ namespace Brassfall
             // Only the exposed sides vent. Direct the plumes toward the two free edges.
             for(int side=0;side<4;side++){
                 if(!Facing(side))continue;
-                V normal=sideTurn[side]*V.back;
+                V normal=Face(side)*V.back;
                 for(int i=-1;i<=1;i+=2){
-                    V acrossFace=sideTurn[side]*V.right*i;
+                    V acrossFace=Face(side)*V.right*i;
                     V seam=anchor-normal*front+acrossFace*edge*.45f;
                     int n=Mathf.CeilToInt(particleAmount*21);
                     for(int j=0;j<n;j++){
@@ -85,7 +85,7 @@ namespace Brassfall
         float debrisClock;
         void TrailWreckage(float dt)
         {
-            if(!motion || particleAmount<=0 || dt<=0 || intro<=0 || G.State!=Phase.Clear || page!=Page.Play)return;
+            if(!motion || particleAmount<=0 || dt<=0 || intro<=0 || G.State!=Phase.Shatter || page!=Page.Play)return;
             debrisClock+=dt*particleAmount*30;
             if(debrisClock<1)return;
             debrisClock-=Mathf.Floor(debrisClock);
@@ -113,14 +113,14 @@ namespace Brassfall
         int bursts;
         void Cascade(float dt)
         {
-            if(dt<=0 || !motion || particleAmount<=0 || G.State!=Phase.Clear || intro<=0 || page!=Page.Play)return;
-            float age=1.12f-intro;
-            int n=Mathf.Min(25,1+(int)(age*48));
+            if(dt<=0 || !motion || particleAmount<=0 || G.State!=Phase.Shatter || intro<=0 || page!=Page.Play)return;
+            float age=BurstSeconds-intro;
+            int n=Mathf.Min(25,1+(int)(age*61));
             while(bursts<n){
                 // Visit each plate once. Adjacent eruptions are diagonally offset.
                 if(bursts==10)CrownBreak();
                 int i=(12+bursts++*7)%25;
-                V origin=anchor+sideTurn[hitSide]*origins[i]*(edge/4.56f);
+                V origin=anchor+Face(hitSide)*origins[i]*(edge/4.56f);
                 Spray(origin,-inward,Mathf.RoundToInt(32*particleAmount),1.4f);
                 Vent(origin,-inward,1,ThrowScale*1.47f);
                 if(flashes)Emit(GrainKind.Ember,origin,V.up*.7f,Mathf.Min(5,edge*.23f),.27f,new Color(1,.36f,.05f,.57f));
@@ -135,12 +135,12 @@ namespace Brassfall
             if(crackTime<=0 || dt<=0 || page!=Page.Play)return;
             crackTime-=dt;
             if(!motion || particleAmount<=0){crackTime=0;return;}
-            V normal=sideTurn[crackSide]*V.back;
+            V normal=Face(crackSide)*V.back;
             int rows=Mathf.Min(5,1+(int)((.44f-crackTime)/.088f));
             while(crackRow<rows){
                 float y=(crackRow-2)*.2f;
                 for(int i=-1;i<=1;i+=2){
-                    V start=anchor+normal*(-front+.05f)+sideTurn[crackSide]*new V(.3f*i,y)*edge;
+                    V start=anchor+normal*(-front+.05f)+Face(crackSide)*new V(.3f*i,y)*edge;
                     Spray(start,normal,Mathf.RoundToInt(31*particleAmount),.92f);
                     Vent(start,normal,1,ThrowScale);
                 }

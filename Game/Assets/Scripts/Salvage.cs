@@ -10,7 +10,7 @@ namespace Brassfall
         Transform salvage,canister,signalRing,glow;
         V launch,landingSpot;
         int dropTick=-1;
-        const float PickupRadius=1.3f;
+        float PickupRadius=>G.PickupReach;
         static readonly Color SignalGreen=Art.Hex("8ff3ce");
         void BuildSalvage()
         {
@@ -42,11 +42,9 @@ namespace Brassfall
         }
         bool ClearLanding(V p)
         {
-            // Allow the full lateral travel of the reactor before the pickup expires.
-            float travel=G.Level==1?0:105*Mathf.Min(unit,.029f);
             return Mathf.Max(Mathf.Abs(p.x),Mathf.Abs(p.z))<Wall-1
-                && (Mathf.Abs(p.x)>BodyRadius+travel+.9f || Mathf.Abs(p.z)>BodyRadius+.9f)
-                && !NearTower(p);
+                && (Mathf.Abs(p.x-padCenter.x)>BodyRadius+.9f || Mathf.Abs(p.z-padCenter.z)>BodyRadius+.9f)
+                && !NearTower(p) && !NearMachine(p);
         }
         V ChooseLanding()
         {
@@ -64,7 +62,7 @@ namespace Brassfall
                 bool clear=true;
                 for(int j=1;j<=6;j++){
                     V t=origin+dir*j;
-                    if(NearTower(t) || Mathf.Max(Mathf.Abs(t.x-anchor.x),Mathf.Abs(t.z))<BodyRadius){clear=false;break;}
+                    if(NearTower(t) || NearMachine(t) || Mathf.Max(Mathf.Abs(t.x-padCenter.x),Mathf.Abs(t.z-padCenter.z))<BodyRadius){clear=false;break;}
                 }
                 if(clear)return p;
             }
@@ -73,7 +71,7 @@ namespace Brassfall
                 V p=origin+Q.Euler(0,i*10,0)*toward*6.4f;
                 if(ClearLanding(p))return p;
             }
-            return V.back*(BodyRadius+4);
+            return V.forward*(PadZ-5.5f);
         }
         void DrawSalvage(bool title)
         {
@@ -96,7 +94,7 @@ namespace Brassfall
             canister.rotation=motion?Q.Euler(360*u,76*t,0):Q.identity;
             signalRing.localPosition=V.up*.059f;
             signalRing.localRotation=motion?Q.Euler(0,t*24,0):Q.identity;
-            signalRing.localScale=V.one*(1+.065f*pulse);
+            signalRing.localScale=V.one*(1+.065f*pulse)*(PickupRadius/1.3f);
             glow.rotation=lens.transform.rotation;
             glow.localScale=V.one*(1.6f+.18f*pulse);
         }

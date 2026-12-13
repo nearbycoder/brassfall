@@ -6,7 +6,7 @@ namespace Brassfall
     {
         float master,musicVolume,effectsVolume,uiVolume;
         bool invert,showNumbers,showHints,flashes,showSight,showStreak;
-        float crossScale,particleAmount,aimSpeed,fov;
+        float crossScale,particleAmount,aimSpeed,fov,cameraShake;
         int sightTint,hitStyle,hitInk,hudLayout;
         bool FocusHud=>hudLayout==1;
         static readonly string[] hudNames={"Standard","Focus"};
@@ -87,6 +87,7 @@ namespace Brassfall
         float left=>mid-120;
         void LoadOptions()
         {
+            cameraShake=Mathf.Clamp(PlayerPrefs.GetFloat("cameraShake",1),0,1.25f);
             leftFire=PlayerPrefs.GetInt("leftFire",0)==1;
             padSpeed=Mathf.Clamp(PlayerPrefs.GetFloat("padSpeed",1),.3f,2.3f);
             padDead=Mathf.Clamp(PlayerPrefs.GetFloat("padDead",.16f),.04f,.4f);
@@ -151,6 +152,7 @@ namespace Brassfall
             PlayerPrefs.SetInt("sight",showSight?1:0);
             PlayerPrefs.SetFloat("crossScale",crossScale);
             PlayerPrefs.SetFloat("debris",particleAmount);
+            PlayerPrefs.SetFloat("cameraShake",cameraShake);
             PlayerPrefs.SetInt("particleLimit",particleLimit);
             PlayerPrefs.SetInt("clouds",smokeOn?1:0);
             PlayerPrefs.SetInt("flakes",metalOn?1:0);
@@ -185,7 +187,7 @@ namespace Brassfall
 #else
                     return i!=2 && i!=5;
 #endif
-                case 2:return i<6;
+                case 2:return i<7;
                 case 3:return i<7;
                 case 4:return i<7;
                 case 5:return i<6;
@@ -304,7 +306,8 @@ namespace Brassfall
                 Switch(3,"Invert vertical look",ref invert);
                 Switch(4,"Auto overdrive",ref auto);
                 Slide(5,"Vertical field of view",ref fov,52,90,"°");
-                Txt(left,493,520,50,mobile?"Drag FIRE to turn while shooting. Push past the ring to run.":
+                Slide(6,"Camera shake",ref cameraShake,0,1.25f);
+                Txt(left,544,520,31,mobile?"Drag FIRE to turn while shooting. Push past the ring to run.":
                     Direct?"Drag with the right button to turn. F faces the core.":"Shift runs. Space jumps. F faces the core. E triggers overdrive.",17,Pale,body);
             }
             else if(tab==3)
@@ -358,7 +361,7 @@ namespace Brassfall
             else
             {
                 Slide(0,"Impact particles",ref particleAmount);
-                Switch(1,"Camera and menu motion",ref motion);
+                Switch(1,"World and menu motion",ref motion);
                 Switch(2,"Flash effects",ref flashes);
                 Switch(3,"Weather",ref precipitation);
                 world.Weather=precipitation;
@@ -376,7 +379,7 @@ namespace Brassfall
             switch(tab){
                 case 0:master=.8f;musicVolume=.52f;effectsVolume=.8f;uiVolume=.68f;audioOn=true;break;
                 case 1:quality=edges=mobile?1:2;resolution=0;limit=mobile?1:3;vsync=fullscreen=false;precipitation=videoDirty=true;break;
-                case 2:fov=66;leftFire=pointMode=false;invert=false;auto=true;sensitivity=1.2f;aimSpeed=.66f;break;
+                case 2:fov=66;cameraShake=1;leftFire=pointMode=false;invert=false;auto=true;sensitivity=1.2f;aimSpeed=.66f;break;
                 case 3:hudLayout=0;showOrders=showSight=showHints=showStreak=true;crossScale=1;sightTint=0;break;
                 case 5:hitInk=hitStyle=0;hitScale=1;showNumbers=hitTags=hitSparks=true;break;
                 case 6:padSpeed=1;padDead=.16f;padZoom=.48f;padInvert=false;break;

@@ -27,10 +27,10 @@ namespace Brassfall
         {
             GUI.DrawTextureWithTexCoords(new Rect(x,y,width,height),gradient,reverse?new Rect(1,0,-1,1):new Rect(0,0,1,1));
         }
-        void Magazine(float right,bool link)
+        void Magazine(float right)
         {
             float x=right-190;
-            bool free=link || G.Unlimited;
+            bool free=G.Unlimited;
             float fill=free?1:G.Reload>0?1-(float)G.Reload/G.ReloadTime:(float)G.Ammo/G.Capacity;
             Color lit=free?SignalGreen:G.Reload>0?Ivory:fill<=.25f?Coral:Brass;
             if(FocusHud){
@@ -48,7 +48,7 @@ namespace Brassfall
             Txt(x+24,602,98,32,Guns[G.Gun].ToUpper(),20,Paper);
             Right(right,602,90,32,Modes[G.Gun],16,lit);
             if(free || G.Reload>0){
-                string state=free?(link?"FREE FIRE":"UNLIMITED"):"RELOADING";
+                string state=free?"UNLIMITED":"RELOADING";
                 Right(right,628,204,54,state,31,free?SignalGreen:Paper,titleFont);
             }
             else{
@@ -70,7 +70,7 @@ namespace Brassfall
                 Box(at.x,at.y-5,amount*(step-2),10,lit);
                 GUI.matrix=m;
             }
-            if(!link && (G.Gun==4 || G.Gun==5)){
+            if(G.Gun==4 || G.Gun==5){
                 bool ready=G.FullSpin || G.CanRelease;
                 Bar(x,596,190,3,G.Gun==4?G.Charge/120f:G.Spin/45f,ready?SignalGreen:Accent);
                 if(ready && showHints && !mobile)Right(right,561,196,31,G.FullSpin?"FULL SPIN   +19%":"RELEASE READY",17,SignalGreen);
@@ -108,39 +108,52 @@ namespace Brassfall
         }
         void WorkshopPrompt(float x)
         {
-            int part=G.Pinned;
-            double cost=double.PositiveInfinity;
-            for(int i=0;i<8;i++)if(G.Available(i))cost=Math.Min(cost,G.Cost(i));
-            bool available=G.Cash>=cost,ready=G.CanBuy(part);
-            if(ready || (!FocusHud && (part>=0 || (!available && !double.IsInfinity(cost))))){
-                float target=part>=0?(float)G.Cost(part):(float)cost;
-                Color light=ready?SignalGreen:Ivory;
-                SideFade(0,574,x+233,49);
-                Icon(part>=0?Mark.Pin:Mark.Trend,x,580,22,light);
-                Txt(x+28,575,115,32,part>=0?Parts[part].ToUpper():"NEXT RANK",17,light);
-                if(ready)Right(x+197,575,80,32,usingPad?"DOWN  FIT":Buttons?"TAP  FIT":"X   FIT",16,light);
-                else Right(x+197,575,85,32,"$"+Fmt(target),17,Paper);
-                Bar(x,610,197,4,(float)(G.Cash/target),ready?SignalGreen:Brass);
-                if(ready && Buttons && Press(new Rect(x,570,199,55)))InstallPart(part);
+            bool guiding=Guiding;
+            bool flashChip=Time.unscaledTime<chipUntil;
+            int slot=G.Pinned>=0 && G.Available(G.Pinned)?G.Pinned:G.NextRank;
+            bool ready=G.Chips>0 || G.Stock>0 || G.PendingPerks>0;
+            if(!FocusHud || ready || guiding){
+                float y=565;
+                SideFade(0,y,x+237,61);
+                Icon(Mark.Core,x,y+2,24,flashChip?Brass:Teal);
+                Txt(x+31,y-1,87,28,G.Chips+(G.Chips==1?" CHIP":" CHIPS"),18,flashChip?Brass:Teal);
+                Right(x+201,y-1,94,28,G.PendingPerks>0?"FREE PERK":G.Stock+" READY",17,G.PendingPerks>0?Brass:Paper);
+                string part=slot<0?"MAX RANKS":Parts[slot].ToUpper();
+                if(!flashChip && G.Pinned==slot && slot>=0)Icon(Mark.Pin,x+101,y+28,18,Teal);
+                Txt(x+1,y+24,117,25,flashChip?"+1 CHIP":part,16,flashChip?SignalGreen:Ivory);
+                if(slot>=0)Right(x+202,y+24,88,25,"$"+Fmt(G.Cost(slot)),16,G.CanBuy(slot)?SignalGreen:Paper);
+                Bar(x,y+51,201,4,(float)G.ChipProgress,G.Dropped==G.DropsThisCube?Brass:Teal);
             }
-            var area=new Rect(x,632,201,60);
-            Color tint=available?Ink:Paper;
-            if(available)Print(ribbon,x,632,204,60,Brass);
+            bool highlight=AtMachine || ready || guiding;
+            Color fg=highlight?Ink:Paper;
+            Print(ribbon,x,631,204,61,AtMachine?SignalGreen:highlight?Brass:Carbon);
+            if(InRange)Icon(Mark.Tool,x+9,647,29,Ink);
             else{
-                SideFade(0,632,x+234,60);
-                Box(x,633,195,1,Mist);Box(x,691,195,1,Mist);
+                var old=GUI.matrix;
+                Vector3 d=(Guiding?waypoint:ConsolePoint)-feet;
+                float bearing=Mathf.DeltaAngle(yaw,Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg);
+                Pivot(bearing-90,new Vector2(x+23,661));
+                Icon(Mark.Double,x+10,648,26,fg);
+                GUI.matrix=old;
             }
-            Icon(Mark.Tool,x+8,646,32,available?Ink:Brass);
-            Txt(x+47,636,116,51,"UPGRADES",21,tint);
-            if(Buttons)Icon(Mark.Double,x+155,649,26,tint);
-            else Hotkey(x+149,650,38,usingPad?"UP":"TAB",Paper);
-            if(Press(area))Show(Page.Workshop);
+            Txt(x+44,633,115,34,AtMachine?"UPGRADE":"VENDOR",21,fg);
+            Txt(x+44,661,139,25,AtMachine?"OPEN SHOP":MachineDistance.ToString("0.0")+" M",15,fg);
+            if(Buttons)Icon(AtMachine?Mark.Next:Mark.Compass,x+155,647,29,fg);
+            else Hotkey(x+149,649,38,usingPad?"UP":"TAB",Paper);
+            if(Buttons && Press(new Rect(x,560,204,133)))Show(Page.Workshop);
         }
         void ComboPanel(float x)
         {
             if(G.State!=Phase.Active)return;
             bool fault=G.Bridges>0 || G.Window>0;
             float y=66;
+            if(!FocusHud){
+                Icon(shelfArt[G.Mode],x,y,25,Teal);
+                Txt(x+31,y-2,126,28,Sections[G.Mode+6].ToUpper(),17,Ivory);
+                Right(x+160,y-2,70,28,G.ModeCharge+" / "+G.ModeMax,16,Teal);
+                Bar(x+31,y+26,129,3,(float)G.ModeCharge/G.ModeMax,Teal);
+                y+=38;
+            }
             if(fault){
                 SideFade(0,y,x+204,49);
                 Icon(Mark.Fault,x,y+3,25,Brass);
@@ -199,28 +212,30 @@ namespace Brassfall
         void TargetPanel(float x)
         {
             float hw=Mathf.Min(242,w*.218f),start=mid-hw,end=mid+hw;
-            Color face=G.Boss?Coral:Brass;
+            Color face=Color.Lerp(ShellColor,Paper,.13f);
             Icon(Mark.Core,start-4,15,32,face);
-            Txt(start+33,12,hw+9,36,"CORE "+G.Level.ToString("00")+"    /    "+Zones[G.Zone].ToUpper(),21,Paper);
-            Right(end,14,173,33,Classes[(G.Level-1)%5].ToUpper()+"    "+edge.ToString("0.0")+" M",17,Ivory);
-            float hp=(float)(G.Hp/G.MaxHp),span=(hw*2+4)/G.Layers;
-            for(int i=0;i<G.Layers;i++){
+            Txt(start+33,12,hw+5,36,"CUBE "+G.Growth.ToString("000")+"  /  102",21,Paper);
+            Right(end,14,183,33,finishNames[coating].ToUpper()+"    "+edge.ToString("0.0")+" M",18,face);
+            float hp=(float)G.Integrity,span=(hw*2+4)/3;
+            for(int i=0;i<3;i++){
                 float at=start+i*span;
-                Box(at-1,48,span-2,11,Carbon);
-                Box(at,49,span-4,8,Rule);
-                Box(at,49,(span-4)*Mathf.Clamp01(trailing*G.Layers-i),8,Paper);
-                Box(at,49,(span-4)*Mathf.Clamp01(hp*G.Layers-i),8,face);
+                Color layer=Color.Lerp(Art.Hex(coatings[Finish(G.Growth,2-i)]),Paper,.1f);
+                Box(at-1,48,span-2,12,Carbon);
+                Box(at,49,span-4,9,Rule);
+                Box(at,49,(span-4)*Mathf.Clamp01(trailing*3-i),9,Paper);
+                Box(at,49,(span-4)*Mathf.Clamp01(hp*3-i),9,layer);
             }
-            Txt(start+1,60,hw+56,25,Fmt(G.Hp)+"  /  "+Fmt(G.MaxHp)+" HP",15,Ink,body);
-            Txt(start,58,hw+56,25,Fmt(G.Hp)+"  /  "+Fmt(G.MaxHp)+" HP",15,Paper,body);
+            string value=Fmt(Math.Ceiling(G.CubeHp))+"  /  "+Fmt(Math.Ceiling(G.CubeMax))+" HP";
+            Txt(start+1,60,hw+56,25,value,15,Ink,body);
+            Txt(start,58,hw+56,25,value,15,Paper,body);
             Color marksTint=G.Bulls>=G.Required?SignalGreen:Ivory;
             Icon(Mark.Damage,end-95,61,20,marksTint);
             Right(end,58,97,25,"MARKS   "+Math.Min(G.Bulls,G.Required)+"/"+G.Required,16,marksTint);
             Icon(Mark.Wallet,x-2,25,31,Brass);
             Txt(x+36,16,177,45,"$"+Fmt(G.Cash),29,Paper,titleFont);
             if(Buttons){
-                Box(w-x-147,18,92,46,Carbon);
-                Center(w-x-101,17,92,46,"ARMORY",18,Paper);
+                Box(w-x-147,18,92,46,HasNewGun?SignalGreen:Carbon);
+                Center(w-x-101,17,92,46,"ARMORY",18,HasNewGun?Ink:Paper);
                 Box(w-x-47,18,47,46,Carbon);
                 Icon(Mark.Pause,w-x-39,26,30,Ivory);
                 if(Press(new Rect(w-x-147,18,92,46)))Show(Page.Locker);
@@ -228,11 +243,14 @@ namespace Brassfall
             }
             else{
                 Hotkey(w-x-46,21,45,usingPad?"MENU":"ESC",Ivory);
-                Right(w-x-57,17,82,32,"PAUSE",16,Pale);
+                if(HasNewGun){
+                    Hotkey(w-x-178,21,30,usingPad?"Y":"Q",SignalGreen);
+                    Right(w-x-59,17,86,32,"ARMORY",16,SignalGreen);
+                }else Right(w-x-57,17,82,32,"PAUSE",16,Pale);
             }
             if(showStreak && G.Streak>1){
                 float y=Buttons?72:53;
-                Color color=G.Streak>=40?SignalGreen:Brass;
+                Color color=G.Streak>=G.ChainCap?SignalGreen:Brass;
                 float endX=w-x;
                 float lift=motion?kick*2:0;
                 if(FocusHud){
@@ -243,7 +261,7 @@ namespace Brassfall
                 SideFade(endX-201,y,212,63,true);
                 Icon(Mark.Streak,endX-35,y-lift,34,color);
                 Right(endX-38,y-4-lift,156,38,G.Streak+" STREAK",27,color,ital);
-                Right(endX,y+28,180,23,"+"+(100*G.ChainBonus).ToString("0.#")+"% DMG   /   "+(G.Streak>=40?"MAX":G.Streak+"/40"),16,Paper);
+                Right(endX,y+28,180,23,"+"+(100*G.ChainBonus).ToString("0.#")+"% DMG   /   "+(G.Streak>=G.ChainCap?"MAX":G.Streak+"/"+G.ChainCap),16,Paper);
                 float left=(float)G.StreakLeft/G.StreakLife;
                 Box(endX-140,y+55,140,3,Rule);
                 Box(endX-left*140,y+55,140*left,3,G.StreakLeft<18?Coral:color);

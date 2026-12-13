@@ -1,67 +1,89 @@
-# Testing Brassfall 1.7
+# Reforge playtest notes · 1.8.0
 
-[Read the 30 Anvil passes and model checks](Anvil.md) · [Earlier effects and stress tests](Spall.md)
+The tests measure time to a purchase, how long a player might wait for the next one, whether upgrades change play, and whether progress survives an update. A bot can find an empty shop or a stalled run. A human playtest is still needed to judge how satisfying each choice feels.
 
-The bot plays the same 30 Hz simulation as the Unity player. It submits aim coordinates, firing state, overdrive requests and shop choices. It does not set damage, money or levels. The test clock counts simulated play and excludes shopping and menus.
+## Reproduce the checks
 
-| Policy | Aim interval | Error per axis | First purchase | Last purchase | Completion |
-| --- | --- | --- | ---: | ---: | ---: |
-| Rush with salvage | 1 tick | 0 | 37.5 s | 60.8 min | 62.0 min |
-| Rush | 1 tick | 0 | 41 s | 60.8 min | 62.2 min |
-| Perfect tracking | 1 tick | 0 | 42 s | 72.1 min | 73.2 min |
-| Fast | 8 ticks | ±20 units | 50 s | 89.7 min | 93.3 min |
-| Deliberate | 14 ticks | ±35 units | 60 s | 100.5 min | 102.0 min |
-| Slow, no overdrive | 19 ticks | ±43 units | 80 s | 150.5 min | 153.5 min |
+From the project root, use Unity 6000.3.29f1. Set `MONO_HOME` and `UNITY` if the editor is outside the default macOS Hub path.
 
-A unit is 1/306 of a core face in simulation space. All six policies bought 144 ranks. Rush takes every available supply, taps the Rook, buys every half second when possible, uses the newest unlock and stacks damage perks. The other policies vary purchasing intervals, perk choices and aim. These are reproducible pacing checks. They cannot predict human completion times or measure enjoyment.
+~~~sh
+bash Tools/test.sh
+bash Tools/test.sh --designs
+bash Tools/test.sh --orders
+bash Tools/test.sh --perks
+node Tools/catalog.cjs --check
+bash Tools/proof.sh
+~~~
 
-The Rook begins at 1 base power, 2 shots per second and 8 rounds. The first Impact upgrade costs $796. Longer fights reward sustained hits. Each hit adds the elapsed ticks since the previous hit to the heat counter, capped per hit for the equipped gun. After 99 seconds of accumulated contact, damage starts rising by one percentage point per nine additional ticks, up to +600%. The next core starts cold. Time spent idle or in a menu never fills the meter on its own.
+The first five commands run without rendering. The fourth checks all 243 perk combinations. The last builds a macOS test player and writes captures under `Local/Captures`. The complete audio check needs a local [sound bank](Sound.md). The test runner and promotional capture tools compile only with `BRASS_CAPTURE`.
 
-For the full stage breakdown run `bash Tools/test.sh` from the repository root. The script uses Unity's bundled Mono and C# compiler. MONO_HOME can point to another equivalent Mono installation.
+## The first five cubes
 
-Run `bash Tools/test.sh --perks` to repeat the rush policy with all 243 combinations of five permanent perks. This intentionally gives the bot every canister as soon as it lands, even if the player would have to walk to it. The earliest final purchase came at 60.792 minutes. That route finished at 62.025 minutes. This sweep covers the fixed shopping order used in [Perks.cs](../Tools/Perks.cs).
+Thirty touch profiles played the opening in the Unity test player. They used all three starting choices and all four modes. They followed moving marks with delays and pointing errors, occasionally overcorrected, walked to the counter and returned to their starting positions. Each profile equipped another gun, spent cash and chips, then reloaded its save.
 
-Run `bash Tools/test.sh --orders` to compare the [five optional objective policies](Aftershock.md). Stamps, ink tiers and the largest single hit are reconstructed from recorded gameplay. The tests compare progress before and after saving, including draft transitions. They also check that a second chance requires three new supplies after the final drop is resolved.
+| Metric | Minimum | Median | Maximum |
+| --- | ---: | ---: | ---: |
+| First purchase, including the walk | 5.4 s | 8.4 s | 12.4 s |
+| First five cubes cleared | 42.3 s | 77.0 s | 148.7 s |
+| Cash ranks bought | 11 | 14 | 17 |
+| Mods fitted | 8 | 9 | 10 |
 
-## Checks
+The first visit was scheduled 5–12 seconds into the run. Return visits were scheduled every 12–30 seconds when something was available. Time in paused menus is excluded. These are simulated inputs, separate from the Android emulator test.
 
-- A fresh profile cannot advance, buy ranks on credit or equip the last gun.
-- Repeated taps cannot reset the shot cooldown. Tests cover the Rook timing bonus, Jackal follow-up, Harrier volley, Mammoth mark cap, Osprey charge, Atlas spin and fault rewards.
-- Versions 1 and 2 replay their historical inputs under the original rules. Version 3 records both changeover points. The tests verify an earlier purchase, credits and damage through migration and subsequent saves. A malformed changeover point fails to load.
-- Version 4 records pins and salvage. The tests load a version 3 replay, reject a pin inserted under the old version and check the new commands across saves. They reject locked pins, in-flight, expired and duplicate claims. Buying the pinned rank clears the pin.
-- Holding the center for 9,000 ticks cannot clear the first armor layer. Shooting an inactive lock cannot open a gate.
-- All six policies complete every stage. The tests fail if the first purchase comes before 30 seconds or the last of 144 purchases comes before an hour of active play. Four tracking policies also check marks, magazine capacity, credits and replay integrity.
-- Replaying each tracking log must produce the same time, credits and shot count. A flipped byte and a checksum-valid premature advance are rejected.
+## Time between upgrades
 
-The local save records aim, trigger state, overdrive and accepted transactions. The live Unity player checks distance to a canister. Replay validation checks the payout window and single claim. It cannot reconstruct the walk to the canister. A SHA-256 checksum detects accidental changes. On load, the simulation reconstructs progression and rejects illegal commands. The game keeps a previous save for recovery. An offline, open-source client cannot prevent a modified executable, a tool-assisted legal input stream, or replacement with someone else's valid replay. The minimum time is a regression threshold. Players can finish faster.
+The [simulation](../Tools/Playtest.cs) counts a new opportunity when a chip drops or a rank becomes affordable. Simultaneous opportunities count once. These six strategies trade at the counter coordinates without travel time. Most shop at least 20 seconds apart. The fast Osprey strategy checks every two seconds and also chases supplies.
 
-## Rendered run
+| Starter → main choice | Mode | First chip | Median gap | 95th percentile | Longest gap | Finish |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Rook | Blitz | 8.0 s | 11.7 s | 21.1 s | 33.4 s | 84.7 min |
+| Jackal | Salvager | 4.0 s | 12.3 s | 22.4 s | 40.0 s | 91.7 min |
+| Harrier | Seismic | 3.7 s | 8.9 s | 21.0 s | 32.3 s | 78.1 min |
+| Jackal → Mammoth | Blitz | 3.5 s | 9.1 s | 21.0 s | 28.0 s | 76.6 min |
+| Harrier → Osprey | Scout | 3.4 s | 8.4 s | 19.7 s | 23.8 s | 55.2 min |
+| Harrier → Atlas | Blitz | 3.7 s | 9.1 s | 21.0 s | 37.1 s | 77.7 min |
 
-Run `bash Tools/proof.sh` on macOS with Unity installed. The QA player builds with BRASS_CAPTURE, saves images and logs to Local/Captures, and disables campaign saves. The movement check walks forward, strafes, sprints backward, checks diagonal speed, jumps, lands and turns through 540°. It pauses facing away, resumes, runs into the perimeter, reorients without moving, checks core collision and aims at all four faces. It also checks the optional cursor mode.
+Every strategy collected all 216 mods, 144 ranks and five perks. The six strategies earned enough for a first rank after 0.6–1.5 seconds. The separate [perk sweep](../Tools/Perks.cs) used accurate aim and aggressive spending. It finished in 50.64–61.37 minutes. Its earliest final cash purchase was at 45.37 minutes. This measures tested paths only. No timer forces a minimum run length.
 
-The camera bot walks a square route around each core with detours to collect salvage. It aims at the visible mark or active lock and casts a ray through the crosshair. The 2560 × 1440 player cleared the campaign in 125,512 ticks (69.7 active minutes) with 62,459 shots, 102 pickups, 88 stamps and 245 full laps. Its first purchase came after 66 seconds and its last purchase came at 68.3 minutes. The [30 earlier passes](BlackIron.md) used the four original tracking policies.
+## Whole runs in Unity
 
-The touch bot feeds simultaneous movement and Fire gestures through the finger handlers and aims by supplying drag deltas. For each frame it checks the target projection, the active fire finger and the result of the crosshair ray. An intervening supply drone also counts as a valid hit. This tests the handlers with ideal tracking. It cannot judge how aiming feels on a physical screen.
+The bot projected marks through the first-person camera, walked the actual floor route, used every gun, bought at the machine and replayed the saved input log at the end. It went to the machine after seven seconds, then revisited once 22 seconds had passed and it had something to buy. It also checked the counter before the last break. The first five cubes took 48.9 seconds. Each run produced 102 breaks, 204 skin changes and a full collection.
 
-| Requested player size | Fire side | Checks | Full laps | Blocked centers | Missed projections |
-| --- | --- | ---: | ---: | ---: | ---: |
-| 1024 × 768 | Right | 126,197 | 344 | 0 | 0 |
-| 1366 × 768 | Right | 125,379 | 346 | 0 | 0 |
-| 1860 × 768 | Right | 125,742 | 346 | 0 | 0 |
-| 1600 × 720 | Left | 125,853 | 346 | 0 | 0 |
+| View | Simulated minutes | Visits | Aim projections | Projections off target |
+| --- | ---: | ---: | ---: | ---: |
+| 1920 × 1080 touch | 72.55 | 189 | 124,055 | 2 |
+| 1600 × 900 mouse | 72.84 | 190 | 124,587 | 0 |
+| 1600 × 720 left-handed touch | 72.50 | 189 | 123,993 | 0 |
 
-![Numbered interlock after a layer breaks](../site/media/locks.webp)
+A separate route test reached the vendor from 158 positions at ten cube sizes. The longest sprint took 8.3 seconds. Checks also cover walking away from a counter, trying to spend from outside service range and a committed burst stripping a skin after the fire button was released.
 
-## Controller checks
+## What moves when you hit the cube
 
-The macOS QA player queues input on a virtual Unity gamepad. It tests drift below the dead zone, previewing the last yard from the title and returning to the opening core, tuning a slider, switching damage styles, selecting an unlocked ink, resetting the Damage tab, changing the particle limit and smoke switch, moving and aiming together, jumping, zooming, firing, opening the Workshop with a held D-pad direction, pinning a rank, inspecting another model, pausing, resuming and unplugging the pad. A separate test walks to a canister and verifies that standing too far away and returning for a second payout both fail.
+[Watch the first cube at 60 fps with the camera locked](https://nearbycoder.github.io/brassfall/media/impact.mp4?v=1.8.0). The uncut capture recorded 11.0 cm of peak movement and 5.4° of rotation, both skin changes and the larger replacement. To reproduce the frames with the test player, run the following after the proof build.
 
-The Chrome test supplies a standard pad through the browser Gamepad API. It checked menu navigation, movement, firing, the Workshop, the Armory, pausing and disconnecting without capturing the pointer. Keyboard testing in Chrome changed the pinned rank with the arrows and X and verified pointer capture after closing the Workshop. Previewing the locked sixth yard with the keyboard returned to the first core on starting play. The marketing site showed simultaneous trigger and stick input. Its ten gameplay chapters loaded and the layout fit 13 widths from 320 to 1920 pixels. These were virtual devices. Physical controller compatibility and feel still need hands-on testing.
+~~~sh
+BRASS_TEST=closeup BRASS_PROOF="$PWD/Local/Closeup" \
+  Builds/Proof/Brassfall.app/Contents/MacOS/Brassfall \
+  -screen-fullscreen 0 -screen-width 1920 -screen-height 1080
+~~~
 
-## Display and sound checks
+- A single off-center impact was tested on the left and right of all four faces at 30, 60 and 120 fps. In all 24 trials the block moved inward 7.6–8.4 cm, turned in the expected direction and rebounded. The camera stayed still. After one second the spring was within 2 mm and 0.08° of rest.
+- The sustained impact check recorded peaks of 12.5 cm and 5.9°. A miss and the test with world motion switched off produced no hit impulse.
+- The projected mark stayed attached through the motion. Particle tests reached the four limits of 640, 1,500, 3,200 and 4,800, then produced an empty particle mesh at zero.
+- The player loaded 23 effects and six music tracks and verified playback overlap. The Blender check compared 17 models with 88,928 triangles to the exported meshes.
 
-The macOS QA build can also be run with BRASS_PROOF set to an absolute output directory and either BRASS_HIRES=1 or BRASS_AUDIO=1. The former checked the dimensions of the menu, world and Workshop captures at 2560 × 1440 and 3840 × 2160. The latter loaded six scores and 23 effects, verified playback time advanced and checked that the outgoing and incoming tracks played simultaneously at a loop boundary. A separate Chrome test switched the WebGL canvas from 1280 × 720 to 3840 × 2160 and back. The output readout reports the actual render size, which can differ from the requested mode on constrained hardware.
+## Purchases, challenges and saves
 
-## Platform coverage
+- [Designs.cs](../Tools/Designs.cs) buys each mod and compares it with a mod for an unused gun that costs the same. Both receive the same shared power bonus. All 216 showed an additional observable effect. This checks each effect individually, without claiming to cover every possible combination.
+- Inventory tests at six points in the run checked stats, active and stored effects, all shelves and perks with a mouse and touch. With 216 fitted, 120 individual effects apply to the current build. All 216 count toward the 86.4% shared bonus.
+- Work order runs collected 48 stamps by chasing marks, 60 with supply pickups and all 90 with deliberate collection. Deferring objectives and using overtime also produced 90.
+- Replay checks cover versions 1–4 and the current format. Forty additional saves generated with the prior rules covered active, locked, cleared, perk-pending and completed campaigns. A fifth-core save reached cube 014 with Jackal equipped, 47 rounds, $216,622, 25 ranks, 12 stamps and 28 earned chips. Two cash upgrades were affordable immediately.
+- Tests reject invalid transitions, modified records, duplicate mod purchases, locked equipment, unearned perks and spending away from the machine. Idling and repeatedly hitting a depleted face with outstanding marks paid nothing. This is an offline game. Local replay checks cannot prevent someone from modifying their own copy.
 
-The macOS QA player completed the campaign. Chrome WebGL and an Android 16 ARM64 emulator handled aiming, firing and opening upgrades. The emulator retained the opening credits and mirrored touch layout across an APK update. An earlier Android test also changed the music slider to 36%, closed the process, and verified that it came back at 36%. The Apple silicon Simulator app reached the title on an iPhone 17 simulator. Xcode compiled the device build. Windows and Linux were cross-built on macOS and checked for executable format, compiled shader programs and archive integrity. Physical iOS, physical Android, Windows and Linux play remain unverified.
+## Devices and input
+
+An ARM64 Android emulator ran signed 1.7 and 1.8 packages. Updating in place preserved the old save. Touch checks covered a fresh start, firing, changing equipment, walking to the machine, fitting mods and ranks, switching modes, closing the process and checking the loadout on return.
+
+The macOS Unity player covered mouse, keyboard, tablet, ultrawide and mirrored touch layouts. A virtual Unity gamepad navigated settings, movement, the Exchange, Armory and Loadout. Disconnecting paused the game. Browser checks used a standard-mapped virtual controller and a separate keyboard and pointer session. WebGL switched to 3840 × 2160, 2560 × 1440 and back to native. Site checks covered 13 widths from 320 to 1920 pixels, 12 guide chapters, six backdrop videos, both gameplay clips, the live models, all 18 catalog shelves and the Android download link.
+
+The Apple silicon Simulator build reached the title screen. Xcode also built the device project. The public iOS archive targets Simulator only. Windows and Linux were cross-built and their archives checked on macOS. Physical phones, physical controllers and native Windows and Linux play were not tested.

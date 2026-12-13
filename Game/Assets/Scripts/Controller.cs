@@ -39,8 +39,8 @@ namespace Brassfall
             if(Mouse.current!=null && (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.delta.ReadValue().sqrMagnitude>4))
                 keyboardMenu=false;
             if(KeyAxis()!=0 || Pressed(Key.Enter) || Pressed(Key.NumpadEnter) ||
-                (page==Page.Settings && (Pressed(Key.PageUp) || Pressed(Key.PageDown))) ||
-                (page==Page.Workshop && Pressed(Key.X)))keyboardMenu=true;
+                ((page==Page.Workshop || page==Page.Loadout || page==Page.Settings) && (Pressed(Key.PageUp) || Pressed(Key.PageDown))) ||
+                ((page==Page.Workshop || page==Page.Loadout) && Pressed(Key.X)))keyboardMenu=true;
         }
         Vector2 Stick(Vector2 raw)
         {
@@ -113,10 +113,9 @@ namespace Brassfall
             pitch=Mathf.Clamp(pitch-pad.look.y*rate*.81f*(padInvert?-1:1),-89,89);
             if(Down(KeyPad.RS))findCore=true;
             if(Down(KeyPad.Right))drive=true;
-            if(Down(KeyPad.Down))InstallPart(G.Pinned);
             if(Down(KeyPad.West))record.Command(11);
             int cycle=Down(KeyPad.RB)?1:Down(KeyPad.LB)?-1:0;
-            if(cycle!=0 && G.MaxGun>0)record.Command(12+(G.Gun+cycle+G.MaxGun+1)%(G.MaxGun+1));
+            if(cycle!=0 && G.MaxGun>0)SwitchGun((G.Gun+cycle+G.MaxGun+1)%(G.MaxGun+1));
             Walk(pad.move,pad.Held(KeyPad.LS),Down(KeyPad.South),zoom,dt);
         }
         static int Wrap(int value,int count)=>(value+count)%count;
@@ -125,7 +124,7 @@ namespace Brassfall
             // Holding Up to enter the workshop must not move selection on the next frame.
             openingAxis=MenuFocus?Direction():0;
             repeatAxis=adjust=0;
-            menuRow=page==Page.Map?G.Zone:page==Page.Play && G.State==Phase.Clear?1:0;
+            menuRow=page==Page.Map?G.Zone:0;
         }
         int Direction()
         {
@@ -155,9 +154,9 @@ namespace Brassfall
             int step=Navigate();
             int dir=System.Math.Sign(step);
             bool accept=keyboardMenu?Pressed(Key.Enter)||Pressed(Key.NumpadEnter):Down(KeyPad.South);
-            bool alternate=keyboardMenu?page==Page.Workshop && Pressed(Key.X):Down(KeyPad.West);
+            bool alternate=keyboardMenu?(page==Page.Workshop || page==Page.Loadout) && Pressed(Key.X):Down(KeyPad.West);
             int shoulder=Down(KeyPad.RB)?1:Down(KeyPad.LB)?-1:0;
-            if(keyboardMenu && page==Page.Settings)shoulder=Pressed(Key.PageDown)?1:Pressed(Key.PageUp)?-1:0;
+            if(keyboardMenu && (page==Page.Settings || page==Page.Loadout || page==Page.Workshop))shoulder=Pressed(Key.PageDown)?1:Pressed(Key.PageUp)?-1:0;
             if(usingPad && page==Page.Locker)rollView+=pad.look.x*Time.unscaledDeltaTime*150;
             if(page==Page.Locker && ((keyboardMenu && Pressed(Key.R)) || Down(KeyPad.RS)))rollView=0;
             if(keyboardMenu && page==Page.Locker && Mathf.Abs(step)==2){
@@ -169,11 +168,23 @@ namespace Brassfall
             {
                 case Page.Title:
                     menuRow=Wrap(menuRow+dir,hasSave?5:4);
-                    if(accept){back=page;Show(menuRow==0?Page.Play:menuRow==1?Page.Guide:menuRow==2?Page.Settings:menuRow==3?Page.Map:Page.Reset);}
+                    if(accept){back=page;if(menuRow==0)StartOrResume();else Show(menuRow==1?Page.Guide:menuRow==2?Page.Settings:menuRow==3?Page.Map:Page.Reset);}
+                    break;
+                case Page.Starter:
+                    menuRow=Wrap(menuRow+dir,3);
+                    if(accept)StartWith(menuRow);
                     break;
                 case Page.Pause:
-                    menuRow=Wrap(menuRow+dir,5);
-                    if(accept){back=page;if(menuRow==4)SaveRun();Show(menuRow==0?Page.Play:menuRow==1?Page.Settings:menuRow==2?Page.Guide:menuRow==3?Page.Map:Page.Title);}
+                    menuRow=Wrap(menuRow+dir,6);
+                    if(accept){
+                        back=page;
+                        if(menuRow==5)SaveRun();
+                        Show(menuRow==0?Page.Play:menuRow==1?Page.Loadout:menuRow==2?Page.Settings:
+                            menuRow==3?Page.Guide:menuRow==4?Page.Map:Page.Title);
+                    }
+                    break;
+                case Page.Loadout:
+                    LoadoutInput(step,shoulder,accept,alternate);
                     break;
                 case Page.Map:
                     menuRow=Wrap(menuRow+dir,RangeRun.Zones.Length);
@@ -188,19 +199,10 @@ namespace Brassfall
                     if(accept){if(menuRow==0)Show(back);else ResetCampaign();}
                     break;
                 case Page.Play:
-                    if(intro>0)return;
-                    if(G.State==Phase.Draft){
-                        menuRow=Wrap(menuRow+dir,3);
-                        if(accept)Advance(menuRow);
-                    }else if(G.State==Phase.Clear){
-                        if(dir!=0)menuRow=1-menuRow;
-                        if(accept){if(menuRow==0)Show(Page.Workshop);else Advance(0);}
-                    }else if(accept && G.State==Phase.Complete)Show(Page.Title);
+                    if(accept && G.State==Phase.Complete)Show(Page.Title);
                     break;
                 case Page.Workshop:
-                    if(dir!=0){selectedPart=Wrap(selectedPart+dir,8);purchaseGlow=0;paperTime=Time.unscaledTime;}
-                    if(alternate)PinPart(selectedPart);
-                    else if(accept)InstallPart(selectedPart);
+                    ShopInput(step,shoulder,accept,alternate);
                     break;
                 case Page.Locker:
                     previewGun=Wrap(previewGun+(shoulder!=0?shoulder:dir),6);
@@ -228,14 +230,25 @@ namespace Brassfall
         void PadGuide()
         {
             if(page==Page.Title || page==Page.Pause)return;
+            if(page==Page.Loadout){
+                string keys=keyboardMenu?"PGUP / PGDN    TAB":"LB / RB    TAB";
+                if(loadTab==1)keys+=keyboardMenu?"        ARROWS    BROWSE":"        D-PAD    BROWSE";
+                if(loadTab==2)keys+=keyboardMenu?"        ENTER    SHELVES":"        A    SHELVES";
+                Shadow(mid,678,keys+(keyboardMenu?"        ESC    BACK":"        B    BACK"),16,SignalGreen);
+                return;
+            }
+            if(page==Page.Workshop){
+                string extra=shopTab==0?"RESHUFFLE":shopTab==1?"PIN":shopTab==2?"NEXT SHELF":"";
+                string helpKeys=keyboardMenu?"PGUP / PGDN   TAB      ENTER   SELECT":"LB / RB   TAB      A   SELECT";
+                Shadow(mid,678,helpKeys+(extra!=""?"      X   "+extra:"")+(keyboardMenu?"      ESC   LEAVE":"      B   LEAVE"),16,SignalGreen);return;
+            }
             if(keyboardMenu){
-                string actions=page==Page.Workshop?"ENTER    INSTALL        X    PIN":page==Page.Settings?"PGUP / PGDN    TAB        LEFT / RIGHT    EDIT":
+                string actions=page==Page.Settings?"PGUP / PGDN    TAB        LEFT / RIGHT    EDIT":
                     page==Page.Locker?"LEFT / RIGHT    TURN        R    RESET        ENTER    EQUIP":"ENTER    SELECT";
                 Shadow(mid,678,"ARROWS    MOVE        "+actions+(page==Page.Play?"":"        ESC    BACK"),16,SignalGreen);
                 return;
             }
-            string help=page==Page.Workshop?"A    FIT        X    PIN        B    BACK":
-                page==Page.Locker?"A    EQUIP        R STICK    TURN        RS    RESET        B    BACK":
+            string help=page==Page.Locker?"A    EQUIP        R STICK    TURN        RS    RESET        B    BACK":
                 page==Page.Settings?"LB   RB    TAB       LEFT   RIGHT    EDIT       X    RESET TAB       B    SAVE & BACK":
                 page==Page.Guide?"B    BACK":page==Page.Play?"A    SELECT":"A    SELECT       B    BACK";
             Shadow(mid,678,help,16,SignalGreen);

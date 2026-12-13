@@ -1,201 +1,207 @@
 using System;
+using System.Linq;
 using System.Security.Cryptography;
 using Brassfall;
+using static Playtest;
+
 class Check
 {
-    static void Require(bool b,string msg) { if(!b)throw new Exception(msg); }
     static void Main()
     {
-        var fast=new Record();
-        Require(fast.Game.Power==1 && fast.Game.Tempo==2 && fast.Game.Ammo==8 && fast.Game.Cost(0)==796,"starter");
-        for(int i=0;i<5400;i++)fast.Tick(999,999,false,true);
-        Require(fast.Game.HeatBonus==0 && fast.Game.Cash==0,"idle heat or credits");
-        for(int i=0;i<90;i++)fast.Tick(0,0,i%2==0,false);
-        Require(fast.Game.Shots<=7,"tapping bypassed the cooldown");
-        var taps=new Record();
-        var hold=new Record();
-        for(int i=0;i<48;i++)
-        {
-            var p=taps.Game.Mark;
-            taps.Tick(p.X,p.Y,i%15==0,false);
-            hold.Tick(p.X,p.Y,true,false);
-        }
-        Require(taps.Game.Hp<hold.Game.Hp && taps.Game.Shots==hold.Game.Shots,"tap reward");
-        var legacy=new Record(true);
-        for(int i=0;i<22;i++)legacy.Tick(legacy.Game.Mark.X,legacy.Game.Mark.Y,true,false);
-        var modern=legacy.Save();
-        var old=new byte[modern.Length-4];Array.Copy(modern,0,old,0,36);
-        Array.Copy(modern,40,old,36,modern.Length-40);
-        old[32]=1;
-        using(var sha=SHA256.Create())sha.ComputeHash(old,32,old.Length-32).CopyTo(old,0);
-        var migrated=Record.Read(old);
-        Require(migrated!=null && migrated.Game.Hp==legacy.Game.Hp+6,"original damage");
-        migrated.Tick(0,0,false,false);
-        migrated.Tick(migrated.Game.Mark.X,migrated.Game.Mark.Y,true,false);
-        Require(Record.Read(migrated.Save()).Game.Hp==migrated.Game.Hp,"mixed replay");
-        // Rebuild a version 2 log with a purchase, then replay it across two saves.
-        for(int i=0;i<300 && !legacy.Game.CanBuy(0);i++)
-            legacy.Tick(legacy.Game.Mark.X,legacy.Game.Mark.Y,true,true);
-        Require(legacy.Command(0),"v2 purchase fixture");
-        modern=legacy.Save();
-        var v2=new byte[modern.Length-4];Array.Copy(modern,0,v2,0,36);
-        Array.Copy(modern,40,v2,36,modern.Length-40);v2[32]=2;
-        using(var sha=SHA256.Create())sha.ComputeHash(v2,32,v2.Length-32).CopyTo(v2,0);
-        var updated=Record.Read(v2);
-        Require(updated!=null && updated.Game.Rank[0]==1 && updated.Game.Hp==legacy.Game.Hp &&
-            updated.Game.Cash==legacy.Game.Cash && updated.Game.Power==1.5 && updated.Game.Ammo<=8,"v2 migration");
-        updated.Tick(0,0,true,true);
-        var again=Record.Read(updated.Save());again.Tick(0,0,true,true);
-        Require(Record.Read(again.Save()).Game.Hp==again.Game.Hp,"mixed economy replay");
-        var invalid=again.Save();invalid[36]=255;
-        using(var sha=SHA256.Create())sha.ComputeHash(invalid,32,invalid.Length-32).CopyTo(invalid,0);
-        Require(Record.Read(invalid)==null,"invalid economy boundary");
-        var forged=new byte[40];
-        forged[32]=1;forged[36]=8;forged[39]=1;
-        using(var sha=SHA256.Create())sha.ComputeHash(forged,32,8).CopyTo(forged,0);
-        Require(Record.Read(forged)==null,"advance command before clear");
-        var a=new Record(); var g=a.Game;
-        Require(!a.Command(8) && !a.Command(17) && !a.Command(0) && !a.Command(-1),"illegal purchase/skip");
-        for(int i=0;i<9000;i++)a.Tick(0,0,true,true);
-        Require(g.Level==1 && g.Layer==0 && g.Bulls==0,"idle farm");
-        while(g.State==Phase.Active)a.Tick(g.Mark.X,g.Mark.Y,true,true);
-        for(int i=0;i<5000;i++)a.Tick(0,0,true,true);
-        Require(g.Links==0 && g.State==Phase.Interlock && !a.Command(8),"lock bypass");
-        var money=g.Cash;
-        for(int i=0;i<500;i++)a.Tick(g.Lock(1).X,g.Lock(1).Y,true,false);
-        Require(g.Cash==money && g.Links==0,"out of order locks");
-        for(int n=0;n<4;n++)Play(n);
-        Salvage();Rush(false);Rush(true);
+        Controls();
+        BurstOnRelease();
+        Legacy();
+        Vendor();
+        Loadouts();
+        Run(0,0,0,600,19);
+        Run(1,1,2,600,19);
+        Run(2,2,3,600,19);
+        Run(1,3,0,600,19);
+        Run(2,4,1,60,0,true);
+        Run(2,5,0,600,19);
+        Console.WriteLine("Reforge simulation checks passed");
     }
-    static void Salvage()
+    static void Controls()
     {
         var r=new Record();var g=r.Game;
-        Require(g.Pinned==0 && !g.CanBuy(-1) && !r.Command(Record.PinBase+7),"default pin or locked part");
-        Require(r.Command(Record.PinBase+1) && Record.Read(r.Save()).Game.Pinned==1,"pin persistence");
-        Require(r.Command(Record.PinBase+1) && g.Pinned==-1 && r.Command(Record.PinBase),"pin toggle");
-        var v3=r.Save();v3[32]=3;
-        using(var sha=SHA256.Create())sha.ComputeHash(v3,32,v3.Length-32).CopyTo(v3,0);
-        Require(Record.Read(v3)==null,"v3 accepted a pin");
+        Require(g.Growth==1 && g.MaxGun==2 && g.Tempo==2 && g.Ammo==8 && g.Cost(0)==26,"starter");
+        Require(!r.Command(8) && !r.Command(15) && !r.Command(17) && !r.Command(-1),"illegal skip");
+        for(int i=0;i<5400;i++)r.Tick(999,999,false,true);
+        Require(g.HeatBonus==0 && g.Cash==0 && g.Chips==0 && g.Growth==1,"idle payout");
+        for(int i=0;i<90;i++)r.Tick(0,0,i%2==0,false);
+        Require(g.Shots<=7,"tapping bypassed cooldown");
+        var taps=new Record();var hold=new Record();
+        for(int i=0;i<48;i++){
+            Aim(taps,i%15==0);Aim(hold);
+        }
+        Require(taps.Game.Hp<hold.Game.Hp && taps.Game.Shots==hold.Game.Shots,"tap bonus");
         r=new Record();g=r.Game;
-        for(int i=0;i<600 && g.SalvageTicks==0;i++)r.Tick(g.Mark.X,g.Mark.Y,true,true);
-        Require(g.RoundHits==RangeRun.DropOnMark && !r.Command(Record.Collect),"in-flight pickup");
-        v3=r.Save();v3[32]=3;
-        using(var sha=SHA256.Create())sha.ComputeHash(v3,32,v3.Length-32).CopyTo(v3,0);
-        var expired=Record.Read(v3);
-        Require(expired!=null && expired.Game.Ticks==g.Ticks && expired.Game.Cash==g.Cash,"v3 replay");
-        for(int n=0;n<RangeRun.SalvageLife;n++)expired.Tick(0,0,false,false);
-        Require(!expired.Command(Record.Collect),"expired pickup");
-        for(int n=0;n<RangeRun.FlightTicks;n++)r.Tick(0,0,false,false);
-        double before=g.Cash;
-        Require(r.Command(Record.Collect) && !r.Command(Record.Collect) && g.RoundRecovered==1 && g.Cash==before+g.SalvageValue,"single payout");
-        for(int i=0;i<9000 && !g.CanBuy(g.Pinned);i++)r.Tick(g.Mark.X,g.Mark.Y,true,true);
-        Require(r.Command(g.Pinned) && g.Pinned==-1 && g.Power==1.5,"fit one rank");
-        var bytes=r.Save();var loaded=Record.Read(bytes).Game;
-        Require(bytes[32]==4 && loaded.Pinned==-1 && loaded.Recovered==1 && loaded.Cash==g.Cash && loaded.RoundEarned==g.Earned,"salvage replay");
+        for(int i=0;i<6000;i++){
+            var c=g.Center;r.Tick(c.X,c.Y,true,false);
+        }
+        Require(g.Bulls==0 && g.Growth==1 && g.CubeHp>=.99 && g.State==Phase.Active,"mark gate");
+        double cash=g.Cash;int chips=g.Chips;
+        for(int i=0;i<180;i++)r.Tick(g.Center.X,g.Center.Y,true,false);
+        Require(g.Cash==cash && g.Chips==chips,"zero-damage payout");
+        while(g.State==Phase.Active && g.Ticks<7000)Aim(r);
+        Require(g.State==Phase.Shatter && g.Bulls>=2,"break after marks");
+        Replay(r);
+        for(int i=0;i<RangeRun.BurstTicks;i++)r.Tick(0,0,true,false);
+        Require(g.State==Phase.Active && g.Growth==2 && g.MaxGun==3 && g.Gun==0,"automatic growth");
     }
-    static void Rush(bool collect)
+    static void BurstOnRelease()
     {
-        // Collect every supply, tap the Rook, equip the latest unlock and stack damage perks.
         var r=new Record();var g=r.Game;
-        int purchases=0,last=0,first=0,shots=0;
-        int[] perks={0,2,0,0,1},order={0,1,3,5,4,2,6,7};
-        while(g.State!=Phase.Complete)
-        {
-            Require(g.Ticks<90*1800,"rush bot stalled");
-            if(g.State==Phase.Clear)
-            {
-                Require(r.Command(8),"rush advance");
-                if(g.State==Phase.Draft)Require(r.Command(8+perks[g.Zone]),"rush perk");
-                continue;
-            }
-            if(g.Ticks%15==0 || g.RoundTicks==0)
-                foreach(int j in order)while(r.Command(j)){if(++purchases==1)first=g.Ticks;last=g.Ticks;}
-            var p=g.State==Phase.Interlock?g.Lock(g.Links):g.HasCache?g.Cache:g.Mark;
-            bool release=g.Gun==0 && g.State==Phase.Active && shots<g.Shots;
-            shots=g.Shots;r.Tick(p.X,p.Y,!release,true);
-            if(collect && g.Landed)Require(r.Command(Record.Collect),"rush salvage");
+        Require(r.Command(14),"burst starter");
+        int peels=0,afterRelease=0,breaks=0;
+        bool held=false;
+        g.OnCue=(cue,at,value)=>{
+            if(cue==Cue.Shed){peels++;if(!held)afterRelease++;}
+            if(cue==Cue.Clear)breaks++;
+        };
+        while(g.Growth<4){
+            Require(g.Ticks<15000,"released burst timeout");
+            held=g.VolleyLeft==0;
+            Aim(r,held);
         }
-        Require(purchases==144 && first>=30*30 && last>=60*1800,"rush skipped progression");
-        Console.WriteLine((collect?"Rush + salvage":"Rush")+" | {0} purchases | first {1:F1}s | last {2:F1} min | finish {3:F1} min",purchases,first/30.0,last/1800.0,g.Ticks/1800.0);
+        Require(peels==6 && breaks==3 && afterRelease>0,"a follow-up after release missed a peel");
+        Replay(r);
     }
-    static void Play(int mode)
+    static byte[] Sign(byte[] a)
     {
-        var a=new Record();var g=a.Game;var rng=new Random(mode+270);
-        int firstBuy=0,lastBuy=0,last=0, decisions=0, count=0,wait=0,before=0;
-        int[] buys={0,1,3,5,4,2,6,7}; int[] sec=new int[30];
-        var p=g.Mark;
-        while(g.State!=Phase.Complete)
-        {
-            Require(g.Ticks<30*18000,"stalled "+g.Level);
-            if(g.State==Phase.Clear)
-            {
-                Require(g.MarkHits-before>=g.Layers*(5+g.Zone*2+(g.Boss?3:0))+g.Layers*(g.Layers-1)/2,"skipped marks");
-                before=g.MarkHits;
-                sec[count++]=(g.Ticks-last)/30; last=g.Ticks;
-                Require(g.Level==count && g.Layer==g.Layers-1 && g.Hp==0 && g.Bulls>=g.Required,"early clear");
-                Require(a.Command(8),"advance");
-                if(g.State==Phase.Draft) Require(a.Command(8+(mode==0?0:rng.Next(3))),"draft");
+        using(var sha=SHA256.Create())sha.ComputeHash(a,32,a.Length-32).CopyTo(a,0);
+        return a;
+    }
+    static byte[] Prior(Record r,int version)
+    {
+        var current=r.Save();int header=version>=3?40:36;
+        var old=new byte[current.Length-44+header];old[32]=(byte)version;
+        Array.Copy(current,44,old,header,current.Length-44);
+        return Sign(old);
+    }
+    static void Legacy()
+    {
+        for(int version=1;version<=4;version++){
+            var legacy=new Record(version<3);
+            var game=legacy.Game;
+            game.Classic=version==1;
+            for(int i=0;i<14000 && !game.CanBuy(0);i++)Aim(legacy);
+            Require(legacy.Command(0),"old purchase");
+            if(version==4)Require(legacy.Command(Record.PinBase+1),"old pin");
+            var old=Prior(legacy,version);
+            var modern=Record.Read(old);
+            Require(modern!=null && modern.Game.Hp==game.Hp && modern.Game.Cash==game.Cash &&
+                modern.Game.Rank[0]==1 && modern.Game.Gun==game.Gun && modern.Game.Ammo<=modern.Game.Capacity,
+                "v"+version+" migration");
+            Aim(modern);Replay(modern);
+            var invalid=modern.Save();invalid[40]=255;invalid[41]=255;
+            Require(Record.Read(Sign(invalid))==null,"invalid boundary");
+        }
+        // Reconstruct the actual rank-capped fifth-core route from the old rules.
+        var r=new Record(false);var g=r.Game;
+        bool testedLock=false,active=false,intermission=false,draft=false;
+        while(!draft && g.Ticks<100000){
+            if(g.State==Phase.Clear){
+                if(g.Level==5){
+                    var v=Record.Read(Prior(r,4));intermission=true;
+                    Require(v.Game.Growth==18 && v.Game.PendingPerks==1 && v.Game.Gun==g.Gun,"clear transition");
+                    Replay(v);
+                }
+                Require(r.Command(8),"old advance");
+                if(g.State==Phase.Draft){
+                    var v=Record.Read(Prior(r,4));draft=true;
+                    Require(v.Game.Growth==18 && v.Game.PendingPerks==1 && v.Game.State==Phase.Active,"draft transition");
+                    Visit(v);Replay(v);
+                }
                 continue;
             }
-            if(mode==0 && g.Level==19 && g.RoundTicks==0)
-            {
-                var spool=Record.Read(a.Save());
-                for(int i=0;i<50;i++)spool.Tick(999,999,true,false);
-                Require(spool.Game.Spin==45,"spin up");
-                for(int i=0;i<24;i++)spool.Tick(999,999,false,false);
-                Require(spool.Game.Spin==0,"spin down");
+            if(g.Ticks%180==0 || g.RoundTicks==0)foreach(int i in new[]{0,1,3,5,4,2,6,7})while(r.Command(i)){}
+            if(g.Level==5 && g.State==Phase.Interlock && !testedLock){
+                var v=Record.Read(Prior(r,4));testedLock=true;
+                Require(v.Game.Growth==14 && v.Game.State==Phase.Active && v.Game.Cash==g.Cash,"lock transition");Replay(v);
             }
-            if(mode==0 && g.Level==14 && g.RoundTicks==0)
-            {
-                var charge=Record.Read(a.Save());var q=charge.Game;
-                int n=q.Shots;
-                while(q.Charge<35)charge.Tick(q.Mark.X,q.Mark.Y,true,false);
-                Require(q.Shots==n,"early charge discharge");
-                charge.Tick(q.Mark.X,q.Mark.Y,false,false);
-                Require(q.Shots==n+1 && q.Charge==0 && q.LastCharge<120,"partial release");
+            if(g.Level==5 && g.Ranks==25 && g.RoundTicks>=1800 && g.State==Phase.Active && g.Ammo>0 && !active){
+                var v=Record.Read(Prior(r,4));active=true;var h=v.Game;
+                Require(h.Hp==g.Hp && h.Ammo==g.Ammo && h.Gun==g.Gun && h.Cash==g.Cash && h.Rank.SequenceEqual(g.Rank)
+                    && h.Stamps==g.Stamps && h.Chips>=24 && h.MaxGun==5 && h.Stock>0,"capped fifth core");
+                Visit(v);Aim(v);Replay(v);
+                Require(h.Ranks>25 && h.Fitted>=24,"stuck after migration");
             }
-            if(mode==0 && g.Level==10 && g.RoundTicks==0)
-            {
-                var blast=Record.Read(a.Save());var pt=blast.Game.Mark;
-                blast.Tick(pt.X,pt.Y,true,false);
-                Require(blast.Game.Fragments>=3 && blast.Game.Bulls==1,"fan counted extra marks");
-            }
-            if(mode==0 && g.Level==6 && g.RoundTicks==0)
-            {
-                var tri=Record.Read(a.Save());int initial=tri.Game.Shots;
-                for(int i=0;i<6;i++)tri.Tick(tri.Game.Mark.X,tri.Game.Mark.Y,i==0,false);
-                Require(tri.Game.Shots==initial+3,"Harrier burst");
-            }
-            if(mode==0 && g.Level==3 && g.RoundTicks==0)
-            {
-                var pair=Record.Read(a.Save());
-                var p0=pair.Game.Mark;int initial=pair.Game.Shots;
-                pair.Tick(p0.X,p0.Y,true,false);pair.Tick(p0.X,p0.Y,false,false);
-                Require(pair.Game.Shots==initial+2,"Jackal echo");
-            }
-            if(g.Ticks% (mode==0?30:300)==0 || g.RoundTicks==0)
-            {
-                foreach(int j in buys)while(a.Command(j)){decisions++;if(firstBuy==0)firstBuy=g.Ticks;lastBuy=g.Ticks;}
-                if(mode==0 && g.MaxGun>=4 && g.Gun!=4)a.Command(16);
-            }
-            bool lockOn=g.State==Phase.Interlock;
-            if(--wait<=0)
-            {
-                wait=mode==0?1:mode==1?8:mode==2?14:19;
-                var b=lockOn ? g.Lock(g.Links) : (g.HasCache && g.Ammo<8 ? g.Cache:g.Mark);
-                int e=mode==0?0:mode==1?20:mode==2?35:43;
-                p=new Point(b.X+rng.Next(-e,e+1),b.Y+rng.Next(-e,e+1));
-            }
-            a.Tick(p.X,p.Y,true,mode<3);
-            Require(g.Cash>=0 && g.Ammo>=0 && g.Ammo<=g.Capacity,"economy");
+            var p=g.State==Phase.Interlock?g.Lock(g.Links):g.Mark;
+            r.Tick(p.X,p.Y,true,true);if(g.Landed)r.Command(Record.Collect);
         }
-        Require(g.Faults>0,"no faults triggered");
-        Require(count==30 && lastBuy>=60*1800 && firstBuy>=30*30 && decisions==144,"campaign too short");
-        var data=a.Save(); var loaded=Record.Read(data).Game;
-        Require(loaded.State==Phase.Complete && loaded.Cash==g.Cash && loaded.Shots==g.Shots && loaded.Ticks==g.Ticks,"save roundtrip");
-        data[40]^=1; Require(Record.Read(data)==null,"modified replay");
-        Console.WriteLine("Mode {0} | {1:F1} active min | {2} shots | {3} purchases | {4} KB | {5} marks",mode,g.Ticks/1800.0,g.Shots,decisions,data.Length/1024,g.MarkHits);
-        Console.WriteLine("First purchase {0:F1}s, final purchase {1:F1} min",firstBuy/30.0,lastBuy/1800.0);
-        Console.WriteLine("Seconds per stage: "+string.Join(" ",sec));
+        Require(active && draft && testedLock && intermission,"incomplete v4 coverage");
+        Console.WriteLine("v1–v4 replay and active, locked, cleared and perk-pending fifth-core migrations passed");
+    }
+    static void Vendor()
+    {
+        var r=new Record();var g=r.Game;
+        for(int j=0;j<750 && g.Chips==0;j++)Aim(r);
+        Require(g.Stock>0 && g.Chips>0,"no first awards");
+        int pick=g.Suggest(0);
+        Require(!r.Visit(0,RangeRun.PadZ-5) && !r.Visit(float.NaN,0) && !r.Visit(RangeRun.ConsoleX,RangeRun.ConsoleZ+1.8f),"outside booth");
+        Require(!r.Command(0) && !r.Command(Record.ModBase+pick) && !r.Command(Record.ModeBase+1) &&
+            !r.Command(Record.PinBase) && !r.Command(Record.PerkBase) && !g.AtVendor,"remote upgrade");
+        foreach(int cmd in new[]{8,17,0,Record.ModeBase+1,Record.ModBase+pick,Record.PinBase,Record.PerkBase,0x840000}){
+            var b=r.Save();int end=b.Length;
+            Array.Resize(ref b,end+4);BitConverter.GetBytes((1<<24)|cmd).CopyTo(b,end);
+            Require(Record.Read(Sign(b))==null,"illegal log command "+cmd);
+        }
+        Require(r.Visit(RangeRun.ConsoleX+.65f,RangeRun.ConsoleZ-1.5f),"legitimate visit");
+        Require(!r.Command(Record.ModBase+36) && !r.Command(Record.PerkBase),"future item");
+        Require(r.Command(0) && r.Command(Record.PinBase+1) && r.Command(Record.ModeBase+2),"cash purchase");
+        int balance=g.Chips;
+        Require(r.Command(Record.ModBase+pick) && g.Chips==balance-1 && !r.Command(Record.ModBase+pick),"duplicate chip");
+        Replay(r);
+        Aim(r);Require(!g.AtVendor && !r.Command(Record.ModeBase+1),"walk away");
+        var bad=r.Save();bad[44]^=1;Require(Record.Read(bad)==null,"modified record");
+        r=new Record();g=r.Game;
+        while(g.Bulls<8 && g.Ticks<900)Aim(r);
+        Require(g.SalvageTicks>0 && !r.Command(Record.Collect),"in-flight canister");
+        var old=Record.Read(r.Save());
+        for(int i=0;i<RangeRun.SalvageLife;i++)old.Tick(0,0,false,false);
+        Require(!old.Command(Record.Collect),"expired pickup");
+        for(int i=0;i<RangeRun.FlightTicks;i++)r.Tick(0,0,false,false);
+        double reward=g.SalvageValue,cash=g.Cash;
+        Require(r.Command(Record.Collect) && !r.Command(Record.Collect) && g.Cash==cash+reward,"single pickup");
+        Replay(r);
+    }
+    static void Loadouts()
+    {
+        var items=RangeRun.Designs;
+        Require(items.Length==216 && Enum.GetValues(typeof(Mod)).Length==216 &&
+            items.Select(i=>i.Name).Distinct().Count()==216 && items.Select(i=>i.Text).Distinct().Count()==216,"duplicate mod");
+        var r=new Record();
+        for(int stage=1;stage<=5;stage++){
+            Arrive(r,stage);
+            Require(r.Game.MaxGun==new[]{2,3,4,4,5}[stage-1],"issue timing");
+        }
+        for(int i=1;i<=5;i++){
+            var v=Record.Read(r.Save());var g=v.Game;
+            Require(v.Command(12+i),"switch");while(g.Reload>0)Aim(v,false);
+            int prior=g.Shots;
+            if(i==5){
+                for(int k=0;k<52;k++)Aim(v);
+                Require(g.FullSpin,"spin up");
+                for(int k=0;k<50;k++)Aim(v,false);
+                Require(g.Spin==0,"spin down");
+            }else if(i==4){
+                while(!g.CanRelease && g.Charge<120)Aim(v);
+                Require(g.Shots==prior,"early charge");
+                Aim(v,false);Require(g.Shots==prior+1 && g.LastCharge<120,"short release");
+            }else{
+                Aim(v);
+                if(i==3)Require(g.Fragments>=3 && g.Bulls==1,"fan counting");
+                for(int j=0;j<5;j++)Aim(v,false);
+                Require(g.Shots==prior+(i<3?i+1:1),"volley");
+            }
+            Replay(v);
+        }
+        for(int i=0;i<4;i++){
+            var v=Record.Read(r.Save());var g=v.Game;
+            Visit(v,i);Require(g.Mode==i,"mode failed");
+            for(int t=0;t<120;t++)Aim(v);
+            Replay(v);
+        }
     }
 }

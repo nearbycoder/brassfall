@@ -43,7 +43,7 @@ def exhibit(o):
   'gun3':(-2.8,1.32),'gun4':(-1.18,1.32),'gun5':(.44,1.32),'support':(1.62,1.32),
   'tile':(2.99,1.9),'brace':(2.99,.9),
   'mark':(-2.51,-.35),'lock':(-.05,-.35),'cache':(2.42,-.35),
-  'crown':(-1.74,-2.18),'fan':(1.14,-2.18),'salvage':(2.44,-2.18)
+  'crown':(-1.74,-2.18),'fan':(1.14,-2.18),'salvage':(2.44,-2.18),'vendor':(4.60,-.13)
  }
  turn=Matrix.Identity(4)
  if o.name.startswith('gun') or o.name in ('grip','support'):
@@ -488,6 +488,69 @@ for h in [-1,1]:
  piece((h*.155,.495,0),(.051,.095,.055),steel,.007,(0,0,36*h))
 piece((0,.535,0),(.303,.04,.068),ivory,.008)
 export('salvage')
+# Retrofit booth. Broad worn corners, a recessed three-window carousel,
+# mechanical ticket box and a raised enamel marquee. The glass, lamps and
+# current stock labels are separate animated surfaces in the player.
+rust='9b3520'; orange='e45728'; bottle='246958'; enamel='eddda9'
+def cabinet(x,y,z,w,h,d,col,b=.009,angle=0):
+ piece((x,y,z),(w,h,d),col,b,(0,0,angle))
+cabinet(0,1.27,.02,1.64,2.42,.91,rust,.075)
+cabinet(0,.117,.0,1.8,.19,1.084,black,.03)
+cabinet(0,.27,0,1.73,.134,1,steel,.017)
+cabinet(0,2.44,0,1.81,.144,1.038,steel,.03)
+cabinet(0,1.455,-.452,1.574,1.76,.18,black,.039)
+cabinet(0,1.52,-.54,1.377,1.44,.038,'151d1c')
+for s in (-1,1):
+ cabinet(s*.791,1.356,-.47,.15,2.131,.23,orange,.041)
+ cabinet(s*.811,1.343,.372,.102,2.217,.143,ink,.014)
+ cabinet(s*.82,1.42,-.055,.067,1.38,.63,'be4826',.021)
+ cabinet(s*.856,1.34,-.03,.016,.79,.45,ink,.004)
+ for j in range(8):
+  cabinet(s*.873,1.052+j*.085,-.03,.039,.031,.394,steel,0)
+ for j in [.4,1.04,2.21]:
+  cabinet(s*.788,j,-.473,.186,.082,.273,ink,.009)
+  tube(-.616,j,.048,.022,metal,s*.788,8,.002)
+ cabinet(s*.766,2.542,-.19,.086,.415,.184,ink)
+ cabinet(s*.777,2.695,-.341,.084,.122,.21,gold)
+# Raised marquee with ribbed end caps.
+cabinet(0,2.713,-.23,1.798,.452,.394,black,.047)
+cabinet(0,2.713,-.432,1.718,.382,.086,enamel,.023)
+cabinet(0,2.713,-.482,1.664,.344,.029,'212620',.012)
+for s in (-1,1):
+ for j in range(4):
+  cabinet(.86*s,2.596+.067*j,-.262,.133,.027,.344,metal,.004)
+for j in range(3):
+ y=2.011-j*.39
+ cabinet(0,y,-.557,1.352,.357,.092,steel,.018)
+ cabinet(0,y,-.606,1.288,.314,.034,black,.008)
+ cabinet(-.477,y,-.637,.281,.273,.04,bottle,.012)
+ cabinet(.523,y,-.627,.111,.234,.048,orange,.005)
+ tube(-.666,y+.025,.092,.056,black,.523,12,.003)
+ for s in [-1,1]:
+  tube(-.627,y-.123,.027,.014,metal,s*.607,8,0)
+# Coin return, pull handle and lower vents.
+cabinet(0,.854,-.543,1.415,.285,.19,'b14221',.03)
+cabinet(-.153,.84,-.652,.963,.175,.061,ink)
+cabinet(-.187,.863,-.685,.756,.047,.023,black)
+cabinet(-.187,.805,-.706,.756,.019,.101,metal,.007)
+cabinet(.468,.852,-.671,.315,.192,.084,gold)
+tube(-.762,.852,.135,.147,steel,.468,14,.009)
+cabinet(.452,.848,-.843,.171,.054,.061,ivory,.012,23)
+cabinet(0,.496,-.513,1.376,.314,.11,ink)
+for j in range(11):
+ cabinet(-.583+j*.119,.493,-.578,.058,.192,.03,steel,.003,-21)
+# Caged beacon and the insulated rear conduit.
+piece((.672,2.996,-.2),(.214,.135,.214),ink,.007,(0,0,0),12)
+piece((.672,3.236,-.2),(.219,.042,.219),metal,.005,(0,0,0),12)
+for j in range(6):
+ a=pi*j/3
+ cabinet(.672+.103*sin(a),3.158,-.2+.103*cos(a),.013,.163,.013,ink,0)
+cabinet(0,1.334,.49,1.28,1.712,.105,steel,.032)
+for j in range(4):
+ cabinet(-.42+j*.28,1.302,.561,.053,1.375,.052,black,.004)
+for y in (.718,1.862):
+ cabinet(0,y,.606,1.072,.079,.061,rust,.005)
+export('vendor')
 # Show an uncluttered front elevation when opening the source library.
 bpy.ops.object.select_all(action='DESELECT')
 for area in bpy.context.screen.areas:
@@ -495,8 +558,8 @@ for area in bpy.context.screen.areas:
   space=area.spaces.active
   space.shading.color_type='MATERIAL'
   space.overlay.show_floor=False
-  space.region_3d.view_distance=6.7
-  space.region_3d.view_location=(0,0,-.1)
+  space.region_3d.view_distance=8.2
+  space.region_3d.view_location=(1,0,-.1)
   space.region_3d.view_rotation=Euler((pi/2,0,0)).to_quaternion()
   space.region_3d.view_perspective='ORTHO'
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(root,'Brassfall.blend'),compress=True)

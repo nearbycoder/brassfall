@@ -35,8 +35,8 @@ namespace Brassfall
             System.Array.Clear(cuts,0,cuts.Length);
             cutHead=grainCount=replaceGrain=0;
             // Loading a worn face must not dislodge all old plates a second time.
-            seenLayer=G.Layer;looseMask=0;
-            double prior=(1-G.Hp/G.MaxHp)*G.Layers-G.Layer;
+            seenLayer=3*G.Growth+G.Skin;looseMask=0;
+            double prior=3*(1-G.Integrity)-G.Skin;
             for(int i=0;i<25;i++)if((i*13+5)%25/25f<prior*.9f)looseMask|=1<<i;
         }
         uint dustSeed=724159;
@@ -62,7 +62,7 @@ namespace Brassfall
             grains[i]=new Grain{kind=kind,pos=p,vel=speed,width=width,life=life,tint=tint,spin=Pick(0,6.28f)};
         }
         static readonly Color HotSpark=new Color(1,.66f,.18f);
-        float ThrowScale=>Mathf.Clamp(.8f+edge*.078f,1,3.45f);
+        float ThrowScale=>Mathf.Clamp(.31f+.29f*Mathf.Sqrt(edge)+edge*.04f,.53f,3.45f);
         void Spray(V at,V normal,int count,float force)
         {
             V x=V.Cross(normal,V.up).normalized;
@@ -156,7 +156,7 @@ namespace Brassfall
         {
             if(particleAmount<=0 || !flashes || !motion || G.Ticks-pulseTick<6)return;
             pulseTick=G.Ticks;
-            Emit(GrainKind.Pulse,at-inward*.026f,-inward,Mathf.Max(.91f,ThrowScale*1.26f),.27f,HitInk);
+            Emit(GrainKind.Pulse,at-inward*.026f,-inward,Mathf.Min(edge,ThrowScale*1.26f),.27f,HitInk);
         }
         void DrawGrain(ref Grain g,V view)
         {

@@ -26,6 +26,7 @@ namespace Brassfall
         {
             if(G.Ticks==strikeTick)return G.Ticks==faultTick?"STRIKE + FAULT":"AIRSTRIKE";
             if(G.Ticks==faultTick)return "FAULT  +12";
+            if(G.LastPulse)return "PULSE";
             if(marked && G.Perfect)return "PERFECT";
             if(G.Gun==4 && G.LastCharge==120)return marked?"FULL CRIT":"CHARGED";
             if(G.Gun==3 && G.Fragments==5)return marked?"FAN CRIT":"FULL FAN";
@@ -37,7 +38,7 @@ namespace Brassfall
             if(!showNumbers)return;
             double gate=G.MaxHp*(G.Layers-1-G.Layer)/G.Layers;
             bool closing=damage>0 && G.Bulls>=G.Required && G.Hp<=gate+.01;
-            bool special=damage>0 && (G.Ticks==faultTick || G.Ticks==strikeTick);
+            bool special=damage>0 && (G.LastPulse || G.Ticks==faultTick || G.Ticks==strikeTick);
             bool support=damage>0 && G.Drone>0 && G.Hits%5==0;
             bool totals=hitStyle==2;
             bool volley=G.Gun==1 || G.Gun==2;
@@ -212,7 +213,7 @@ namespace Brassfall
                 float x=h.origin.x*w+sign*(motion && hitStyle!=1?107+70*u:120);
                 float y=(1-h.origin.y)*720-(motion && hitStyle!=1?53+u*(217-146*u):99);
                 if(hitStyle==1 && !h.finish && h.damage>0)y=(1-h.origin.y)*720-72;
-                if(h.finish && G.State==Phase.Clear){x=mid;y=407-(motion?u*36:0);}
+                if(h.finish && G.State==Phase.Shatter){x=mid;y=407-(motion?u*36:0);}
                 if(Place(ref x,ref y,h,sign))DrawHit(h,x,y,u,sign);
             }
         }
