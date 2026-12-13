@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Brassfall — Break the core. Leave a scar.</title>
-<meta name="description" content="A free, open-source incremental FPS. Hunt moving marks across six industrial yards, earn 144 upgrades and bring down 30 armored cores. Play in your browser or download Brassfall.">
+<title>Brassfall — One yard. 102 cubes.</title>
+<meta name="description" content="Break 102 growing cubes in one industrial yard. Choose a starter, stack 216 mods and spend your earnings at the Exchange. A free, open-source incremental FPS.">
 <meta name="theme-color" content="#141310">
-<meta property="og:title" content="Brassfall — Break the core. Leave a scar.">
-<meta property="og:description" content="Start with the Rook and leave six yards in ruins. A free incremental FPS with controller support.">
-<meta property="og:image" content="https://nearbycoder.github.io/brassfall/media/yard4.webp?v=1.7.0">
+<meta property="og:title" content="Brassfall — One yard. 102 cubes.">
+<meta property="og:description" content="Start with a cube smaller than a meter. Finish under 38.8 meters of buckling steel. Play free with touch, mouse or gamepad.">
+<meta property="og:image" content="https://nearbycoder.github.io/brassfall/media/yard4.webp?v=1.8.0">
 <link rel="icon" href="icon.svg">
 <link rel="preload" as="font" type="font/ttf" href="fonts/Anton-Regular.ttf" crossorigin>
-<link rel="preload" as="image" href="media/yard4.webp?v=1.7.0">
-<link rel="stylesheet" href="style.css?v=1.7.0">
-<script src="site.js?v=1.7.0" type="module"></script>
+<link rel="preload" as="image" href="media/yard4.webp?v=1.8.0">
+<link rel="stylesheet" href="style.css?v=1.8.0">
+<script src="site.js?v=1.8.0" type="module"></script>
+<script src="exchange.js?v=1.8.0" type="module"></script>
 </head>
 <body>
 <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -29,7 +30,7 @@
 <header id="top">
  <nav class="wrap" aria-label="Main">
   <a class="brand" href="#top"><svg><use href="#badge"/></svg>Brassfall</a>
-  <div id="links"><a href="#gameplay">Gameplay</a><a href="#armory">Armory</a><a href="#controls">Controls</a><a href="#downloads">Downloads</a></div>
+  <div id="links"><a href="#gameplay">Gameplay</a><a href="#armory">Armory</a><a href="#exchange">Exchange</a><a href="#controls">Controls</a><a href="#downloads">Downloads</a></div>
   <a class="git" href="https://github.com/nearbycoder/brassfall"><svg><use href="#git"/></svg> GitHub <svg><use href="#out"/></svg></a>
   <button class="menu" aria-expanded="false" aria-controls="links" aria-label="Toggle navigation"><span></span><span></span></button>
  </nav>
@@ -37,64 +38,90 @@
 <main>
 <section class="hero" aria-label="Brassfall">
  <div class="cover">
-  <img id="yard" src="media/yard4.webp?v=1.7.0" fetchpriority="high" alt="An armored core split by glowing fractures in the Afterburn yard">
+  <img id="yard" src="media/yard4.webp?v=1.8.0" fetchpriority="high" alt="A steel cube glowing through the dust on the Afterburn shift">
   <video id="loop" muted playsinline loop preload="none" aria-hidden="true"></video>
  </div>
  <div class="wrap lead">
   <div class="kicker"><i></i>Free &amp; open source <span>/</span> Incremental FPS</div>
   <h1><img src="media/wordmark.png" width="1460" height="326" alt="Brassfall"></h1>
-  <p>Start with eight rounds and a sidearm. Hunt moving marks, build your arsenal and tear through 30 armored cores.</p>
+  <p>One yard. 102 cubes. Peel back the armor, spend your chips at the Exchange and watch the next cube rise out of the wreckage.</p>
   <div class="actions">
    <a class="cta primary" href="play/"><svg><use href="#play"/></svg> Play in browser</a>
-   <a class="cta" href="#downloads"><svg><use href="#down"/></svg> Download</a>
+   <a class="cta" id="get" href="#downloads"><svg><use href="#down"/></svg><span>Download</span></a>
   </div>
  </div>
  <div class="wrap strip">
   <button class="watch" aria-haspopup="dialog"><span class="thumb"><svg><use href="#play"/></svg></span><span>Watch gameplay<small>00:24 &nbsp; / &nbsp; In-game footage</small></span></button>
-  <div class="selector" role="group" aria-label="Choose yard">
-   <div class="location" aria-live="polite"><small id="sector">Yard 05 / 06</small><span id="place">Afterburn</span></div>
-   <div class="pair"><button class="prev" aria-label="Previous yard"><svg><use href="#arrow"/></svg></button><button class="next" aria-label="Next yard"><svg><use href="#arrow"/></svg></button></div>
+  <div class="selector" role="group" aria-label="Choose shift lighting">
+   <div class="location" aria-live="polite"><small id="sector">Shift 05 / 06</small><span id="place">Afterburn</span></div>
+   <div class="pair"><button class="prev" aria-label="Previous shift"><svg><use href="#arrow"/></svg></button><button class="next" aria-label="Next shift"><svg><use href="#arrow"/></svg></button></div>
    <button id="motion" aria-label="Pause backdrop"><svg><use href="#pause"/></svg></button>
   </div>
  </div>
 </section>
-<dialog aria-label="Gameplay reel"><form method="dialog"><button aria-label="Close video"><svg><use href="#cross"/></svg></button></form><video id="film" controls playsinline preload="none" poster="media/stage06.webp?v=1.7.0"></video></dialog>
+<dialog aria-label="Gameplay reel"><form method="dialog"><button aria-label="Close video"><svg><use href="#cross"/></svg></button></form><video id="film" controls playsinline preload="none" poster="media/marks.webp?v=1.8.0"></video></dialog>
 <section id="gameplay" class="paper">
  <div class="wrap section">
-  <div class="eyebrow"><i></i> 01 &nbsp; / &nbsp; Gameplay &nbsp; / &nbsp; Anvil</div>
-  <div class="split"><h2>Break the core<span>.</span></h2><p>The first stands 2.1 meters tall. The last towers 38.8 meters above the concrete. All four faces share the damage.</p></div>
+  <div class="eyebrow"><i></i> 01 &nbsp; / &nbsp; Gameplay &nbsp; / &nbsp; Reforge</div>
+  <div class="split"><h2>Strip the armor<span>.</span></h2><p>The first cube stands 86 cm tall. The last towers 38.8 meters over the pad. Watch it kick on impact and shed a different color with each layer.</p></div>
   <div class="guide">
    <div id="chapters" role="group" aria-label="How to play">
     <button aria-pressed="true"><b>01</b> Chase the mark<svg><use href="#arrow"/></svg></button>
-    <button aria-pressed="false"><b>02</b> Collect salvage<svg><use href="#arrow"/></svg></button>
-    <button aria-pressed="false"><b>03</b> Fit an upgrade<svg><use href="#arrow"/></svg></button>
-    <button aria-pressed="false"><b>04</b> Crack the locks<svg><use href="#arrow"/></svg></button>
-    <button aria-pressed="false"><b>05</b> Pick a perk<svg><use href="#arrow"/></svg></button>
-    <button aria-pressed="false"><b>06</b> Earn ink<svg><use href="#arrow"/></svg></button>
-    <button aria-pressed="false"><b>07</b> Break the core<svg><use href="#arrow"/></svg></button>
-    <button aria-pressed="false"><b>08</b> Tune effects<svg><use href="#arrow"/></svg></button>
-    <button aria-pressed="false"><b>09</b> Campaign map<svg><use href="#arrow"/></svg></button>
-    <button aria-pressed="false"><b>10</b> Focus HUD<svg><use href="#arrow"/></svg></button>
+    <button aria-pressed="false"><b>02</b> Choose a starter<svg><use href="#arrow"/></svg></button>
+    <button aria-pressed="false"><b>03</b> Walk to the vendor<svg><use href="#arrow"/></svg></button>
+    <button aria-pressed="false"><b>04</b> Spend a chip<svg><use href="#arrow"/></svg></button>
+    <button aria-pressed="false"><b>05</b> Stack ranks<svg><use href="#arrow"/></svg></button>
+    <button aria-pressed="false"><b>06</b> Switch modes<svg><use href="#arrow"/></svg></button>
+    <button aria-pressed="false"><b>07</b> Shed a skin<svg><use href="#arrow"/></svg></button>
+    <button aria-pressed="false"><b>08</b> Break the cube<svg><use href="#arrow"/></svg></button>
+    <button aria-pressed="false"><b>09</b> Claim perks<svg><use href="#arrow"/></svg></button>
+    <button aria-pressed="false"><b>10</b> Track growth<svg><use href="#arrow"/></svg></button>
+    <button aria-pressed="false"><b>11</b> Check loadout<svg><use href="#arrow"/></svg></button>
+    <button aria-pressed="false"><b>12</b> Tune motion<svg><use href="#arrow"/></svg></button>
    </div>
-   <figure><img id="scene" src="media/stage06.webp?v=1.7.0" alt="Linking marks on the Dust Basin core" width="1920" height="1080" loading="lazy"><figcaption id="detail" aria-live="polite">Watch the damage climb as you chase the mark. Catch three jumps in a row to tear a fault through the armor.</figcaption></figure>
+   <figure><img id="scene" src="media/marks.webp?v=1.8.0" alt="Two marks on the cube as a burst of damage numbers rises" width="1920" height="1080" loading="lazy"><figcaption id="detail" aria-live="polite">Follow the glowing ring. Hit the next mark soon after each jump. Three links tear a fault through the armor.</figcaption>
+    <button id="impactFilm" aria-haspopup="dialog">
+     <span class="thumb"><svg aria-hidden="true"><use href="#play"/></svg></span>
+     <span>Watch the first cube break<small>Fixed camera &nbsp; / &nbsp; 00:19</small></span>
+    </button>
+   </figure>
   </div>
  </div>
 </section>
 <section id="armory">
  <div class="wrap section">
   <div class="eyebrow"><i></i> 02 &nbsp; / &nbsp; Armory</div>
-  <div class="split"><h2>Six ways to fire<span>.</span></h2><p>Unlock six guns on the road to Dead Signal. All 144 upgrade ranks carry over when you switch.</p></div>
+  <div class="split"><h2>Six ways to fire<span>.</span></h2><p>Choose from three starters. Mammoth arrives on cube 2, Osprey on 3 and Atlas on 5. All 144 ranks stay with you when you switch.</p></div>
   <div class="lineup" role="group" aria-label="Choose a model"></div>
   <div class="display">
-   <div class="spec" aria-live="polite"><div id="unlock" class="kicker">Core 06</div><h3 id="weapon">Harrier</h3><strong id="kind">Burst / Assault rifle</strong><p id="description"></p></div>
-   <div class="viewer"><span id="serial" aria-hidden="true">03</span><img id="model" loading="lazy" width="1600" height="900" src="media/item2.webp?v=1.7.0" alt="Harrier model"><canvas id="inspect" hidden tabindex="0" aria-label="Rotate model with arrow keys or drag"></canvas>
+   <div class="spec" aria-live="polite"><div id="unlock" class="kicker">Starter</div><h3 id="weapon">Harrier</h3><strong id="kind">Burst / Assault rifle</strong><p id="description"></p><a id="modsForGun" href="#exchange">Browse Harrier mods <svg><use href="#arrow"/></svg></a></div>
+   <div class="viewer"><span id="serial" aria-hidden="true">03</span><img id="model" loading="lazy" width="1600" height="900" src="media/item2.webp?v=1.8.0" alt="Harrier model"><canvas id="inspect" hidden tabindex="0" aria-label="Rotate model with arrow keys or drag"></canvas>
     <div class="turn" hidden><button aria-label="Rotate left">←</button><small>Drag to rotate</small><button aria-label="Rotate right">→</button></div>
    </div>
   </div>
  </div>
 </section>
+<section id="exchange" aria-labelledby="shopTitle">
+ <div class="wrap section">
+  <div class="eyebrow"><i></i> 03 &nbsp; / &nbsp; Upgrade catalog</div>
+  <div class="split"><h2 id="shopTitle">The Exchange<span>.</span></h2><p>Walk to the orange machine beside the cube. Each chip buys one mod. Every mod adds 0.4% base power to all six guns, plus the effect on its ticket.</p></div>
+  <div class="stockbook">
+   <div class="stockbar">
+    <label><span>Shelf</span><select id="shelves" aria-label="Choose a mod shelf"><option value="-1">All 216 mods</option></select></label>
+    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg><input id="query" type="search" placeholder="Search mods and effects" aria-label="Search mods and effects" maxlength="80" autocomplete="off"></label>
+    <div class="counter"><output id="count" aria-live="polite"></output>
+     <div class="pair"><button id="stockPrev" aria-label="Previous mods"><svg><use href="#arrow"/></svg></button><button id="stockNext" aria-label="Next mods"><svg><use href="#arrow"/></svg></button></div>
+    </div>
+   </div>
+   <ul id="tickets" aria-label="Mod previews"></ul>
+   <div id="empty" hidden><p>No mods match this search.</p><button>Show all mods</button></div>
+   <div class="stockfoot"><span>BF &nbsp; / &nbsp; 18 shelves &nbsp; &middot; &nbsp; 216 designs</span><button id="surprise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10a9 9 0 0 1 15-4l2 2m0-6v6h-6M21 14a9 9 0 0 1-15 4l-2-2m0 6v-6h6"/></svg> Shuffle picks</button></div>
+  </div>
+  <noscript>Visit the Exchange in the game to browse all 216 mods.</noscript>
+ </div>
+</section>
 <section id="controls" class="paper"><div class="wrap section">
- <div class="eyebrow"><i></i> 03 &nbsp; / &nbsp; Controls</div>
+ <div class="eyebrow"><i></i> 04 &nbsp; / &nbsp; Controls</div>
  <div class="split"><h2>Take control<span>.</span></h2><p>Try a connected gamepad here. Move either stick or press a button to see what it does in the yard.</p></div>
  <div class="controls">
   <div class="device">
@@ -127,17 +154,18 @@
  </div>
 </div></section>
 <section id="downloads"><div class="wrap section">
- <div class="eyebrow"><i></i>04 &nbsp; / &nbsp; Free download &nbsp; / &nbsp; v1.7.0 Anvil</div>
+ <div class="eyebrow"><i></i>05 &nbsp; / &nbsp; Free download &nbsp; / &nbsp; v1.8.0 Reforge</div>
  <div class="split"><h2>Enter the yard<span>.</span></h2><a class="cta primary" href="play/"><svg><use href="#play"/></svg>Play in browser</a></div>
  <div class="builds">
-  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.7.0/Brassfall-Windows.zip">Windows<small>x64 &nbsp; / &nbsp; ZIP</small><svg><use href="#down"/></svg></a>
-  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.7.0/Brassfall-Mac.zip">macOS<small>Universal &nbsp; / &nbsp; ZIP</small><svg><use href="#down"/></svg></a>
-  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.7.0/Brassfall-Linux.tar.gz">Linux<small>x64 &nbsp; / &nbsp; TAR.GZ</small><svg><use href="#down"/></svg></a>
-  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.7.0/Brassfall-Android.apk">Android<small>ARM64 &nbsp; / &nbsp; APK</small><svg><use href="#down"/></svg></a>
-  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.7.0/Brassfall-iOS-Simulator.zip">iOS Simulator<small>Apple silicon &nbsp; / &nbsp; ZIP</small><svg><use href="#down"/></svg></a>
+  <a id="apk" href="https://github.com/nearbycoder/brassfall/releases/download/v1.8.0/Brassfall-Android.apk">Android<small>APK &nbsp; / &nbsp; ARM64</small><svg><use href="#down"/></svg></a>
+  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.8.0/Brassfall-Windows.zip">Windows<small>x64 &nbsp; / &nbsp; ZIP</small><svg><use href="#down"/></svg></a>
+  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.8.0/Brassfall-Mac.zip">macOS<small>Universal &nbsp; / &nbsp; ZIP</small><svg><use href="#down"/></svg></a>
+  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.8.0/Brassfall-Linux.tar.gz">Linux<small>x64 &nbsp; / &nbsp; TAR.GZ</small><svg><use href="#down"/></svg></a>
+  <a href="https://github.com/nearbycoder/brassfall/releases/download/v1.8.0/Brassfall-iOS-Simulator.zip">iOS Simulator<small>Apple silicon &nbsp; / &nbsp; ZIP</small><svg><use href="#down"/></svg></a>
  </div>
+ <div class="install"><strong>Updating on Android?</strong><p>Install 1.8.0 over your current APK to keep your save. Leave the old app installed. Your ranks carry over, and the Exchange credits chips for cubes you already broke.</p></div>
  <p class="note">On iPhone or iPad, <a href="play/">play in Safari</a> in landscape. The simulator download is for Xcode on a Mac. The Mac app is signed and has not been notarized.</p>
- <a class="checks" href="https://github.com/nearbycoder/brassfall/releases/download/v1.7.0/SHA256SUMS.txt">SHA-256 checksums <svg><use href="#down"/></svg></a>
+ <a class="checks" href="https://github.com/nearbycoder/brassfall/releases/download/v1.8.0/SHA256SUMS.txt">SHA-256 checksums <svg><use href="#down"/></svg></a>
 </div></section>
 </main>
 <footer><div class="wrap"><a class="brand" href="#top"><svg><use href="#badge"/></svg>Brassfall</a><span>Made by <a href="https://github.com/nearbycoder">nearbycoder</a></span><a class="git" href="https://github.com/nearbycoder/brassfall">Source code <svg><use href="#out"/></svg></a></div></footer>

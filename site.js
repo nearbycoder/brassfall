@@ -1,17 +1,23 @@
 const guns = [
-  ['Rook', 'Tap / Sidearm', 1, 'Eight rounds, two shots per second and one point of base power. Time your taps on the mark and save $796 for your first Impact upgrade.'],
-  ['Jackal', 'Double / Submachine gun', 3, 'One press sets off two hits. Release early to let the second follow through.'],
-  ['Harrier', 'Burst / Assault rifle', 6, 'Steer a three-hit burst as the mark jumps. Landing the last hit on the ring pays a bonus.'],
-  ['Mammoth', 'Fan / Light machine gun', 10, 'Five simultaneous impacts tear across the plate. Center the fan for more damage. Each blast can earn one mark.'],
-  ['Osprey', 'Charge / Marksman rifle', 14, 'Hold for a full-power shot or release early to catch a moving mark. Watch the blue meter.'],
-  ['Atlas', 'Spin / Rotary gun', 19, 'Keep firing as the flywheel gathers speed. Stay at full speed for a damage boost.']
+  ['Rook', 'Tap / Sidearm', 1, 'Time each tap on the ring for extra damage. Your first $26 at the Exchange buys a 50% increase in base power.'],
+  ['Jackal', 'Double / Submachine gun', 1, 'One press sends two hits. Fit Pounce to gain overdrive when both find the mark.'],
+  ['Harrier', 'Burst / Assault rifle', 1, 'Follow the ring through a three-hit burst. Wingtip boosts the first hit by 40%.'],
+  ['Mammoth', 'Fan / Light machine gun', 2, 'Five impacts fan across the face at once. Keep all five on the armor to get the most out of each burst.'],
+  ['Osprey', 'Charge / Marksman rifle', 3, 'Release early to catch a jump or wait for a full charge. The blue meter shows how much power you’ve built.'],
+  ['Atlas', 'Spin / Rotary gun', 5, 'Hold to spin up the flywheel. At full speed, Atlas hits harder and unlocks a different set of mod effects.']
 ];
 const byId = id => document.getElementById(id);
 const pad = number => String(number).padStart(2,'0');
 const lineup = document.querySelector('.lineup');
+if (/Android/i.test(navigator.userAgent)) {
+  const download=byId('get');
+  download.href=byId('apk').href;
+  download.querySelector('span').textContent='APK 1.8.0';
+  download.setAttribute('aria-label','Download Brassfall 1.8.0 for Android');
+}
 function choose(i) {
   const [name,kind,stage,description] = guns[i];
-  byId('unlock').textContent = 'Issued at core '+pad(stage);
+  byId('unlock').textContent = stage===1?'Available from the start':'Issued at cube '+pad(stage);
   byId('weapon').textContent = name;
   byId('serial').textContent=pad(i+1);
   byId('model').hidden=false;
@@ -19,7 +25,8 @@ function choose(i) {
   if (viewer) viewer.select(i);
   byId('kind').textContent = kind;
   byId('description').textContent = description;
-  byId('model').src = 'media/item'+i+'.webp?v=1.7.0';
+  byId('modsForGun').firstChild.nodeValue='Browse '+name+' mods ';
+  byId('model').src = 'media/item'+i+'.webp?v=1.8.0';
   byId('model').alt = name+' in-game model';
   Array.from(lineup.children).forEach((button,j) => button.setAttribute('aria-pressed',String(i===j)));
 }
@@ -36,23 +43,25 @@ choose(2);
 new IntersectionObserver(([entry],observer)=>{
   if(!entry.isIntersecting)return;
   observer.disconnect();
-  import('./viewer.js?v=1.7.0').then(module=>{
+  import('./viewer.js?v=1.8.0').then(module=>{
     viewer=module.init();
     viewer.select(Number(byId('serial').textContent)-1);
   }).catch(()=>{}); // The in-game still remains available without WebGL.
 },{rootMargin:'320px'}).observe(byId('armory'));
 
 const chapters=[
-  ['stage06','Watch the damage climb as you chase the mark. Catch three jumps in a row to tear a fault through the armor.'],
-  ['salvage','Land eight marks on one layer to knock a canister loose. Sprint to the green ring before the timer runs out.'],
-  ['shop','Pin a rank in the workshop. As soon as you earn enough, fit it from the yard. Your first $796 buys a 50% boost to base damage.'],
-  ['locks','When the armor closes, hold fire on the numbered locks in order. These shots cost no ammo.'],
-  ['draft','Every fifth core is a Citadel. Each of the first five gives you a choice of three perks to keep for the rest of your run.'],
-  ['orders','Pause to check your three work orders. Collect stamps across all 30 cores to unlock seven new colors for critical hits. Pick your favorite in Settings under Damage.'],
-  ['collapse','The last hit starts a chain reaction across 25 panels. A Citadel sends up a second burst in your earned ink.'],
-  ['settings4','In Settings, open Effects to change the particle limit, smoke and metal fragments. Automatic adapts to your device and graphics preset.'],
-  ['map','Choose Campaign Map on the title screen to browse the six yards, see each cleared core and revisit your perk choices. Resume picks up at your last save.'],
-  ['focus','Under Settings → HUD, switch HUD layout to Focus. Compact gauges and fewer labels leave more room to see the mark.']
+  ['marks','Follow the glowing ring. Hit the next mark soon after each jump. Three links tear a fault through the armor.'],
+  ['starter','Try the single taps of Rook, the quick pairs of Jackal or the bursts of Harrier. Open the Armory to switch at any time.'],
+  ['vendor','Tap Vendor, press Tab or use D-pad up. Follow the lit trail on foot. Step into the ring to open the Exchange.'],
+  ['shop','Pick from three offers, reshuffle for free or browse all 18 shelves in the Catalog. The machine saves each purchase immediately.'],
+  ['ranks','Spend cash on eight permanent upgrade tracks. Pin a rank to keep its price in view while you play.'],
+  ['modes','Switch for free at the machine. Blitz rewards steady hits, Scout rewards quick links, Salvager boosts loot runs and Seismic hits fresh armor harder.'],
+  ['shed','First the shell buckles. Then 25 plates peel away to reveal a smaller, differently colored skin. Follow the three colors on the health bar.'],
+  ['collapse','Finish the last skin and hit the required marks. A larger cube takes its place on the same pad. Your position and upgrades carry over.'],
+  ['perks','After cubes 17, 34, 51, 68 and 85, the Exchange offers a permanent perk. Pick one of three whenever you visit.'],
+  ['growth','The Growth Log tracks all 102 cubes and your perks. Weather and light change across six shifts in the same yard.'],
+  ['loadout','Open Loadout from Pause to see your stats, active effects, stored mods and perks. You keep the shared power bonus from every fitted mod when you switch guns or modes.'],
+  ['controls','In Settings, open Controls and turn Camera shake down to zero to keep your view steady while the cube rocks. For reduced motion throughout the game, open Effects and switch off World and menu motion.']
 ];
 function choices(selector,fn){
   const buttons=document.querySelectorAll(selector+' button');
@@ -62,7 +71,7 @@ function choices(selector,fn){
   });
 }
 choices('#chapters',(index,label)=>{
-  byId('scene').src='media/'+chapters[index][0]+'.webp?v=1.7.0';
+  byId('scene').src='media/'+chapters[index][0]+'.webp?v=1.8.0';
   byId('scene').alt=label.slice(2).trim()+' in Brassfall';
   byId('detail').textContent=chapters[index][1];
 });
@@ -78,7 +87,7 @@ document.addEventListener('keydown',e=>{
 });
 
 const loop=byId('loop'),film=byId('film'),modal=document.querySelector('dialog'),motion=byId('motion');
-const places=['Pine Ridge','Dust Basin','Cold Snap','Night Watch','Afterburn','Dead Signal'];
+const places=['First Light','Dust Storm','Cold Snap','Night Watch','Afterburn','Dead Signal'];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let yard=4,paused=reduce.matches || navigator.connection?.saveData || false,visible=true;
 function motionState(){
@@ -87,7 +96,7 @@ function motionState(){
   if(paused || !visible || document.hidden || modal.open){loop.pause();return}
   if(loop.dataset.yard!==String(yard)){
     loop.dataset.yard=String(yard);
-    loop.src='media/yard'+yard+'.mp4?v=1.7.0';
+    loop.src='media/yard'+yard+'.mp4?v=1.8.0';
   }
   loop.play().catch(error=>{if(error.name!=='AbortError'){paused=true;motionState()}});
 }
@@ -96,9 +105,9 @@ function changeYard(diff){
   loop.pause();
   yard=(yard+diff+places.length)%places.length;
   const photo=byId('yard');
-  photo.src='media/yard'+yard+'.webp?v=1.7.0';
-  photo.alt='Armored core in the '+places[yard]+' yard';
-  byId('sector').textContent='Yard '+pad(yard+1)+' / 06';
+  photo.src='media/yard'+yard+'.webp?v=1.8.0';
+  photo.alt='Armored cube under the light of the '+places[yard]+' shift';
+  byId('sector').textContent='Shift '+pad(yard+1)+' / 06';
   byId('place').textContent=places[yard];
   loop.classList.remove('on');
   motionState();
@@ -109,12 +118,20 @@ motion.onclick=()=>{paused=!paused;motionState()};
 reduce.onchange=()=>{paused=reduce.matches;motionState()};
 document.addEventListener('visibilitychange',motionState);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;motionState()}).observe(loop);
-document.querySelector('.watch').onclick=()=>{
+function playClip(name,poster,label){
+  modal.setAttribute('aria-label',label);
+  film.setAttribute('aria-label',label);
   modal.showModal();motionState();
-  if(!film.src)film.src='media/gameplay.mp4?v=1.7.0';
+  if(film.dataset.clip!==name){
+    film.dataset.clip=name;
+    film.poster='media/'+poster+'.webp?v=1.8.0';
+    film.src='media/'+name+'.mp4?v=1.8.0';
+  }
   film.currentTime=0;
   film.play().catch(()=>{});
-};
+}
+document.querySelector('.watch').onclick=()=>playClip('gameplay','marks','Gameplay reel');
+byId('impactFilm').onclick=()=>playClip('impact','impact','Fixed camera showing the first cube breaking and the next one forming');
 modal.onclick=e=>{if(e.target===modal)modal.close()};
 modal.onclose=()=>{film.pause();motionState()};
 
@@ -125,7 +142,7 @@ const bindings=[
  ['Fire / zoom','RT / LT','Left / right click','Fire / Zoom'],
  ['Reload','X','R','Tap ammo'],
  ['Armory / cycle','Y / LB or RB','Q / 1–6','Armory'],
- ['Workshop / fit','D-pad up / down','Tab / X','Upgrades / tap pin'],
+ ['Find / use vendor','D-pad up','Tab / X','Vendor / Upgrade'],
  ['Overdrive','D-pad right','E','Tap meter'],
  ['Pause / back','Menu / B','Esc','Pause / Back']
 ];
@@ -141,7 +158,7 @@ function layout(i){
   })));
 }
 layout(0);choices('.inputTabs',layout);
-const actions=['Jump','Back','Reload','Armory','Previous gun','Next gun','Zoom','Fire','Workshop','Pause','Sprint','Face core','Workshop','Fit pinned rank','Unassigned','Overdrive'];
+const actions=['Jump','Back','Reload','Armory','Previous gun','Next gun','Zoom','Fire','Find vendor','Pause','Sprint','Face cube','Find vendor','Find vendor','Unassigned','Overdrive'];
 const keys=Array.from(document.querySelectorAll('[data-key]'));
 let poll;
 function readController(){
