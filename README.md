@@ -112,7 +112,7 @@ bash Tools/build.sh Mac Windows Linux Android Web IOS Sim
 bash Tools/site.sh
 ~~~
 
-Builds land in Builds/. The last command combines the static site, the six model files used for live inspection and the WebGL build in Builds/Site for deployment. The source branch excludes generated players and signing material. A phone build needs the iOS Unity module and Xcode. Open Builds/iOS/Unity-iPhone.xcodeproj, select a signing team and an available bundle identifier, then run on your device. Sim exports a separate Apple silicon Simulator project. Put the compiled Simulator app in Builds/Simulator/Brassfall.app before using Tools/package.sh.
+Builds land in Builds/. The last command combines the static site, the six model files used for live inspection and the WebGL build in Builds/Site for deployment. For the smaller video files used on GitHub Pages, run `bash Tools/site.sh --streaming` with FFmpeg and libx264 installed. This retains the frame sizes, frame rates and original audio. The source branch excludes generated players and signing material. A phone build needs the iOS Unity module and Xcode. Open Builds/iOS/Unity-iPhone.xcodeproj, select a signing team and an available bundle identifier, then run on your device. Sim exports a separate Apple silicon Simulator project. Put the compiled Simulator app in Builds/Simulator/Brassfall.app before using Tools/package.sh.
 
 For your own Android releases, set BRASS_KEYSTORE and BRASS_KEY_PASS for a signing key with alias brassfall. Keep your signing material outside the repository. With no key configured Unity uses debug signing. On macOS, set MAC_IDENTITY to your Developer ID Application identity and run Tools/sign-mac.sh before packaging.
 
